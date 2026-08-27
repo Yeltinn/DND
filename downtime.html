@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Downtime — Between Sessions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Spectral:ital,wght@0,300;0,400;0,600&family=Spectral+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0d1417; --ink-deep:#070c0e; --ink-raised:#131d21;
+    --scroll:#e8dcbe; --scroll-dim:#b9ac8c; --hair:rgba(232,220,190,0.14);
+    --water:#4a90b8; --earth:#5f8f42; --fire:#c04529; --air:#e0a340;
+    --spirit:#7fd4c1; --neutral:#8d8a80; --done:#5f8f42;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  body{ background:var(--ink); color:var(--scroll); font-family:'Spectral',Georgia,serif;
+    font-weight:300; min-height:100vh; padding:0 18px 70px; line-height:1.55; }
+  .shell{ max-width:820px; margin:0 auto; }
+
+  /* ---------- airbending atmosphere ---------- */
+  .sky{ position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+    background:
+      radial-gradient(ellipse 54% 38% at 22% 4%, rgba(232,196,128,0.10), transparent 66%),
+      radial-gradient(ellipse 70% 44% at 80% 96%, rgba(150,160,190,0.09), transparent 70%),
+      linear-gradient(180deg,#0a1116 0%,#111820 44%,#0e161c 74%,#080d11 100%); }
+  .sky .gust{ position:absolute; inset:0; }
+  .sky .gust g{ animation:sweep linear infinite; }
+  .sky .gust .g2{ animation-duration:34s; animation-direction:reverse; }
+  .sky .gust .g3{ animation-duration:48s; }
+  .sky .gust .g4{ animation-duration:62s; animation-direction:reverse; }
+  @keyframes sweep{ from{ transform:translateX(0);} to{ transform:translateX(-420px);} }
+  .sky .puff{ position:absolute; border-radius:50%; filter:blur(22px);
+    background:radial-gradient(ellipse,rgba(226,232,240,.07),transparent 70%); animation:waft linear infinite; }
+  @keyframes waft{ from{ transform:translateX(-14vw);} to{ transform:translateX(114vw);} }
+  .sky .leaf{ position:absolute; width:7px; height:4px; border-radius:60% 40% 60% 40%;
+    background:rgba(224,196,140,.42); opacity:0; animation:tumble linear infinite; }
+  @keyframes tumble{
+    0%{ transform:translate(0,0) rotate(0); opacity:0; }
+    10%{ opacity:.75; }
+    100%{ transform:translate(64vw,32vh) rotate(760deg); opacity:0; } }
+  @media (prefers-reduced-motion:reduce){ .sky *{ animation:none !important; } }
+
+  .masthead{ padding:46px 0 20px; text-align:center; }
+  .kicker{ font-family:'Spectral SC',serif; font-size:10.5px; letter-spacing:.42em;
+    color:var(--scroll-dim); text-transform:uppercase; margin-bottom:14px; }
+  h1{ font-family:'ZCOOL XiaoWei',serif; font-weight:400; font-size:clamp(34px,7vw,54px); line-height:1.05; }
+  h1 .sub{ display:block; font-size:.42em; letter-spacing:.3em; color:var(--scroll-dim);
+    margin-top:11px; font-family:'Spectral SC',serif; }
+  .creed{ max-width:460px; margin:16px auto 0; font-style:italic; font-size:14px; color:var(--scroll-dim); }
+
+  .scribe{ display:flex; align-items:center; justify-content:center; gap:12px; margin-top:24px; flex-wrap:wrap; }
+  .scribe span.as{ font-family:'Spectral SC',serif; font-size:10.5px; letter-spacing:.2em;
+    color:var(--scroll-dim); text-transform:uppercase; }
+  .scribe select{ background:transparent; border:none; border-bottom:1px solid var(--hair);
+    color:var(--scroll); font-family:'Spectral',serif; font-size:14px; padding:5px 8px; outline:none; cursor:pointer; }
+  .scribe select:focus{ border-bottom-color:var(--scroll); }
+  .scribe select option{ background:var(--ink-deep); color:var(--scroll); }
+  .dmtog{ display:flex; align-items:center; gap:7px; cursor:pointer; user-select:none;
+    border:1px solid var(--hair); border-radius:14px; padding:5px 12px;
+    font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.15em;
+    text-transform:uppercase; color:var(--scroll-dim); transition:all .2s; }
+  .dmtog.on{ color:var(--air); border-color:var(--air); background:rgba(224,163,64,.1); }
+  .dmtog input{ accent-color:var(--air); margin:0; }
+
+  .window{ border:1px solid var(--line,var(--hair)); border-radius:2px; padding:16px 20px;
+    background:linear-gradient(180deg,rgba(224,163,64,.09),rgba(224,163,64,.02));
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:26px 0 8px; }
+  .window .lab{ font-family:'Spectral SC',serif; font-size:10px; letter-spacing:.2em;
+    text-transform:uppercase; color:var(--air); margin-bottom:3px; }
+  .window .val{ font-size:17px; font-weight:600; }
+  .window .val .dim{ color:var(--scroll-dim); font-weight:300; font-style:italic; }
+
+  .sift{ display:flex; gap:4px; flex-wrap:wrap; margin:18px 0 6px; }
+  .sift button{ background:none; border:none; cursor:pointer; padding:5px 11px; border-radius:2px;
+    font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--scroll-dim); transition:all .16s; }
+  .sift button:hover{ color:var(--scroll); }
+  .sift button.on{ color:var(--ink); background:var(--scroll); }
+
+  .count{ font-family:'Spectral SC',serif; font-size:10px; letter-spacing:.2em;
+    text-transform:uppercase; color:var(--scroll-dim); margin:22px 0 12px; }
+
+  .acts{ display:flex; flex-direction:column; gap:2px; }
+  .act{ background:var(--ink-raised); border:none; width:100%; text-align:left; color:inherit; font:inherit;
+    cursor:pointer; display:grid; grid-template-columns:3px auto 1fr auto; gap:0 14px; align-items:start;
+    transition:background .2s, transform .2s cubic-bezier(.2,.8,.3,1); animation:rise .3s ease both; }
+  .act:hover{ background:#17232782; transform:translateX(3px); }
+  @keyframes rise{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:none;} }
+  .act .spine{ align-self:stretch; background:var(--hue,var(--neutral)); }
+  .act[data-kind="craft"]{--hue:#b9793f} .act[data-kind="train"]{--hue:#c04529}
+  .act[data-kind="study"]{--hue:#4a90b8} .act[data-kind="trade"]{--hue:#c9a227}
+  .act[data-kind="carouse"]{--hue:#a35fa8} .act[data-kind="travel"]{--hue:#5f8f42}
+  .act[data-kind="rest"]{--hue:#7fd4c1} .act[data-kind="other"]{--hue:#8d8a80}
+  .act .glyph{ font-size:20px; margin:15px 0 15px 15px; line-height:1; }
+  .act .body{ padding:14px 0; min-width:0; }
+  .act .who{ font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--hue,var(--neutral)); margin-bottom:3px; }
+  .act .title{ font-family:'ZCOOL XiaoWei',serif; font-size:17px; line-height:1.25; }
+  .act .gist{ font-size:12.5px; color:var(--scroll-dim); margin-top:4px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .act .aside{ padding:15px 15px 0 0; }
+  .tag{ font-family:'Spectral SC',serif; font-size:8.5px; letter-spacing:.12em; text-transform:uppercase;
+    padding:3px 9px; border-radius:10px; white-space:nowrap; }
+  .tag.open{ background:rgba(224,163,64,.16); color:var(--air); }
+  .tag.done{ background:rgba(95,143,66,.2); color:var(--done); }
+  .act.resolved .title{ opacity:.85; }
+
+  .hollow{ padding:56px 20px; text-align:center; border:1px dashed var(--hair); }
+  .hollow p{ font-style:italic; color:var(--scroll-dim); font-size:15px; }
+  .hollow p+p{ margin-top:9px; font-size:13px; font-style:normal; }
+
+  .declare{ position:fixed; right:22px; bottom:22px; z-index:40; background:var(--scroll); color:var(--ink);
+    border:none; cursor:pointer; font-family:'Spectral SC',serif; font-size:11px; letter-spacing:.18em;
+    text-transform:uppercase; padding:15px 22px; border-radius:2px; box-shadow:0 10px 34px -8px rgba(0,0,0,.85);
+    transition:transform .2s cubic-bezier(.2,.8,.3,1); }
+  .declare:hover{ transform:translateY(-2px); }
+
+  .veil{ position:fixed; inset:0; background:rgba(5,9,11,.9); z-index:9500; display:none;
+    align-items:flex-start; justify-content:center; padding:24px 18px 60px; overflow-y:auto; backdrop-filter:blur(3px); }
+  .veil.open{ display:flex; }
+  .leaf2{ background:var(--ink-deep); border:1px solid var(--hair); max-width:540px; width:100%;
+    padding:32px 28px 26px; margin:auto; position:relative; }
+  .leaf2 .shut{ position:absolute; top:12px; right:14px; background:none; border:none; cursor:pointer;
+    color:var(--scroll-dim); font-size:21px; padding:5px; }
+  .leaf2 .shut:hover{ color:var(--scroll); }
+  .leaf2 h2{ font-family:'ZCOOL XiaoWei',serif; font-weight:400; font-size:25px; margin-bottom:5px; padding-right:28px; }
+  .leaf2 .stamp{ font-family:'Spectral SC',serif; font-size:10px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--hue,var(--neutral)); margin-bottom:18px; }
+  .leaf2 .prose{ font-size:14px; color:var(--scroll-dim); white-space:pre-wrap; line-height:1.65; }
+
+  .kinds{ display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+  .kinds button{ background:rgba(232,220,190,.045); border:1px solid var(--hair); cursor:pointer;
+    color:var(--scroll-dim); padding:10px 4px; border-radius:2px; font-family:'Spectral SC',serif;
+    font-size:8.5px; letter-spacing:.1em; text-transform:uppercase; transition:all .16s; }
+  .kinds button .em{ display:block; font-size:17px; margin-bottom:4px; }
+  .kinds button:hover{ color:var(--scroll); border-color:var(--scroll); }
+  .kinds button.on{ color:var(--ink); background:var(--scroll); border-color:var(--scroll); }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.17em;
+    text-transform:uppercase; color:var(--scroll-dim); margin-bottom:6px; }
+  .field input,.field select,.field textarea{ width:100%; background:rgba(232,220,190,.045);
+    border:1px solid var(--hair); color:var(--scroll); font-family:'Spectral',serif; font-size:14.5px;
+    font-weight:300; padding:10px 12px; outline:none; border-radius:2px; }
+  .field textarea{ resize:vertical; min-height:92px; line-height:1.6; }
+  .field input:focus,.field select:focus,.field textarea:focus{ border-color:var(--scroll); }
+  .field select option{ background:var(--ink-deep); color:var(--scroll); }
+
+  .outcome{ border-left:2px solid var(--done); background:rgba(95,143,66,.08);
+    padding:14px 16px; margin-top:18px; border-radius:2px; }
+  .outcome h3{ font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--done); font-weight:400; margin-bottom:8px; }
+  .whisper{
+    border-left:2px solid var(--spirit); background:rgba(127,212,193,.08);
+    padding:14px 16px; margin-top:18px; border-radius:2px;
+  }
+  .whisper h3{
+    font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--spirit); font-weight:400; margin-bottom:8px;
+  }
+  .whisper .who2{ font-size:11.5px; color:var(--scroll-dim); font-style:italic; margin-top:10px; }
+  .whisper .share{
+    margin-top:12px; background:var(--spirit); color:var(--ink-deep); border:none; cursor:pointer;
+    font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+    padding:8px 13px; border-radius:2px;
+  }
+  .whisper .share:hover{ filter:brightness(1.12); }
+  .whisper .share.back{ background:none; border:1px solid var(--hair); color:var(--scroll-dim); }
+  .whisper .share.back:hover{ color:var(--scroll); border-color:var(--scroll); filter:none; }
+  .shared-tag{
+    font-family:'Spectral SC',serif; font-size:8px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--spirit); border:1px solid var(--spirit); border-radius:2px; padding:1px 6px; margin-left:8px;
+  }
+
+  .dmbox{ border:1px dashed var(--air); background:rgba(224,163,64,.07); padding:14px 16px;
+    margin-top:18px; border-radius:2px; }
+  .dmbox h3{ font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--air); font-weight:400; margin-bottom:8px; }
+
+  .recorded{ border-left:2px solid var(--water); background:rgba(74,144,184,.09);
+    padding:13px 15px; margin-top:18px; border-radius:2px; font-size:13px; }
+  .recorded a{ color:var(--water); text-decoration:none; border-bottom:1px solid transparent; }
+  .recorded a:hover{ border-bottom-color:currentColor; }
+  .pair{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:520px){ .pair{ grid-template-columns:1fr; } }
+
+  /* saved usuals */
+  .usuals{ margin-bottom:16px; }
+  .usuals .lab{ font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.17em;
+    text-transform:uppercase; color:var(--scroll-dim); margin-bottom:8px; }
+  .usuals .row2{ display:flex; gap:6px; flex-wrap:wrap; }
+  .usual{ display:inline-flex; align-items:center; gap:7px; border:1px solid var(--hair);
+    border-radius:14px; padding:6px 8px 6px 12px; background:none; cursor:pointer;
+    color:var(--scroll-dim); font-family:'Spectral',serif; font-size:12.5px; transition:all .16s; }
+  .usual:hover{ color:var(--scroll); border-color:var(--spirit); }
+  .usual .em2{ font-size:13px; }
+  .usual .x{ background:none; border:none; cursor:pointer; color:var(--scroll-dim);
+    font-size:14px; line-height:1; padding:0 2px; opacity:.55; }
+  .usual .x:hover{ color:var(--fire); opacity:1; }
+
+  .commit{ display:flex; align-items:center; gap:14px; margin-top:20px; flex-wrap:wrap; }
+  .seal{ background:var(--scroll); color:var(--ink); border:none; cursor:pointer;
+    font-family:'Spectral SC',serif; font-size:11px; letter-spacing:.16em; text-transform:uppercase;
+    padding:12px 22px; border-radius:2px; }
+  .seal:hover{ background:#fff; }
+  .word{ font-size:12.5px; color:var(--scroll-dim); font-style:italic; }
+  .word.bad{ color:var(--fire); font-style:normal; }
+  .quiet{ background:none; border:none; cursor:pointer; color:var(--scroll-dim); padding:0;
+    font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.13em; text-transform:uppercase; }
+  .quiet:hover{ color:var(--scroll); }
+  .quiet.danger:hover{ color:var(--fire); }
+
+  .notice{ border-left:2px solid var(--fire); background:rgba(192,69,41,.09);
+    padding:14px 17px; font-size:13.5px; margin-bottom:22px; display:none; }
+  .notice.show{ display:block; }
+  .notice code{ font-family:ui-monospace,monospace; font-size:12px; background:rgba(0,0,0,.32); padding:1px 5px; }
+
+  .foot{ margin-top:44px; padding-top:20px; border-top:1px solid var(--hair);
+    display:flex; justify-content:center; gap:14px; flex-wrap:wrap;
+    font-family:'Spectral SC',serif; font-size:10px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--scroll-dim); }
+  .foot a{ color:var(--scroll-dim); text-decoration:none; border-bottom:1px solid transparent; }
+  .foot a:hover{ color:var(--scroll); border-bottom-color:var(--scroll); }
+
+  @media (max-width:520px){ .kinds{ grid-template-columns:repeat(3,1fr); } }
+
+  /* ---------- page select (shared chrome) ---------- */
+  body{ padding-top: 54px; }
+  .masthead{ padding-top: 16px; }
+  .pagenav{ position:fixed; top:12px; left:14px; z-index:9000; font-family:'Spectral SC',Georgia,serif; }
+  .pagenav .tab{
+    display:flex; align-items:center; gap:9px; cursor:pointer;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2);
+    color:#e8dcbe; padding:8px 13px; border-radius:3px;
+    font-family:inherit; font-size:10px; letter-spacing:.15em; text-transform:uppercase;
+    backdrop-filter:blur(6px); transition:border-color .18s, color .18s;
+  }
+  .pagenav .tab:hover{ border-color:#e0a340; color:#e0a340; }
+  .pagenav .tab .em{ font-size:14px; line-height:1; }
+  .pagenav .tab .ar{ font-size:9px; opacity:.6; transition:transform .2s; }
+  .pagenav.open .tab .ar{ transform:rotate(180deg); }
+  .pagenav .menu{
+    position:absolute; top:calc(100% + 6px); left:0; min-width:230px;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); border-radius:3px;
+    box-shadow:0 18px 50px rgba(0,0,0,.85);
+    padding:5px; opacity:0; visibility:hidden; transform:translateY(-6px);
+    transition:opacity .18s, transform .18s, visibility .18s;
+  }
+  .pagenav.open .menu{ opacity:1; visibility:visible; transform:none; }
+  .pagenav .menu a{
+    display:flex; align-items:baseline; gap:10px; padding:9px 11px; border-radius:2px;
+    color:#b9ac8c; text-decoration:none; transition:background .15s, color .15s;
+  }
+  .pagenav .menu a:hover{ background:rgba(232,220,190,.07); color:#e8dcbe; }
+  .pagenav .menu a.here{ color:#e0a340; background:rgba(224,163,64,.1); }
+  .pagenav .menu a .em{ font-size:15px; line-height:1; }
+  .pagenav .menu a .nm{ font-size:11px; letter-spacing:.13em; text-transform:uppercase; }
+  .pagenav .menu a .ds{ margin-left:auto; font-family:'Spectral',Georgia,serif; font-size:11px;
+    letter-spacing:0; text-transform:none; font-style:italic; opacity:.62; white-space:nowrap; }
+  @media (max-width:560px){
+    .pagenav .tab .nm{ display:none; }
+    .pagenav .menu a .ds{ display:none; }
+    .pagenav .menu{ min-width:170px; }
+  }
+
+  /* ---------- phones: shared ---------- */
+  html{ -webkit-text-size-adjust:100%; }
+  body{ overflow-x:hidden; }
+  @media (max-width:640px){
+    .pagenav{ top:8px; left:9px; }
+    .pagenav .tab{ padding:7px 11px; }
+    /* dialogs take the whole screen rather than floating in a margin */
+    .veil, .overlay{ padding:10px 8px 34px; }
+    .leaf, .leaf2, .panel{ padding:24px 17px 20px; }
+    /* filter rails scroll sideways instead of stacking into a wall */
+    .sift, .kinds-rail{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+      -webkit-overflow-scrolling:touch; padding-bottom:5px; }
+    .sift::-webkit-scrollbar{ display:none; }
+    .sift button{ flex:0 0 auto; }
+  }
+
+  @media (max-width:640px){
+    .window{ padding:14px 16px; }
+    .window .val{ font-size:15px; }
+    .act{ gap:0 11px; }
+    .act .glyph{ font-size:17px; margin:14px 0 14px 12px; }
+    .act .title{ font-size:16px; }
+    .act .aside{ padding:14px 11px 0 0; }
+    .tag{ font-size:8px; padding:3px 7px; }
+    .kinds{ grid-template-columns:repeat(4,1fr); gap:5px; }
+    .kinds button{ padding:9px 2px; font-size:7.5px; letter-spacing:.06em; }
+    .kinds button .em{ font-size:15px; }
+    .declare{ right:12px; bottom:12px; padding:13px 17px; font-size:10px; }
+  }
+  @media (max-width:380px){ .kinds{ grid-template-columns:repeat(3,1fr); } }
+
+  /* ---------- print ---------- */
+  @media print{
+    *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    html, body{ background:#fff !important; color:#111 !important; padding:0 !important; }
+    .pagenav, .wash, .terra, .sky, .forge, .night-sky, .veil, .overlay,
+    .inscribe, .declare, .zoom, .sift, .kinds, .views, .tools, .seek,
+    .foot, footer, .dm-tools, .identity, .scribe, .rail, .cal-nav,
+    .bulk-actions, .slot-btn, .btn, .seal, .tool, .quiet, .drop, .reset,
+    .aid, .card, .hint, .row, .warn, .vault, .ways{ display:none !important; }
+    .shell, .wrap{ max-width:100% !important; margin:0 !important; }
+    a{ color:#111 !important; text-decoration:none; }
+    h1,h2,h3,.title,.nm,.big{ color:#111 !important; }
+    .entry, .act, .panel, .slot-row, .beacon, .window{
+      background:#fff !important; border:1px solid #bbb !important;
+      break-inside:avoid; page-break-inside:avoid; margin-bottom:6px; }
+    .gist,.meta,.sub,.ds,.counts,.who,.stamp,.creed,.kicker{ color:#444 !important; }
+    .spine, .dot, .pip{ filter:grayscale(1) contrast(.6); }
+    .face, .mug, img{ filter:grayscale(1); }
+    @page{ margin:16mm; }
+  }
+
+  /* ---------- DM lock (shared) ---------- */
+  .dmgate{
+    position:fixed; top:12px; right:14px; z-index:9000;
+    display:flex; align-items:center; gap:7px; cursor:pointer; user-select:none;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); border-radius:16px;
+    padding:7px 13px; font-family:'Spectral SC',Georgia,serif; font-size:9.5px;
+    letter-spacing:.15em; text-transform:uppercase; color:#b9ac8c; transition:all .2s;
+  }
+  .dmgate:hover{ color:#e0a340; border-color:#e0a340; }
+  .dmgate.on{ color:#e0a340; border-color:#e0a340; background:rgba(224,163,64,.12); }
+  .dmgate .pip2{ width:7px; height:7px; border-radius:50%; background:#5a5a52; }
+  .dmgate.on .pip2{ background:#e0a340; box-shadow:0 0 8px rgba(224,163,64,.9); }
+
+  .lockveil{
+    position:fixed; inset:0; background:rgba(5,9,11,.92); z-index:9600;
+    display:none; align-items:flex-start; justify-content:center; padding:26px 18px 60px; overflow-y:auto;
+  }
+  .lockveil.open{ display:flex; }
+  .lockcard{
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); max-width:440px; width:100%;
+    padding:32px 28px 26px; margin:auto; position:relative; color:#e8dcbe;
+    font-family:'Spectral',Georgia,serif; font-weight:300;
+  }
+  .lockcard .x{ position:absolute; top:12px; right:14px; background:none; border:none;
+    cursor:pointer; color:#b9ac8c; font-size:21px; padding:5px; }
+  .lockcard .x:hover{ color:#e8dcbe; }
+  .lockcard h2{ font-family:'ZCOOL XiaoWei',Georgia,serif; font-weight:400; font-size:24px;
+    margin:0 0 5px; padding-right:28px; }
+  .lockcard .why{ font-size:13px; color:#b9ac8c; margin-bottom:20px; }
+  .lockcard .fld{ margin-bottom:15px; }
+  .lockcard label{ display:block; font-family:'Spectral SC',Georgia,serif; font-size:9.5px;
+    letter-spacing:.17em; text-transform:uppercase; color:#b9ac8c; margin-bottom:6px; }
+  .lockcard input{ width:100%; background:rgba(232,220,190,.05); border:1px solid rgba(232,220,190,.16);
+    color:#e8dcbe; font-family:'Spectral',Georgia,serif; font-size:14.5px; font-weight:300;
+    padding:10px 12px; outline:none; border-radius:2px; }
+  .lockcard input:focus{ border-color:#e0a340; }
+  .lockcard .go{ background:#e8dcbe; color:#0b1013; border:none; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:11px; letter-spacing:.16em;
+    text-transform:uppercase; padding:12px 22px; border-radius:2px; }
+  .lockcard .go:hover{ background:#fff; }
+  .lockcard .alt{ background:none; border:none; cursor:pointer; color:#b9ac8c; padding:0;
+    font-family:'Spectral SC',Georgia,serif; font-size:9.5px; letter-spacing:.13em; text-transform:uppercase; }
+  .lockcard .alt:hover{ color:#e8dcbe; }
+  .lockcard .row3{ display:flex; align-items:center; gap:14px; margin-top:20px; flex-wrap:wrap; }
+  .lockcard .say2{ font-size:12.5px; color:#b9ac8c; font-style:italic; }
+  .lockcard .say2.bad{ color:#ff8a70; font-style:normal; }
+  .lockcard .warn2{ border-left:2px solid #e0a340; background:rgba(224,163,64,.08);
+    padding:12px 14px; font-size:12.5px; color:#b9ac8c; margin-top:18px; line-height:1.55; }
+  .lockcard .q{ font-size:14px; font-style:italic; border-left:2px solid rgba(232,220,190,.16);
+    padding-left:12px; margin-bottom:16px; }
+  @media (max-width:640px){ .dmgate{ top:8px; right:9px; padding:6px 11px; } .dmgate .txt{ display:none; } }
+
+  /* ---------- previewing as a player, and party-wide notices ---------- */
+  .pvbar{
+    position:fixed; top:0; left:0; right:0; z-index:9400; display:none;
+    align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+    background:#b5652f; color:#fff6e6; padding:8px 16px;
+    font-family:'Spectral SC',Georgia,serif; font-size:10px;
+    letter-spacing:.16em; text-transform:uppercase;
+    box-shadow:0 4px 18px rgba(0,0,0,.5);
+  }
+  .pvbar.show{ display:flex; }
+  .pvbar button{
+    background:#fff6e6; color:#8f4a1e; border:none; cursor:pointer;
+    font-family:inherit; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+    padding:6px 12px; border-radius:2px;
+  }
+  .pvbar button:hover{ background:#fff; }
+  body.previewing{ padding-top:44px; }
+  body.previewing .pagenav, body.previewing .dmgate{ top:52px; }
+
+  .notice-bar{
+    position:relative; margin:0 0 18px; display:none;
+    border-left:3px solid #e0a340; background:rgba(224,163,64,.12);
+    padding:13px 44px 13px 16px; border-radius:2px;
+    font-family:'Spectral',Georgia,serif; font-size:13.5px; line-height:1.55;
+  }
+  .notice-bar.show{ display:block; }
+  .notice-bar .from{
+    display:block; font-family:'Spectral SC',Georgia,serif; font-size:9px;
+    letter-spacing:.16em; text-transform:uppercase; opacity:.7; margin-bottom:5px;
+  }
+  .notice-bar .x2{
+    position:absolute; top:8px; right:10px; background:none; border:none;
+    cursor:pointer; color:inherit; opacity:.5; font-size:17px; line-height:1; padding:4px;
+  }
+  .notice-bar .x2:hover{ opacity:1; }
+  .build{
+    display:block; font-family:ui-monospace,monospace; font-size:9px;
+    opacity:.4; margin-bottom:8px; letter-spacing:.02em;
+  }
+
+
+  /* ---------- the DM's desk, reachable from any page ---------- */
+  .deskbtn{
+    position:fixed; top:12px; right:150px; z-index:9000; display:none;
+    align-items:center; gap:7px; cursor:pointer;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); border-radius:16px;
+    padding:7px 13px; font-family:'Spectral SC',Georgia,serif; font-size:9.5px;
+    letter-spacing:.15em; text-transform:uppercase; color:#b9ac8c; transition:all .2s;
+  }
+  .deskbtn:hover{ color:#e0a340; border-color:#e0a340; }
+  .deskbtn.on{ display:inline-flex; }
+
+  .deskover{
+    position:fixed; inset:0; z-index:9550; display:none;
+    background:rgba(4,8,10,.6); backdrop-filter:blur(2px);
+  }
+  .deskover.open{ display:block; }
+  .deskpanel{
+    position:absolute; top:0 ; right:0; bottom:0; width:min(430px,94vw);
+    background:#0b1013; border-left:1px solid rgba(232,220,190,.2);
+    box-shadow:-18px 0 50px rgba(0,0,0,.7); overflow-y:auto;
+    padding:22px 22px 40px; color:#e8dcbe;
+    font-family:'Spectral',Georgia,serif; font-weight:300;
+    transform:translateX(100%); transition:transform .32s cubic-bezier(.2,.8,.3,1);
+  }
+  .deskover.open .deskpanel{ transform:none; }
+  .deskpanel h2{
+    font-family:'Spectral SC',Georgia,serif; font-size:11px; letter-spacing:.24em;
+    text-transform:uppercase; color:#e0a340; font-weight:400;
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;
+  }
+  .deskpanel h2 button{
+    background:none; border:none; cursor:pointer; color:#b9ac8c; font-size:21px; line-height:1; padding:2px 4px;
+  }
+  .deskpanel h2 button:hover{ color:#e8dcbe; }
+  .dsec{ border-top:1px solid rgba(232,220,190,.12); padding:16px 0 4px; }
+  .dsec:first-of-type{ border-top:none; padding-top:0; }
+  .dsec h3{
+    font-family:'Spectral SC',Georgia,serif; font-size:9.5px; letter-spacing:.18em;
+    text-transform:uppercase; color:#b9ac8c; font-weight:400; margin-bottom:9px;
+    display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+  }
+  .dsec .hint2{ font-size:11.5px; color:#8d8574; font-style:italic; margin-bottom:9px; }
+  .dsec textarea, .dsec input[type=text]{
+    width:100%; background:rgba(232,220,190,.05); border:1px solid rgba(232,220,190,.16);
+    color:#e8dcbe; font-family:'Spectral',Georgia,serif; font-size:14px; font-weight:300;
+    padding:10px 12px; border-radius:2px; outline:none; resize:vertical;
+  }
+  .dsec textarea{ min-height:96px; line-height:1.6; }
+  .dsec textarea:focus, .dsec input[type=text]:focus{ border-color:#e0a340; }
+  .dsec .go3{
+    background:#e0a340; color:#0b1013; border:none; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:9.5px; letter-spacing:.14em;
+    text-transform:uppercase; padding:8px 14px; border-radius:2px;
+  }
+  .dsec .go3:hover{ filter:brightness(1.1); }
+  .dsec .lite{
+    background:none; border:1px solid rgba(232,220,190,.2); color:#b9ac8c; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:9px; letter-spacing:.12em;
+    text-transform:uppercase; padding:7px 11px; border-radius:2px;
+  }
+  .dsec .lite:hover{ color:#e8dcbe; border-color:#e8dcbe; }
+  .dsec .rowd{ display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .dsec .note2{ font-size:12px; color:#8d8574; font-style:italic; }
+
+  .qline{
+    display:flex; align-items:center; gap:9px; padding:8px 0;
+    border-bottom:1px solid rgba(232,220,190,.07); font-size:13px;
+  }
+  .qline:last-child{ border-bottom:none; }
+  .qline .tag2{
+    font-family:'Spectral SC',Georgia,serif; font-size:7.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:#0b1013; background:var(--h5,#8d8a80);
+    border-radius:8px; padding:2px 7px; white-space:nowrap;
+  }
+  .qline .txt2{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .qline .rev{
+    background:none; border:1px solid #e0a340; color:#e0a340; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:8px; letter-spacing:.1em;
+    text-transform:uppercase; padding:4px 9px; border-radius:2px; white-space:nowrap;
+  }
+  .qline .rev:hover{ background:rgba(224,163,64,.16); }
+  .undo{
+    border-left:2px solid #7fd4c1; background:rgba(127,212,193,.1);
+    padding:10px 12px; border-radius:2px; margin-top:10px; font-size:12.5px; display:none;
+  }
+  .undo.show{ display:block; }
+  .undo button{
+    background:#7fd4c1; color:#0b1013; border:none; cursor:pointer; margin-top:8px;
+    font-family:'Spectral SC',Georgia,serif; font-size:9px; letter-spacing:.12em;
+    text-transform:uppercase; padding:6px 11px; border-radius:2px;
+  }
+  @media (max-width:640px){ .deskbtn{ right:auto; left:50%; transform:translateX(-50%); top:52px; } }
+</style>
+</head>
+<body>
+<button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
+<div class="deskover" id="deskover"><div class="deskpanel" id="deskpanel"></div></div>
+<div class="pvbar" id="pvbar">
+  <span>👁 Previewing as a player — hidden things are hidden</span>
+  <button id="pvOff">Back to DM view</button>
+</div>
+<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does">👁 <span class="txt">Preview</span></button>
+<button class="dmgate" id="dmgate" title="DM view"><span class="pip2"></span><span class="txt">✦ DM's eyes</span></button>
+<div class="lockveil" id="lockveil"><div class="lockcard" id="lockcard"></div></div>
+<nav class="pagenav" id="pagenav" aria-label="Pages">
+  <button class="tab" id="pnTab" aria-haspopup="true" aria-expanded="false">
+    <span class="em">⏳</span><span class="nm">Downtime</span><span class="ar">▾</span>
+  </button>
+  <div class="menu" id="pnMenu" role="menu">
+    <a href="dashboard.html" class=""><span class="em">⌂</span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
+    <a href="index.html" class=""><span class="em">🗓</span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
+    <a href="codex.html" class=""><span class="em">📖</span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
+    <a href="map.html" class=""><span class="em">🗺</span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
+    <a href="quests.html" class=""><span class="em">📌</span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
+    <a href="downtime.html" class="here"><span class="em">⏳</span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
+  </div>
+</nav>
+<script>
+  (function(){
+    var nav = document.getElementById('pagenav'), tab = document.getElementById('pnTab');
+    function shut(){ nav.classList.remove('open'); tab.setAttribute('aria-expanded','false'); }
+    tab.addEventListener('click', function(e){
+      e.stopPropagation();
+      var on = nav.classList.toggle('open');
+      tab.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    document.addEventListener('click', function(e){ if(!nav.contains(e.target)) shut(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') shut(); });
+  })();
+</script>
+
+
+<div class="sky" aria-hidden="true">
+  <svg class="gust" viewBox="0 0 1200 1000" preserveAspectRatio="none">
+    <g class="g1" style="animation-duration:24s"><path d="M-420 190 q105 -34 210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0"
+      fill="none" stroke="rgba(226,232,240,.10)" stroke-width="1.5"/></g>
+    <g class="g2"><path d="M-420 360 q105 -26 210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0"
+      fill="none" stroke="rgba(226,232,240,.08)" stroke-width="1.2"/></g>
+    <g class="g3"><path d="M-420 590 q105 -38 210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0"
+      fill="none" stroke="rgba(224,196,140,.09)" stroke-width="1.7"/></g>
+    <g class="g4"><path d="M-420 790 q105 -28 210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0 t210 0"
+      fill="none" stroke="rgba(226,232,240,.07)" stroke-width="1.3"/></g>
+  </svg>
+  <div class="puff" style="top:12%; width:340px; height:110px; animation-duration:78s"></div>
+  <div class="puff" style="top:48%; width:260px; height:88px;  animation-duration:104s; animation-delay:14s"></div>
+  <div class="puff" style="top:74%; width:400px; height:126px; animation-duration:92s;  animation-delay:32s"></div>
+  <div class="leaf" style="left:4%;  top:14%; animation-duration:21s"></div>
+  <div class="leaf" style="left:18%; top:36%; animation-duration:27s; animation-delay:5s"></div>
+  <div class="leaf" style="left:8%;  top:62%; animation-duration:24s; animation-delay:11s"></div>
+  <div class="leaf" style="left:26%; top:78%; animation-duration:30s; animation-delay:17s"></div>
+</div>
+
+<div class="shell">
+  <header class="masthead">
+    <div class="kicker">Between sessions</div>
+    <h1>Downtime<span class="sub">The days in between</span></h1>
+    <p class="creed">What everyone gets up to while the world turns without them.</p>
+    <div class="scribe">
+      <span class="as">Acting as</span>
+      <select id="who" aria-label="Who are you?"><option value="" disabled selected>choose your name</option></select>
+    </div>
+  </header>
+
+  <div class="notice" id="notice">
+    Firebase isn't configured yet. Paste the same <code>firebaseConfig</code> you used for the other
+    pages into the script block near the top of this file.
+  </div>
+
+  <div class="notice-bar" id="noticeBar"></div>
+
+  <div class="window">
+    <div>
+      <div class="lab">Current downtime runs until</div>
+      <div class="val" id="window"><span class="dim">no session confirmed</span></div>
+    </div>
+    <div style="text-align:right">
+      <div class="lab">Declared</div>
+      <div class="val" id="wcount">0</div>
+    </div>
+  </div>
+
+  <div class="sift" id="sift"></div>
+  <div class="count" id="count"></div>
+  <main class="acts" id="acts"></main>
+
+  <footer class="foot">
+    <span class="build" title="Which version of this file you are running">build 2026-08-25 · calendar+dm-fix</span>
+        <span id="pulse">Live</span>
+  </footer>
+</div>
+
+<button class="declare" id="new">✎ Declare an action</button>
+<div class="veil" id="veil"><div class="leaf2" id="leaf"></div></div>
+
+<script type="module">
+  // ---------------------------------------------------------------------
+  // Same firebaseConfig as the other pages.
+  // ---------------------------------------------------------------------
+ const firebaseConfig = {
+  apiKey: "AIzaSyC2R8YNRj8uquc1tQrXAn61jS7RguuCs8I",
+  authDomain: "dungeons-and-dragons-calendar.firebaseapp.com",
+  projectId: "dungeons-and-dragons-calendar",
+  storageBucket: "dungeons-and-dragons-calendar.firebasestorage.app",
+  messagingSenderId: "40367480079",
+  appId: "1:40367480079:web:a24a908a439219ffa5727a",
+  };
+  
+  const ROSTER = ["Ren", "Altaan", "Juzou", "Yanchu", "Me Homaa"];
+  // ---------------------------------------------------------------------
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc , getDocs}
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let dmAuth = null;
+  // dmReal is whether the password has been given; preview temporarily blinds
+  // the DM so they can check a reveal landed without logging out.
+  let dmReal  = sessionStorage.getItem('fn-dm') === 'yes';
+  let preview = sessionStorage.getItem('fn-preview') === 'yes';
+  let dmEyes  = dmReal && !preview;
+  let notice  = null;
+
+  // Kinds of codex entry an outcome can become.
+  const CODEX_KINDS = [['person','Person'],['place','Place'],['faction','Faction'],
+    ['relic','Relic'],['creature','Creature'],['lore','Lore']];
+  const NATIONS = [['none','Unaligned'],['water','Water Tribe'],['earth','Earth Kingdom'],
+    ['fire','Fire Nation'],['air','Air Nomads'],['spirit','Spirit World']];
+
+  const KINDS = [
+    { id:'craft',   name:'Craft',    em:'🔨' },
+    { id:'train',   name:'Train',    em:'🥋' },
+    { id:'study',   name:'Research', em:'📚' },
+    { id:'trade',   name:'Trade',    em:'💰' },
+    { id:'carouse', name:'Carouse',  em:'🍶' },
+    { id:'travel',  name:'Travel',   em:'🥾' },
+    { id:'rest',    name:'Rest',     em:'🛖' },
+    { id:'other',   name:'Other',    em:'✧'  },
+  ];
+  const K = Object.fromEntries(KINDS.map(k => [k.id, k]));
+
+  const configured = firebaseConfig.apiKey !== "PASTE_ME";
+  $('notice').classList.toggle('show', !configured);
+  let db = null;
+  if (configured) db = getFirestore(initializeApp(firebaseConfig));
+
+  let acts = {}, official = null, codex = {}, usuals = [];
+  let refreshUsuals = null;   // set while the declare form is open
+  let me = localStorage.getItem('session-log-name') || '';
+  let filter = 'open';
+
+  // ---- identity ----
+  ROSTER.forEach(n => { const o = document.createElement('option'); o.value = n; o.textContent = n; $('who').appendChild(o); });
+  const dmName = localStorage.getItem('session-log-dm-name');
+  if (dmEyes){
+    const o = document.createElement('option');
+    o.value = dmName || 'the DM'; o.textContent = (dmName || 'the DM') + ' (DM)';
+    $('who').appendChild(o); if (!me) me = o.value;
+  }
+  if (me) $('who').value = me;
+  $('who').addEventListener('change', () => { me = $('who').value; localStorage.setItem('session-log-name', me); render(); });
+
+  // The downtime window is the stretch before the next confirmed session.
+  // A whisper is the DM answering one player directly. Only that player and
+  // the DM see it, until the player decides the party should know.
+  const canHearWhisper = a => dmEyes || a.by === me || !!a.whisperShared;
+
+  const period = () => (official && official.date) ? official.date : 'open';
+  function periodLabel(p){
+    if (p === 'open') return 'an unscheduled stretch';
+    const [y,m,d] = p.split('-').map(Number);
+    return new Date(y, m-1, d).toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+  }
+
+  // ---- filters ----
+  const FILTERS = [['open','Awaiting the DM'],['done','Resolved'],['mine','Mine'],['all','Everything']];
+  $('sift').innerHTML = FILTERS.map(([k,v]) =>
+    `<button data-f="${k}" class="${filter===k?'on':''}">${v}</button>`).join('');
+  $('sift').querySelectorAll('button').forEach(b =>
+    b.addEventListener('click', () => {
+      filter = b.dataset.f;
+      $('sift').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      render();
+    }));
+
+  function render(){
+    const all = Object.entries(acts).map(([id,a]) => ({ id, ...a }));
+    const now = period();
+    $('window').innerHTML = now === 'open'
+      ? '<span class="dim">no session confirmed yet</span>'
+      : esc(periodLabel(now));
+    $('wcount').textContent = all.filter(a => a.period === now).length;
+
+    const shown = all.filter(a => {
+      if (filter === 'open') return a.status !== 'resolved';
+      if (filter === 'done') return a.status === 'resolved';
+      if (filter === 'mine') return a.by === me;
+      return true;
+    }).sort((a,b) =>
+      (b.period || '').localeCompare(a.period || '') || (b.at || '').localeCompare(a.at || ''));
+
+    $('count').textContent = all.length
+      ? `${shown.length} of ${all.length} ${all.length === 1 ? 'action' : 'actions'}` : '';
+
+    if (!shown.length){
+      $('acts').innerHTML = all.length
+        ? `<div class="hollow"><p>Nothing here under that filter.</p></div>`
+        : `<div class="hollow"><p>No one has declared anything yet.</p>
+           <p>Say what you're doing between sessions — crafting, training, digging for answers.</p></div>`;
+      return;
+    }
+
+    $('acts').innerHTML = shown.map((a,i) => {
+      const k = K[a.kind] || K.other;
+      return `<button class="act${a.status === 'resolved' ? ' resolved' : ''}" data-kind="${esc(a.kind||'other')}"
+        data-id="${esc(a.id)}" style="animation-delay:${Math.min(i*22,240)}ms">
+        <span class="spine"></span>
+        <span class="glyph">${k.em}</span>
+        <span class="body">
+          <span class="who">${esc(a.by || 'someone')} · ${esc(k.name)}${a.period && a.period !== 'open' ? ' · ' + esc(periodLabel(a.period).split(',')[0]) : ''}</span>
+          <span class="title">${esc(a.title)}</span>
+          ${a.detail ? `<span class="gist">${esc(a.detail)}</span>` : ''}
+        </span>
+        <span class="aside">${a.whisper && a.by === me && !a.whisperShared
+            ? '<span class="tag" style="background:rgba(127,212,193,.2);color:var(--spirit)">Word for you</span> ' : ''
+          }<span class="tag ${a.status === 'resolved' ? 'done' : 'open'}">${a.status === 'resolved' ? 'Resolved' : 'Awaiting'}</span></span>
+      </button>`;
+    }).join('');
+    $('acts').querySelectorAll('.act').forEach(el =>
+      el.addEventListener('click', () => openAct(el.dataset.id)));
+  }
+
+  // ---- reading one action ----
+  function openAct(id){
+    const a = acts[id]; if (!a) return;
+    const k = K[a.kind] || K.other;
+    const mine = a.by === me;
+    const leaf = $('leaf');
+    leaf.style.setProperty('--hue', 'var(--scroll-dim)');
+    leaf.innerHTML = `
+      <button class="shut" aria-label="Close">×</button>
+      <h2>${k.em} ${esc(a.title)}</h2>
+      <div class="stamp">${esc(a.by || 'someone')} · ${esc(k.name)}
+        <em style="color:var(--scroll-dim)">· ${esc(periodLabel(a.period || 'open'))}</em></div>
+      ${a.detail ? `<div class="prose">${esc(a.detail)}</div>` : ''}
+      ${a.outcome ? `<div class="outcome"><h3>How it went</h3><div class="prose" style="color:var(--scroll)">${esc(a.outcome)}</div></div>` : ''}
+      ${a.whisper && canHearWhisper(a) ? `<div class="whisper">
+        <h3>✦ Word meant for ${esc(a.by)}${a.whisperShared ? '<span class="shared-tag">told the party</span>' : ''}</h3>
+        <div class="prose" style="color:var(--scroll)">${esc(a.whisper)}</div>
+        ${a.by === me ? (a.whisperShared
+          ? `<div class="who2">The party can read this.</div>
+             <button class="share back" data-share="0">Keep it to myself again</button>`
+          : `<div class="who2">Only you and the DM can read this.</div>
+             <button class="share" data-share="1">Share it with the party</button>`)
+          : (dmEyes && !a.whisperShared
+            ? `<div class="who2">${esc(a.by)} hasn't shared this with anyone.</div>` : '')}
+      </div>` : ''}
+      ${dmEyes && a.dmNote ? `<div class="dmbox"><h3>✦ For the DM only</h3><div class="prose" style="color:var(--scroll)">${esc(a.dmNote)}</div></div>` : ''}
+      ${a.codexEntry && codex[a.codexEntry]
+        ? `<div class="recorded">📖 Recorded in the Codex as
+             <a href="codex.html#${encodeURIComponent(a.codexEntry)}">${esc(codex[a.codexEntry].name)}</a></div>`
+        : ''}
+      <div class="commit" style="justify-content:space-between">
+        <span style="display:flex;gap:16px;flex-wrap:wrap">
+          ${dmEyes ? `<button class="quiet" id="resolve">${a.status === 'resolved' ? 'Revise the outcome' : 'Resolve this'}</button>` : ''}
+          ${(mine || dmEyes) ? `<button class="quiet" id="edit">Amend</button>` : ''}
+          ${(a.outcome && !a.codexEntry) ? `<button class="quiet" id="record">📖 Record in the Codex</button>` : ''}
+        </span>
+        ${(mine || dmEyes) ? `<button class="quiet danger" id="scrap">Withdraw</button>` : ''}
+      </div>`;
+    leaf.querySelector('.shut').addEventListener('click', shut);
+    leaf.querySelector('#resolve')?.addEventListener('click', () => openResolve(id));
+    leaf.querySelector('[data-share]')?.addEventListener('click', async ev => {
+      if (!db) return;
+      await setDoc(doc(db,'downtime',id),
+        { whisperShared: ev.currentTarget.dataset.share === '1' }, { merge:true });
+      openAct(id);
+    });
+    leaf.querySelector('#record')?.addEventListener('click', () => openRecord(id));
+    leaf.querySelector('#edit')?.addEventListener('click', () => openForm(id));
+    leaf.querySelector('#scrap')?.addEventListener('click', async () => {
+      if (!confirm('Withdraw this action?')) return;
+      await deleteDoc(doc(db, 'downtime', id)); shut();
+    });
+    $('veil').classList.add('open');
+  }
+
+  // ---- declaring / amending ----
+  function openForm(id){
+    const a = id ? acts[id] : { kind:'craft', title:'', detail:'', period: period() };
+    let kind = a.kind || 'craft';
+    const leaf = $('leaf');
+    leaf.innerHTML = `
+      <button class="shut" aria-label="Close">×</button>
+      <h2>${id ? 'Amend the action' : 'Declare an action'}</h2>
+      <div class="stamp"><em style="color:var(--scroll-dim)">${esc(periodLabel(a.period || period()))}</em></div>
+      <div class="usuals" id="usuals"></div>
+      <div class="field"><label>What sort of thing</label><div class="kinds" id="kinds"></div></div>
+      <div class="field"><label for="t">In a line</label>
+        <input id="t" maxlength="80" placeholder="Forge a blade from the meteorite" value="${esc(a.title || '')}"></div>
+      <div class="field"><label for="d">What you're actually doing</label>
+        <textarea id="d" maxlength="1500" placeholder="Who you're going to, what you're spending, what you hope comes of it.">${esc(a.detail || '')}</textarea></div>
+      <div class="commit" style="justify-content:space-between">
+        <span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <button class="seal" id="save">${id ? 'Save' : 'Declare it'}</button>
+          <span class="word" id="w"></span>
+        </span>
+        <button class="quiet" id="keep">☆ Save as my usual</button>
+      </div>`;
+
+    // Things this player does often — one tap fills the form.
+    const drawUsuals = () => {
+      const box = $('usuals');
+      if (!usuals.length){ box.innerHTML = ''; return; }
+      box.innerHTML = `<div class="lab">Your usual</div><div class="row2">` +
+        usuals.map((u,i) => `<span class="usual" data-i="${i}">
+            <span class="em2">${(K[u.kind]||K.other).em}</span>${esc(u.title)}
+            <button class="x" data-del="${i}" title="Forget this one">×</button>
+          </span>`).join('') + `</div>`;
+      box.querySelectorAll('.usual').forEach(el => el.addEventListener('click', ev => {
+        if (ev.target.dataset.del != null) return;
+        const u = usuals[el.dataset.i];
+        kind = u.kind; draw();
+        leaf.querySelector('#t').value = u.title;
+        leaf.querySelector('#d').value = u.detail || '';
+      }));
+      box.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async ev => {
+        ev.stopPropagation();
+        const next = usuals.filter((_,i) => i !== Number(b.dataset.del));
+        if (db && me) await setDoc(doc(db,'templates',me), { list: next }, { merge:true });
+      }));
+    };
+
+    const draw = () => {
+      $('kinds').innerHTML = KINDS.map(k =>
+        `<button type="button" data-k="${k.id}" class="${kind===k.id?'on':''}">
+          <span class="em">${k.em}</span>${k.name}</button>`).join('');
+      $('kinds').querySelectorAll('button').forEach(b =>
+        b.addEventListener('click', () => { kind = b.dataset.k; draw(); }));
+    };
+    draw();
+    drawUsuals();
+    refreshUsuals = drawUsuals;   // so saving or forgetting one updates in place
+
+    leaf.querySelector('#keep').addEventListener('click', async () => {
+      const w = leaf.querySelector('#w');
+      const title = leaf.querySelector('#t').value.trim();
+      if (!title) return bad(w, 'Give it a line first.');
+      if (!me) return bad(w, 'Choose your name at the top.');
+      if (!db) return bad(w, 'Firebase isn\'t configured.');
+      if (usuals.some(u => u.title.toLowerCase() === title.toLowerCase()))
+        return bad(w, 'That one is already saved.');
+      const next = [...usuals, { kind, title, detail: leaf.querySelector('#d').value.trim() }].slice(0, 8);
+      try {
+        await setDoc(doc(db,'templates',me), { list: next }, { merge:true });
+        w.textContent = 'Saved to your usual'; w.classList.remove('bad');
+      } catch (err){ console.error(err); bad(w, 'Couldn\'t save that.'); }
+    });
+
+    leaf.querySelector('.shut').addEventListener('click', shut);
+    leaf.querySelector('#save').addEventListener('click', async () => {
+      const w = leaf.querySelector('#w');
+      const title = leaf.querySelector('#t').value.trim();
+      if (!title){ w.textContent = 'Give it a line first.'; w.classList.add('bad'); return; }
+      if (!me){ w.textContent = 'Choose your name at the top.'; w.classList.add('bad'); return; }
+      if (!db){ w.textContent = 'Firebase isn\'t configured.'; w.classList.add('bad'); return; }
+      w.textContent = 'Declaring…'; w.classList.remove('bad');
+      try {
+        const key = id || (Date.now().toString(36) + Math.random().toString(36).slice(2,7));
+        await setDoc(doc(db, 'downtime', key), {
+          by: id ? (acts[id].by || me) : me,
+          kind, title,
+          detail: leaf.querySelector('#d').value.trim(),
+          period: a.period || period(),
+          status: id ? (acts[id].status || 'declared') : 'declared',
+          at: new Date().toISOString(),
+        }, { merge:true });
+        shut();
+      } catch (err){ console.error(err); w.textContent = 'Failed — see console.'; w.classList.add('bad'); }
+    });
+    $('veil').classList.add('open');
+  }
+
+  // ---- the DM resolving ----
+  function openResolve(id){
+    const a = acts[id];
+    const leaf = $('leaf');
+    leaf.innerHTML = `
+      <button class="shut" aria-label="Close">×</button>
+      <h2>Resolve · ${esc(a.title)}</h2>
+      <div class="stamp"><em style="color:var(--scroll-dim)">${esc(a.by)} · ${esc((K[a.kind]||K.other).name)}</em></div>
+      ${a.detail ? `<div class="prose" style="margin-bottom:18px">${esc(a.detail)}</div>` : ''}
+      <div class="field"><label for="o">How it went — everyone sees this</label>
+        <textarea id="o" maxlength="2000" placeholder="What they achieved, what it cost, what they noticed.">${esc(a.outcome || '')}</textarea></div>
+      <div class="whisper" style="margin-bottom:18px">
+        <h3>✦ Just for ${esc(a.by)}</h3>
+        <div class="field" style="margin-bottom:0"><label for="wh">Word meant for them alone</label>
+          <textarea id="wh" maxlength="2000" style="min-height:80px"
+            placeholder="What only they noticed, what the contact told them quietly, what it cost them.">${esc(a.whisper || '')}</textarea>
+          <div style="font-size:11.5px;color:var(--scroll-dim);font-style:italic;margin-top:7px">
+            Only ${esc(a.by)} and you will see this. They can pass it on to the party if they want to.</div>
+        </div>
+      </div>
+      <div class="dmbox"><h3>✦ For the DM only</h3>
+        <div class="field" style="margin-bottom:0"><label for="n">Hidden notes</label>
+          <textarea id="n" maxlength="2000" style="min-height:76px"
+            placeholder="What really happened, and what it sets up.">${esc(a.dmNote || '')}</textarea></div></div>
+      <div class="commit" style="justify-content:space-between">
+        <span style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+          <button class="seal" id="save">Mark resolved</button><span class="word" id="w"></span>
+        </span>
+        ${a.status === 'resolved' ? '<button class="quiet" id="reopen">Reopen</button>' : ''}
+      </div>`;
+    leaf.querySelector('.shut').addEventListener('click', shut);
+    leaf.querySelector('#reopen')?.addEventListener('click', async () => {
+      await setDoc(doc(db,'downtime',id), { status:'declared' }, { merge:true }); shut();
+    });
+    leaf.querySelector('#save').addEventListener('click', async () => {
+      const w = leaf.querySelector('#w');
+      w.textContent = 'Saving…'; w.classList.remove('bad');
+      try {
+        await setDoc(doc(db, 'downtime', id), {
+          outcome: leaf.querySelector('#o').value.trim(),
+          whisper: leaf.querySelector('#wh').value.trim(),
+          dmNote:  leaf.querySelector('#n').value.trim(),
+          status:  'resolved',
+          resolvedBy: me || 'the DM',
+        }, { merge:true });
+        shut();
+      } catch (err){ console.error(err); w.textContent = 'Failed — see console.'; w.classList.add('bad'); }
+    });
+    $('veil').classList.add('open');
+  }
+
+  // Turn what came of a downtime action into a codex entry, so a discovery
+  // lands where the party will look for it instead of being retyped.
+  function openRecord(id){
+    const a = acts[id];
+    const leaf = $('leaf');
+    leaf.innerHTML = `
+      <button class="shut" aria-label="Close">×</button>
+      <h2>Record it in the Codex</h2>
+      <div class="stamp"><em style="color:var(--scroll-dim)">From ${esc(a.by)}'s ${esc((K[a.kind]||K.other).name.toLowerCase())} — everyone will see this.</em></div>
+      <div class="field"><label for="cn">What did they find?</label>
+        <input id="cn" maxlength="70" placeholder="A person, a place, a thing, a truth" value=""></div>
+      <div class="pair">
+        <div class="field"><label for="ck">Kind</label>
+          <select id="ck">${CODEX_KINDS.map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+        <div class="field"><label for="cnat">Nation</label>
+          <select id="cnat">${NATIONS.map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label for="cg">In a line</label>
+        <input id="cg" maxlength="160" value="${esc((a.outcome || '').split(/[.\n]/)[0].trim().slice(0,160))}"></div>
+      <div class="field"><label for="cd">What we know</label>
+        <textarea id="cd" maxlength="4000">${esc(a.outcome || '')}</textarea></div>
+      <div class="commit"><button class="seal" id="go">Add to the Codex</button>
+        <span class="word" id="w"></span></div>`;
+    leaf.querySelector('.shut').addEventListener('click', shut);
+    leaf.querySelector('#cn').focus();
+    leaf.querySelector('#go').addEventListener('click', async () => {
+      const w = leaf.querySelector('#w');
+      const name = leaf.querySelector('#cn').value.trim();
+      if (!name){ w.textContent = 'Give it a name first.'; w.classList.add('bad'); return; }
+      if (!db){ w.textContent = 'Firebase isn\'t configured.'; w.classList.add('bad'); return; }
+      w.textContent = 'Writing…'; w.classList.remove('bad');
+      try {
+        const key = Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+        await setDoc(doc(db, 'codex', key), {
+          name,
+          kind:   leaf.querySelector('#ck').value,
+          nation: leaf.querySelector('#cnat').value,
+          gist:   leaf.querySelector('#cg').value.trim(),
+          detail: leaf.querySelector('#cd').value.trim(),
+          when:   a.period && a.period !== 'open' ? 'Downtime before ' + periodLabel(a.period).split(',')[0] : '',
+          by: me || a.by || 'the party',
+          at: new Date().toISOString(),
+        });
+        // remember the link both ways
+        await setDoc(doc(db, 'downtime', id), { codexEntry: key }, { merge:true });
+        openAct(id);
+      } catch (err){ console.error(err); w.textContent = 'Failed — see console.'; w.classList.add('bad'); }
+    });
+    $('veil').classList.add('open');
+  }
+
+  const bad = (w,m) => { w.textContent = m; w.classList.add('bad'); };
+
+  function shut(){ $('veil').classList.remove('open'); refreshUsuals = null; }
+  $('veil').addEventListener('click', e => { if (e.target.id === 'veil') shut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+  $('new').addEventListener('click', () => openForm(null));
+
+
+  // =====================================================================
+  // DM lock — identical on every page. The password is never stored, only
+  // a PBKDF2 hash of it, with a hashed security answer for resets.
+  //
+  // Plainly: this gates the interface so a curious player can't just tick a
+  // box. It does not encrypt anything — secrets sit in Firestore as text.
+  // A door with a lock, not a safe.
+  // =====================================================================
+  // (DM state is declared near the top — see above)
+
+  const hex2 = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+  async function kdf(text, salt){
+    if (!crypto?.subtle) throw new Error('insecure-context');
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
+    return hex2(await crypto.subtle.deriveBits(
+      { name:'PBKDF2', salt:new TextEncoder().encode(salt), iterations:150000, hash:'SHA-256' }, base, 256));
+  }
+  const newSalt2 = () => hex2(crypto.getRandomValues(new Uint8Array(16)));
+  const lockMsg = e => e?.message === 'insecure-context'
+    ? 'Password locking needs an https page — it won\'t work opening the file from disk.'
+    : 'Something went wrong — see the console.';
+
+  function paintGate(){
+    dmEyes = dmReal && !preview;
+    $('dmgate').classList.toggle('on', dmEyes);
+    $('dmgate').title = dmEyes ? 'DM view on — click to leave' : 'Enter DM view';
+    $('pvbar').classList.toggle('show', dmReal && preview);
+    document.body.classList.toggle('previewing', dmReal && preview);
+    const pv = $('pvPeek');
+    if (pv) pv.style.display = dmReal ? 'inline-flex' : 'none';
+    $('deskBtn')?.classList.toggle('on', dmReal && !preview);
+  }
+
+  function setPreview(on){
+    preview = on;
+    if (on) sessionStorage.setItem('fn-preview','yes');
+    else sessionStorage.removeItem('fn-preview');
+  
+  // =====================================================================
+  // The DM's desk, available on every page. It pulls what it needs when
+  // opened rather than holding listeners, so carrying it around costs
+  // nothing until you actually use it.
+  // =====================================================================
+  const DESK = { codex:{}, atlas:{}, quests:{}, downtime:{}, prep:{},
+                 official:null, lastReveal:null, loaded:false };
+
+  async function deskFetch(){
+    const [c,a,q,d,p,meta] = await Promise.all([
+      getDocs(collection(db,'codex')),  getDocs(collection(db,'atlas')),
+      getDocs(collection(db,'quests')), getDocs(collection(db,'downtime')),
+      getDocs(collection(db,'prep')),   getDocs(collection(db,'meta')),
+    ]);
+    const grab = (snap, into) => { const o={}; snap.forEach(x => o[x.id]=x.data()); DESK[into]=o; };
+    grab(c,'codex'); grab(a,'atlas'); grab(q,'quests'); grab(d,'downtime'); grab(p,'prep');
+    meta.forEach(x => {
+      if (x.id === 'official')   DESK.official   = x.data();
+      if (x.id === 'lastReveal') DESK.lastReveal = x.data();
+    });
+    DESK.loaded = true;
+  }
+
+  const prepKey = () => DESK.official?.date || 'open';
+
+  function deskQueue(){
+    const out = [];
+    Object.entries(DESK.codex).forEach(([id,e]) => {
+      if (e.secret) out.push({ t:'Entry', h:'#4a90b8', label:e.name,
+        patch:{secret:false}, back:{secret:true}, coll:'codex', id });
+      const marks = String(e.detail||'').match(/\|\|[^|]{1,600}\|\|/g) || [];
+      const shown = new Set(e.shown || []);
+      marks.forEach((raw,n) => {
+        if (shown.has(n)) return;
+        const body = raw.replace(/\|/g,'');
+        out.push({ t:'Passage', h:'#7fd4c1',
+          label:`${e.name} — “${body.slice(0,36)}${body.length>36?'…':''}”`,
+          patch:{ shown:[...shown, n].sort((x,y)=>x-y) }, back:{ shown:[...shown] },
+          coll:'codex', id });
+      });
+    });
+    Object.entries(DESK.atlas).forEach(([id,p]) => {
+      if (p.secret) out.push({ t:'Pin', h:'#5f8f42', label:p.label || 'a place',
+        patch:{secret:false}, back:{secret:true}, coll:'atlas', id });
+    });
+    Object.entries(DESK.quests).forEach(([id,x]) => {
+      if (x.secret) out.push({ t:'Quest', h:'#e0a340', label:x.title,
+        patch:{secret:false}, back:{secret:true}, coll:'quests', id });
+    });
+    return out;
+  }
+
+  function deskDraw(){
+    const q = deskQueue();
+    const flags = Object.entries(DESK.codex).filter(([,e]) => e.flagged).map(([,e]) => e.name)
+      .concat(Object.entries(DESK.quests).filter(([,x]) => x.flagged).map(([,x]) => x.title));
+    const lr = DESK.lastReveal;
+
+    $('deskpanel').innerHTML = `
+      <h2>✦ The DM's desk <button id="deskX" aria-label="Close">×</button></h2>
+
+      <div class="dsec">
+        <h3>Jot it down</h3>
+        <p class="hint2">Goes straight onto your prep for the next session. Enter to save.</p>
+        <input type="text" id="deskJot" maxlength="240" placeholder="Kuzon flinched when the scroll came up…">
+        <div class="rowd"><button class="go3" id="deskJotGo">Add</button>
+          <span class="note2" id="deskJotSaid"></span></div>
+      </div>
+
+      <div class="dsec">
+        <h3>Prep <span class="note2">${DESK.official?.date ? esc(prettyish(DESK.official.date)) : 'no session set'}</span></h3>
+        <textarea id="deskPrep" maxlength="4000">${esc(DESK.prep[prepKey()]?.notes || '')}</textarea>
+        <div class="rowd"><button class="go3" id="deskPrepGo">Save</button>
+          <span class="note2" id="deskPrepSaid"></span></div>
+      </div>
+
+      <div class="dsec">
+        <h3>Waiting to be revealed <span class="note2">${q.length || ''}</span></h3>
+        ${q.length ? q.map((r,i) => `<div class="qline">
+            <span class="tag2" style="--h5:${r.h}">${esc(r.t)}</span>
+            <span class="txt2">${esc(r.label)}</span>
+            <button class="rev" data-r="${i}">Reveal</button>
+          </div>`).join('')
+          : '<p class="note2" style="color:#86d16e">Nothing hidden — they know what you know.</p>'}
+        <div class="undo ${lr?.label ? 'show' : ''}" id="deskUndo">
+          Last revealed: <strong>${esc(lr?.label || '')}</strong>
+          <br><button id="deskUndoGo">Put it back</button>
+        </div>
+      </div>
+
+      <div class="dsec">
+        <h3>Flagged for next time <span class="note2">${flags.length || ''}</span></h3>
+        ${flags.length
+          ? '<p class="note2">' + flags.map(esc).join(' · ') + '</p>'
+          : '<p class="hint2">Nothing flagged. Use ⚑ on an entry or quest to bring it here.</p>'}
+      </div>
+
+      <div class="dsec">
+        <h3>A word to the party</h3>
+        <input type="text" id="deskNotice" maxlength="220" value="${esc(notice?.text || '')}"
+               placeholder="Session moved to 8pm.">
+        <div class="rowd"><button class="go3" id="deskNoticeGo">Post</button>
+          <button class="lite" id="deskNoticeOff">Take down</button>
+          <span class="note2" id="deskNoticeSaid"></span></div>
+      </div>`;
+
+    const P = $('deskpanel');
+    P.querySelector('#deskX').addEventListener('click', deskShut);
+
+    const jot = async () => {
+      const box = P.querySelector('#deskJot'); const line = box.value.trim();
+      if (!line || !db) return;
+      const key = prepKey();
+      const was = DESK.prep[key]?.notes || '';
+      const stamp = new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      const next = (was ? was.replace(/\s*$/,'') + '\n' : '') + `• ${line}  (${stamp})`;
+      await setDoc(doc(db,'prep',key), { notes:next, by: (typeof me!=='undefined' && me) || 'the DM',
+        at:new Date().toISOString() }, { merge:true });
+      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes:next };
+      box.value = '';
+      P.querySelector('#deskPrep').value = next;
+      P.querySelector('#deskJotSaid').textContent = 'Added to prep';
+      setTimeout(()=>{ const el=P.querySelector('#deskJotSaid'); if(el) el.textContent=''; }, 1800);
+    };
+    P.querySelector('#deskJotGo').addEventListener('click', jot);
+    P.querySelector('#deskJot').addEventListener('keydown', e => { if (e.key==='Enter') jot(); });
+
+    P.querySelector('#deskPrepGo').addEventListener('click', async () => {
+      if (!db) return;
+      const key = prepKey(), notes = P.querySelector('#deskPrep').value;
+      await setDoc(doc(db,'prep',key), { notes, by:(typeof me!=='undefined' && me)||'the DM',
+        at:new Date().toISOString() }, { merge:true });
+      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes };
+      P.querySelector('#deskPrepSaid').textContent = 'Saved';
+    });
+
+    P.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => {
+      const r = q[Number(b.dataset.r)];
+      b.disabled = true; b.textContent = '…';
+      try {
+        await setDoc(doc(db, r.coll, r.id), r.patch, { merge:true });
+        // remember enough to put it back, wherever the DM happens to be
+        await setDoc(doc(db,'meta','lastReveal'),
+          { coll:r.coll, id:r.id, back:r.back, label:r.label, at:new Date().toISOString() });
+        // a pin that made its own entry takes the entry with it
+        const pin = r.coll === 'atlas' ? DESK.atlas[r.id] : null;
+        if (pin?.entry && DESK.codex[pin.entry]?.fromPin === r.id)
+          await setDoc(doc(db,'codex',pin.entry), { secret:false }, { merge:true });
+        await deskFetch(); deskDraw();
+        render();
+      } catch(e){ console.error(e); b.disabled=false; b.textContent='Reveal'; }
+    }));
+
+    P.querySelector('#deskUndoGo')?.addEventListener('click', async () => {
+      if (!db || !DESK.lastReveal) return;
+      const { coll, id, back } = DESK.lastReveal;
+      await setDoc(doc(db, coll, id), back, { merge:true });
+      await setDoc(doc(db,'meta','lastReveal'), { label:'', at:new Date().toISOString() });
+      await deskFetch(); deskDraw();
+      render();
+    });
+
+    P.querySelector('#deskNoticeGo').addEventListener('click', async () => {
+      if (!db) return;
+      const text = P.querySelector('#deskNotice').value.trim();
+      await setDoc(doc(db,'meta','notice'),
+        { text, by:(typeof me!=='undefined' && me)||'the DM', at:new Date().toISOString() });
+      P.querySelector('#deskNoticeSaid').textContent = text ? 'Posted' : 'Cleared';
+    });
+    P.querySelector('#deskNoticeOff').addEventListener('click', async () => {
+      if (!db) return;
+      await setDoc(doc(db,'meta','notice'), { text:'', at:new Date().toISOString() });
+      P.querySelector('#deskNotice').value = '';
+      P.querySelector('#deskNoticeSaid').textContent = 'Taken down';
+    });
+  }
+
+  const prettyish = d => { const [y,m,dd]=String(d).split('-').map(Number);
+    return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); };
+
+  async function deskOpen(){
+    if (!db) return;
+    $('deskover').classList.add('open');
+    $('deskpanel').innerHTML = '<h2>✦ The DM\'s desk</h2><p class="note2">Fetching…</p>';
+    try { await deskFetch(); deskDraw(); }
+    catch(e){ console.error(e); $('deskpanel').innerHTML =
+      '<h2>✦ The DM\'s desk</h2><p class="note2">Couldn\'t reach the ledger — see the console.</p>'; }
+  }
+  function deskShut(){ $('deskover').classList.remove('open'); }
+
+  $('deskBtn').addEventListener('click', deskOpen);
+  $('deskover').addEventListener('click', e => { if (e.target.id === 'deskover') deskShut(); });
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+    if (e.key === 'Escape') deskShut();
+    if (!typing && (e.key === 'd' || e.key === 'D') && dmReal && !preview){
+      e.preventDefault();
+      $('deskover').classList.contains('open') ? deskShut() : deskOpen();
+    }
+  });
+
+  paintGate();
+    render();
+  }
+  $('pvOff').addEventListener('click', () => setPreview(false));
+
+  function paintNotice(){
+    const bar = $('noticeBar');
+    if (!bar) return;
+    const hidden = localStorage.getItem('fn-notice-seen') === (notice?.at || '');
+    if (!notice?.text || hidden){ bar.classList.remove('show'); return; }
+    bar.innerHTML = `<span class="from">A word from ${esc(notice.by || 'the DM')}</span>` +
+      esc(notice.text) + `<button class="x2" title="Dismiss">×</button>`;
+    bar.querySelector('.x2').addEventListener('click', () => {
+      localStorage.setItem('fn-notice-seen', notice.at || '');
+      bar.classList.remove('show');
+    });
+    bar.classList.add('show');
+  }
+  function lockShut(){ $('lockveil').classList.remove('open'); }
+  function lockCard(html, wire){
+    const c = $('lockcard');
+    c.innerHTML = '<button class="x" aria-label="Close">×</button>' + html;
+    c.querySelector('.x').addEventListener('click', lockShut);
+    wire(c);
+    $('lockveil').classList.add('open');
+  }
+  const lockBad = (el, m) => { el.textContent = m; el.classList.add('bad'); };
+
+  function dmGrant(){
+    dmReal = true; preview = false;
+    sessionStorage.removeItem('fn-preview');
+    sessionStorage.setItem('fn-dm','yes');
+    localStorage.setItem('session-log-is-dm','true');
+    sessionStorage.setItem('codex-dm-open','yes');   // older pages read these
+    paintGate(); lockShut();
+    render();
+  }
+  function dmRevoke(){
+    dmReal = false; preview = false;
+    sessionStorage.removeItem('fn-preview');
+    sessionStorage.removeItem('fn-dm');
+    sessionStorage.removeItem('codex-dm-open');
+    localStorage.setItem('session-log-is-dm','false');
+    paintGate();
+    render();
+  }
+
+  function lockSetup(){
+    lockCard(`
+      <h2>Set the DM password</h2>
+      <p class="why">No password has been set yet. Whoever sets it first becomes the DM, on every page.</p>
+      <div class="fld"><label for="lp1">Password</label><input id="lp1" type="password" autocomplete="new-password"></div>
+      <div class="fld"><label for="lp2">Repeat it</label><input id="lp2" type="password" autocomplete="new-password"></div>
+      <div class="fld"><label for="lq">Security question</label>
+        <input id="lq" maxlength="120" value="What was our first campaign called?"></div>
+      <div class="fld"><label for="la">Its answer</label><input id="la" maxlength="120" autocomplete="off"></div>
+      <div class="row3"><button class="go" id="lgo">Set password</button><span class="say2" id="lw"></span></div>
+      <div class="warn2"><strong>What this does and doesn't do.</strong> It stops someone casually
+        switching to the DM view. It does not encrypt your notes — anyone comfortable with browser
+        dev tools could still read them. Good for keeping surprises; not for anything that matters.</div>`,
+    c => {
+      c.querySelector('#lgo').addEventListener('click', async () => {
+        const w = c.querySelector('#lw'); w.classList.remove('bad');
+        const p1=c.querySelector('#lp1').value, p2=c.querySelector('#lp2').value;
+        const q=c.querySelector('#lq').value.trim(), a=c.querySelector('#la').value.trim();
+        if (p1.length < 4) return lockBad(w,'Use at least 4 characters.');
+        if (p1 !== p2)     return lockBad(w,'Those two don\'t match.');
+        if (!q || !a)      return lockBad(w,'Fill in the question and its answer.');
+        w.textContent = 'Sealing…';
+        try {
+          const s1=newSalt2(), s2=newSalt2();
+          await setDoc(doc(db,'meta','dmAuth'), {
+            salt:s1, hash:await kdf(p1,s1), question:q, aSalt:s2, aHash:await kdf(a.toLowerCase(),s2) });
+          dmGrant();
+        } catch(e){ console.error(e); lockBad(w, lockMsg(e)); }
+      });
+      c.querySelector('#lp1').focus();
+    });
+  }
+
+  function lockUnlock(){
+    lockCard(`
+      <h2>DM's eyes only</h2>
+      <p class="why">Enter the DM password to see hidden entries, pins, quests and notes.</p>
+      <div class="fld"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
+      <div class="row3"><button class="go" id="lgo">Unlock</button><span class="say2" id="lw"></span></div>
+      <div style="margin-top:18px"><button class="alt" id="lforgot">Forgotten it?</button></div>`,
+    c => {
+      const attempt = async () => {
+        const w = c.querySelector('#lw'); w.classList.remove('bad'); w.textContent='Checking…';
+        try {
+          if (await kdf(c.querySelector('#lp').value, dmAuth.salt) === dmAuth.hash) dmGrant();
+          else lockBad(w,'That isn\'t it.');
+        } catch(e){ console.error(e); lockBad(w, lockMsg(e)); }
+      };
+      c.querySelector('#lgo').addEventListener('click', attempt);
+      c.querySelector('#lp').addEventListener('keydown', e => { if (e.key==='Enter') attempt(); });
+      c.querySelector('#lforgot').addEventListener('click', lockReset);
+      c.querySelector('#lp').focus();
+    });
+  }
+
+  function lockReset(){
+    lockCard(`
+      <h2>Reset the password</h2>
+      <p class="why">Answer the security question to choose a new one.</p>
+      <div class="q">${(dmAuth?.question || 'No question was set.').replace(/[&<>"']/g, ch =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</div>
+      <div class="fld"><label for="la">Your answer</label><input id="la" autocomplete="off"></div>
+      <div class="fld"><label for="lp1">New password</label><input id="lp1" type="password" autocomplete="new-password"></div>
+      <div class="fld"><label for="lp2">Repeat it</label><input id="lp2" type="password" autocomplete="new-password"></div>
+      <div class="row3"><button class="go" id="lgo">Reset</button><span class="say2" id="lw"></span></div>
+      <div style="margin-top:18px"><button class="alt" id="lback">← Back to unlock</button></div>`,
+    c => {
+      c.querySelector('#lback').addEventListener('click', lockUnlock);
+      c.querySelector('#lgo').addEventListener('click', async () => {
+        const w = c.querySelector('#lw'); w.classList.remove('bad');
+        const a=c.querySelector('#la').value.trim().toLowerCase();
+        const p1=c.querySelector('#lp1').value, p2=c.querySelector('#lp2').value;
+        if (p1.length < 4) return lockBad(w,'Use at least 4 characters.');
+        if (p1 !== p2)     return lockBad(w,'Those two don\'t match.');
+        w.textContent='Checking…';
+        try {
+          if (!dmAuth?.aHash || await kdf(a, dmAuth.aSalt) !== dmAuth.aHash)
+            return lockBad(w,'That answer doesn\'t match.');
+          const s=newSalt2();
+          await setDoc(doc(db,'meta','dmAuth'), { salt:s, hash:await kdf(p1,s) }, { merge:true });
+          dmGrant();
+        } catch(e){ console.error(e); lockBad(w, lockMsg(e)); }
+      });
+      c.querySelector('#la').focus();
+    });
+  }
+
+  $('pvPeek').addEventListener('click', () => setPreview(!preview));
+  $('dmgate').addEventListener('click', () => {
+    if (dmEyes) return dmRevoke();
+    if (!db) return alert('Not connected to Firebase yet.');
+    dmAuth?.hash ? lockUnlock() : lockSetup();
+  });
+  $('lockveil').addEventListener('click', e => { if (e.target.id === 'lockveil') lockShut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lockShut(); });
+  paintGate();
+
+  // ---- live ----
+  if (db){
+    onSnapshot(doc(db, 'meta', 'notice'), snap => {
+      notice = snap.exists() ? snap.data() : null; paintNotice();
+    }, err => console.error(err));
+    onSnapshot(doc(db, 'meta', 'dmAuth'), snap => { dmAuth = snap.exists() ? snap.data() : null; });
+    onSnapshot(doc(db,'meta','official'), s => { official = s.exists() ? s.data() : null; render(); },
+      e => console.error(e));
+    onSnapshot(collection(db,'templates'), s => {
+      usuals = [];
+      s.forEach(d => { if (d.id === me) usuals = d.data().list || []; });
+      if (refreshUsuals && $('usuals')) refreshUsuals();
+    }, e => console.error(e));
+    onSnapshot(collection(db,'codex'), s => {
+      codex = {}; s.forEach(d => { codex[d.id] = d.data(); });
+    }, e => console.error(e));
+    onSnapshot(collection(db,'downtime'), s => {
+      acts = {}; s.forEach(d => { acts[d.id] = d.data(); }); render();
+      $('pulse').textContent = 'Live';
+    }, e => { console.error(e); $('pulse').textContent = 'Connection error'; });
+  } else { $('pulse').textContent = 'Not connected'; render(); }
+</script>
+</body>
+</html>

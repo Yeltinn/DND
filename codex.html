@@ -1,0 +1,3143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Codex — Four Nations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Spectral+SC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    /* ink ground */
+    --ink:        #0d1417;
+    --ink-deep:   #070c0e;
+    --ink-raised: #131d21;
+    --scroll:     #e8dcbe;
+    --scroll-dim: #b9ac8c;
+    --hair:       rgba(232,220,190,0.14);
+
+    /* the four nations + beyond */
+    --water:   #4a90b8;
+    --earth:   #5f8f42;
+    --fire:    #c04529;
+    --air:     #e0a340;
+    --spirit:  #7fd4c1;
+    --neutral: #8d8a80;
+
+    --active: var(--scroll);
+  }
+
+  *{ box-sizing: border-box; margin:0; padding:0; }
+
+  html{ -webkit-text-size-adjust: 100%; }
+
+  body{
+    background: var(--ink);
+    color: var(--scroll);
+    font-family: 'Spectral', Georgia, serif;
+    font-weight: 300;
+    min-height: 100vh;
+    line-height: 1.55;
+    padding: 0 20px 80px;
+  }
+
+  /* ---------- waterbending atmosphere ---------- */
+  .wash{
+    position: fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+    background:
+      radial-gradient(ellipse 46% 34% at 78% 6%, rgba(168,222,236,0.13), transparent 66%),
+      radial-gradient(ellipse 80% 50% at 50% 108%, rgba(38,110,132,0.22), transparent 70%),
+      linear-gradient(180deg, #06121a 0%, #0a1a22 42%, #0c1f27 72%, #061118 100%);
+  }
+
+  /* the moon that pulls the tide */
+  .wash .moon{
+    position:absolute; top:5%; right:11%; width:104px; height:104px; border-radius:50%;
+    background: radial-gradient(circle at 38% 34%, rgba(226,244,252,.5), rgba(150,205,225,.12) 62%, transparent 74%);
+    animation: tide 15s ease-in-out infinite;
+  }
+  @keyframes tide{ 0%,100%{ opacity:.55; transform:scale(1); } 50%{ opacity:1; transform:scale(1.05); } }
+
+  /* drifting currents — each ribbon repeats every 400px and slides exactly
+     one wavelength, so the loop has no seam */
+  .wash .currents{ position:absolute; inset:0; width:100%; height:100%; }
+  .wash .currents g{ animation: flow 26s linear infinite; }
+  .wash .currents .s2{ animation-duration: 38s; animation-direction: reverse; }
+  .wash .currents .s3{ animation-duration: 52s; }
+  .wash .currents .s4{ animation-duration: 68s; animation-direction: reverse; }
+  @keyframes flow{ from{ transform: translateX(0); } to{ transform: translateX(-400px); } }
+
+  /* bubbles rising from below */
+  .wash .bubbles i{
+    position:absolute; bottom:-40px; border-radius:50%;
+    background: radial-gradient(circle at 34% 30%, rgba(215,243,250,.5), rgba(140,200,220,.12) 60%, transparent 72%);
+    box-shadow: inset 0 0 4px rgba(220,245,252,.28);
+    animation: rise-bubble linear infinite;
+  }
+  @keyframes rise-bubble{
+    0%{ transform: translate(0,0) scale(.85); opacity:0; }
+    8%{ opacity:.75; }
+    50%{ transform: translate(22px,-46vh) scale(1); }
+    92%{ opacity:.5; }
+    100%{ transform: translate(-14px,-104vh) scale(1.12); opacity:0; }
+  }
+
+  /* slow expanding rings, like something surfaced */
+  .wash .rings i{
+    position:absolute; border-radius:50%; border:1px solid rgba(160,220,238,.3);
+    width:16px; height:16px; opacity:0; animation: spread 13s ease-out infinite;
+  }
+  @keyframes spread{
+    0%{ transform:scale(1); opacity:0; }
+    12%{ opacity:.5; }
+    100%{ transform:scale(26); opacity:0; }
+  }
+
+  /* faint caustic shimmer over everything */
+  .wash .caustic{
+    position:absolute; inset:-20%;
+    background:
+      repeating-linear-gradient(64deg, rgba(150,215,235,.05) 0 2px, transparent 2px 34px),
+      repeating-linear-gradient(-52deg, rgba(150,215,235,.04) 0 2px, transparent 2px 46px);
+    animation: shimmer 22s ease-in-out infinite;
+  }
+  @keyframes shimmer{
+    0%,100%{ transform: translate(0,0); opacity:.5; }
+    50%{ transform: translate(24px,-18px); opacity:.85; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .wash *{ animation: none !important; }
+  }
+
+  .shell{ max-width: 780px; margin: 0 auto; }
+
+  /* ---------- masthead ---------- */
+  .masthead{ padding: 54px 0 30px; text-align:center; }
+  .kicker{
+    font-family:'Spectral SC', serif; font-size: 10.5px; letter-spacing: 0.42em;
+    color: var(--scroll-dim); text-transform: uppercase; margin-bottom: 16px;
+  }
+  .masthead h1{
+    font-family:'ZCOOL XiaoWei', 'Spectral', serif; font-weight: 400;
+    font-size: clamp(38px, 8vw, 62px); line-height: 1.04; letter-spacing: 0.01em;
+  }
+  .masthead h1 .sub{
+    display:block; font-size: 0.42em; letter-spacing: 0.3em; color: var(--scroll-dim);
+    margin-top: 12px; font-family:'Spectral SC', serif;
+  }
+  .creed{
+    max-width: 430px; margin: 20px auto 0; font-style: italic; font-weight: 300;
+    font-size: 14.5px; color: var(--scroll-dim);
+  }
+
+  /* ---------- identity ---------- */
+  .scribe{
+    display:flex; align-items:center; justify-content:center; gap: 10px;
+    margin-top: 26px; flex-wrap: wrap;
+  }
+  .scribe span{ font-family:'Spectral SC', serif; font-size: 10.5px; letter-spacing:0.2em; color: var(--scroll-dim); text-transform:uppercase; }
+  .scribe select{
+    background: transparent; border: none; border-bottom: 1px solid var(--hair);
+    color: var(--scroll); font-family:'Spectral', serif; font-size: 14px;
+    padding: 5px 8px; outline:none; cursor:pointer;
+  }
+  .scribe select:focus{ border-bottom-color: var(--scroll); }
+  .scribe select option{ background: var(--ink-deep); color: var(--scroll); }
+  .scribe .dmtog{
+    display:flex; align-items:center; gap: 7px; cursor:pointer; user-select:none;
+    border: 1px solid var(--hair); border-radius: 14px; padding: 5px 12px;
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--scroll-dim); transition: all .2s;
+  }
+  .scribe .dmtog.on{ color: var(--air); border-color: var(--air); background: rgba(224,163,64,0.1); }
+  .scribe .dmtog input{ accent-color: var(--air); margin: 0; }
+
+  /* ---------- portraits ---------- */
+  .entry .face, .leaf .face{
+    border-radius: 50%; object-fit: cover; background: rgba(232,220,190,0.07);
+    border: 1px solid var(--hue, var(--neutral)); flex-shrink: 0; display: block;
+  }
+  .entry .face{ width: 38px; height: 38px; align-self: center; }
+  .leaf .face{ width: 78px; height: 78px; float: right; margin: 0 0 12px 16px; }
+
+  /* ---------- disposition ---------- */
+  .pip{
+    display:inline-block; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--pip, var(--neutral)); vertical-align: middle; margin-right: 5px;
+  }
+  [data-disp="ally"]    { --pip: #5f8f42; }
+  [data-disp="neutral"] { --pip: #c9b87a; }
+  [data-disp="hostile"] { --pip: #c04529; }
+  [data-disp="deceased"]{ --pip: #6b6660; }
+  [data-disp="unknown"] { --pip: #8d8a80; }
+  .entry.gone .title, .leaf.gone h2{ text-decoration: line-through; text-decoration-thickness: 1px; opacity: .82; }
+
+  /* ---------- aliases ---------- */
+  .akas{ font-size: 12.5px; color: var(--scroll-dim); font-style: italic; margin-bottom: 14px; }
+
+  /* ---------- secrets ---------- */
+  .veiled-tag{
+    font-family:'Spectral SC', serif; font-size: 8.5px; letter-spacing: 0.13em;
+    text-transform: uppercase; color: var(--air); border: 1px solid var(--air);
+    border-radius: 2px; padding: 1px 6px; margin-left: 8px; white-space: nowrap;
+  }
+  .entry.veiled{ background: linear-gradient(90deg, rgba(224,163,64,0.08), var(--ink-raised) 55%); }
+  .dmbox{
+    border: 1px dashed var(--air); background: rgba(224,163,64,0.07);
+    padding: 14px 16px; margin-top: 18px; border-radius: 2px;
+  }
+  .dmbox h3{
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--air); font-weight: 400; margin-bottom: 8px;
+  }
+  .dmbox .txt{ font-size: 13.5px; white-space: pre-wrap; color: var(--scroll); }
+  .dmbox .reveal{
+    margin-top: 12px; background: var(--air); color: var(--ink); border: none; cursor: pointer;
+    font-family:'Spectral SC', serif; font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 8px 14px; border-radius: 2px;
+  }
+  .dmbox .reveal:hover{ filter: brightness(1.1); }
+  .dmbox .pinline{ margin-top:14px; padding-top:12px; border-top:1px dashed rgba(224,163,64,.35); }
+  .dmbox .pinrow{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+    flex-wrap:wrap; font-size:12.5px; color:var(--scroll); margin-bottom:7px; }
+  .dmbox .pinrow .state{ color:var(--scroll-dim); font-style:italic; }
+  .dmbox .pinrow button{ background:none; border:1px solid var(--air); color:var(--air); cursor:pointer;
+    font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.13em; text-transform:uppercase;
+    padding:5px 10px; border-radius:2px; }
+  .dmbox .pinrow button:hover{ background:rgba(224,163,64,.16); }
+  .dmbox .pinnote{ font-size:11.5px; color:var(--scroll-dim); font-style:italic; margin-top:6px; }
+
+  /* ---------- annotations ---------- */
+  .margins{ margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hair); }
+  .margins h3{
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.17em;
+    text-transform: uppercase; color: var(--scroll-dim); font-weight: 400; margin-bottom: 12px;
+  }
+  .jot{ margin-bottom: 13px; padding-left: 11px; border-left: 1px solid var(--hair); }
+  .jot .hand2{
+    font-family:'Spectral SC', serif; font-size: 9px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--spirit); margin-bottom: 3px;
+  }
+  .jot .txt{ font-size: 13.5px; color: var(--scroll-dim); white-space: pre-wrap; }
+  .jotbox textarea{
+    width:100%; background: rgba(232,220,190,0.045); border: 1px solid var(--hair);
+    color: var(--scroll); font-family:'Spectral', serif; font-size: 13.5px; font-weight: 300;
+    padding: 10px 12px; outline:none; border-radius: 2px; resize: vertical; min-height: 62px;
+  }
+  .jotbox textarea:focus{ border-color: var(--scroll); }
+  .jotbox .row{ display:flex; align-items:center; gap: 12px; margin-top: 9px; flex-wrap: wrap; }
+  .jotbox .pin{
+    background: none; border: 1px solid var(--hair); color: var(--scroll-dim); cursor: pointer;
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 7px 13px; border-radius: 2px;
+  }
+  .jotbox .pin:hover{ color: var(--scroll); border-color: var(--scroll); }
+
+  /* ---------- SIGNATURE: the element rail ---------- */
+  .rail{
+    display:flex; justify-content:center; gap: clamp(10px, 3.4vw, 26px);
+    margin: 42px 0 10px; flex-wrap: wrap;
+  }
+  .emblem{
+    background: none; border: none; padding: 0; cursor: pointer;
+    display:flex; flex-direction:column; align-items:center; gap: 9px;
+    color: var(--scroll-dim); transition: color .28s ease;
+  }
+  .emblem .ring{
+    width: clamp(46px, 12vw, 62px); aspect-ratio: 1/1; border-radius: 50%;
+    border: 1.5px solid currentColor; display:grid; place-items:center;
+    font-size: clamp(19px, 5vw, 25px); line-height: 1; position: relative;
+    transition: transform .3s cubic-bezier(.2,.8,.3,1), box-shadow .3s ease, background .3s ease;
+  }
+  /* an enso is never a perfect circle — the brush lifts */
+  .emblem .ring::after{
+    content:''; position:absolute; inset:-1.5px; border-radius:50%;
+    border: 1.5px solid var(--ink); border-left-color: transparent; border-top-color: transparent;
+    transform: rotate(38deg); opacity: .85;
+  }
+  .emblem .name{
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .emblem .tally{ font-size: 9.5px; opacity: .55; font-variant-numeric: tabular-nums; }
+
+  .emblem[data-nation="water"]  { --hue: var(--water); }
+  .emblem[data-nation="earth"]  { --hue: var(--earth); }
+  .emblem[data-nation="fire"]   { --hue: var(--fire); }
+  .emblem[data-nation="air"]    { --hue: var(--air); }
+  .emblem[data-nation="spirit"] { --hue: var(--spirit); }
+  .emblem[data-nation="all"]    { --hue: var(--scroll); }
+
+  .emblem:hover{ color: var(--hue); }
+  .emblem:hover .ring{ transform: translateY(-3px); }
+  .emblem.on{ color: var(--hue); }
+  .emblem.on .ring{
+    background: color-mix(in srgb, var(--hue) 18%, transparent);
+    box-shadow: 0 0 0 1px var(--hue), 0 6px 26px -6px var(--hue);
+  }
+  .emblem:focus-visible{ outline: none; }
+  .emblem:focus-visible .ring{ box-shadow: 0 0 0 2px var(--scroll); }
+
+  /* ---------- sieve: search + kind ---------- */
+  .sieve{ margin: 30px 0 6px; }
+  .seek{
+    display:flex; align-items:center; gap: 10px;
+    border-bottom: 1px solid var(--hair); padding-bottom: 9px;
+  }
+  .seek input{
+    flex:1; background: transparent; border: none; outline: none; color: var(--scroll);
+    font-family:'Spectral', serif; font-size: 16px; font-weight: 300;
+  }
+  .seek input::placeholder{ color: var(--scroll-dim); opacity: .62; font-style: italic; }
+  .seek .mark{ font-size: 14px; color: var(--scroll-dim); }
+
+  .kinds{ display:flex; gap: 4px; flex-wrap: wrap; margin-top: 16px; }
+  .kind{
+    background: none; border: none; cursor: pointer; padding: 5px 11px; border-radius: 2px;
+    font-family:'Spectral SC', serif; font-size: 10px; letter-spacing: 0.15em;
+    text-transform: uppercase; color: var(--scroll-dim); transition: all .18s ease;
+  }
+  .kind:hover{ color: var(--scroll); }
+  .kind.on{ color: var(--ink); background: var(--scroll); }
+
+  /* ---------- entries ---------- */
+  .count{
+    font-family:'Spectral SC', serif; font-size: 10px; letter-spacing: 0.2em;
+    color: var(--scroll-dim); text-transform: uppercase; margin: 30px 0 12px;
+    display:flex; justify-content:space-between; align-items:baseline; gap: 12px;
+  }
+
+  .entries{ display:flex; flex-direction: column; gap: 2px; }
+
+  .entry{
+    display:grid; grid-template-columns: 3px auto 1fr auto; gap: 0 14px; align-items: start;
+    background: var(--ink-raised); border: none; text-align: left; width: 100%;
+    padding: 0 0 0 0; cursor: pointer; color: inherit; font: inherit;
+    transition: background .2s ease, transform .2s cubic-bezier(.2,.8,.3,1);
+    animation: rise .34s cubic-bezier(.2,.8,.3,1) both;
+  }
+  .entry > .face{ margin: 14px 0 14px 14px; }
+  .entry > .body{ margin-left: 4px; }
+  .entry:hover{ background: #17232782; transform: translateX(3px); }
+  .entry:focus-visible{ outline: 1px solid var(--scroll); outline-offset: -1px; }
+  @keyframes rise{ from{ opacity:0; transform: translateY(7px); } to{ opacity:1; transform: none; } }
+
+  .entry .spine{ align-self: stretch; background: var(--hue, var(--neutral)); }
+  .entry[data-nation="water"] { --hue: var(--water); }
+  .entry[data-nation="earth"] { --hue: var(--earth); }
+  .entry[data-nation="fire"]  { --hue: var(--fire); }
+  .entry[data-nation="air"]   { --hue: var(--air); }
+  .entry[data-nation="spirit"]{ --hue: var(--spirit); }
+
+  .entry .body{ padding: 16px 0 16px 0; min-width: 0; }
+  .entry .title{
+    font-family:'ZCOOL XiaoWei', serif; font-size: 19px; font-weight: 400;
+    line-height: 1.2; margin-bottom: 3px;
+  }
+  .entry .meta{
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--hue, var(--neutral)); margin-bottom: 7px;
+  }
+  .entry .meta em{ color: var(--scroll-dim); font-style: normal; }
+  .entry .gist{
+    font-size: 13.5px; color: var(--scroll-dim); font-weight: 300;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .entry .aside{
+    padding: 18px 18px 0 0; font-family:'Spectral SC', serif; font-size: 9px;
+    letter-spacing: 0.12em; color: var(--scroll-dim); text-transform: uppercase; white-space: nowrap;
+  }
+  .rumour .title::after{
+    content:'?'; margin-left: 7px; color: var(--scroll-dim); font-size: 0.8em; vertical-align: super;
+  }
+
+  /* ---------- sort ---------- */
+  .count select{
+    background: transparent; border: none; color: var(--scroll-dim); cursor: pointer;
+    font-family:'Spectral SC', serif; font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; outline: none; padding: 2px 0; text-align: right;
+    text-align-last: right;
+  }
+  .count select:hover, .count select:focus{ color: var(--scroll); }
+  .count select option{ background: var(--ink-deep); color: var(--scroll); letter-spacing: normal; }
+
+  /* ---------- bonds between entries ---------- */
+  .bonds{ margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hair); }
+  .bonds h3{
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.17em;
+    text-transform: uppercase; color: var(--scroll-dim); font-weight: 400; margin-bottom: 10px;
+  }
+  .bonds h3 + h3{ margin-top: 18px; }
+  .bond{
+    display: inline-flex; align-items: baseline; gap: 7px; margin: 0 6px 6px 0;
+    padding: 6px 12px; border: 1px solid var(--hue, var(--neutral)); border-radius: 2px;
+    background: none; cursor: pointer; color: var(--hue, var(--neutral));
+    font-family:'Spectral', serif; font-size: 13px; transition: background .18s ease;
+  }
+  .bond:hover{ background: color-mix(in srgb, var(--hue, var(--neutral)) 16%, transparent); }
+  .bond .of{
+    font-family:'Spectral SC', serif; font-size: 8.5px; letter-spacing: 0.12em;
+    text-transform: uppercase; opacity: .62;
+  }
+  .bond[data-nation="water"] { --hue: var(--water); }
+  .bond[data-nation="earth"] { --hue: var(--earth); }
+  .bond[data-nation="fire"]  { --hue: var(--fire); }
+  .bond[data-nation="air"]   { --hue: var(--air); }
+  .bond[data-nation="spirit"]{ --hue: var(--spirit); }
+
+  /* inline [[mentions]] inside the prose */
+  .ilink{
+    color: var(--hue, var(--scroll)); border-bottom: 1px dotted currentColor;
+    cursor: pointer; background: none; border-top:0; border-left:0; border-right:0;
+    font: inherit; padding: 0;
+  }
+  .ilink:hover{ border-bottom-style: solid; }
+  .ilink[data-nation="water"] { --hue: var(--water); }
+  .ilink[data-nation="earth"] { --hue: var(--earth); }
+  .ilink[data-nation="fire"]  { --hue: var(--fire); }
+  .ilink[data-nation="air"]   { --hue: var(--air); }
+  .ilink[data-nation="spirit"]{ --hue: var(--spirit); }
+  .ilink.unwritten{ color: var(--scroll-dim); border-bottom-style: dashed; opacity: .75; cursor: default; }
+
+  /* back through the trail */
+  .back{
+    background: none; border: none; cursor: pointer; color: var(--scroll-dim);
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.14em;
+    text-transform: uppercase; padding: 0 0 12px; display: block;
+  }
+  .back:hover{ color: var(--scroll); }
+
+  /* picking connections in the form */
+  .pickbox{ border: 1px solid var(--hair); border-radius: 2px; }
+  .pickbox input{
+    width:100%; background: transparent; border: none; border-bottom: 1px solid var(--hair);
+    color: var(--scroll); font-family:'Spectral', serif; font-size: 13.5px; padding: 9px 11px; outline: none;
+  }
+  .picklist{ max-height: 168px; overflow-y: auto; padding: 5px; }
+  .pick{
+    display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
+    width: 100%; text-align: left; background: none; border: none; cursor: pointer;
+    color: var(--scroll-dim); font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 2px;
+  }
+  .pick:hover{ color: var(--scroll); background: rgba(232,220,190,0.05); }
+  .pick.on{ color: var(--ink); background: var(--scroll); }
+  .pick .of{
+    font-family:'Spectral SC', serif; font-size: 8.5px; letter-spacing: 0.1em;
+    text-transform: uppercase; opacity: .62; white-space: nowrap;
+  }
+  .picknone{ padding: 14px 10px; font-size: 12.5px; color: var(--scroll-dim); font-style: italic; }
+  .hint{ font-size: 11.5px; color: var(--scroll-dim); font-style: italic; margin-top: 6px; }
+
+  /* ---------- DM lock ---------- */
+  .lock h2{ margin-bottom: 4px; }
+  .lock .why{ font-size: 13px; color: var(--scroll-dim); margin-bottom: 20px; }
+  .lock .warn{
+    border-left: 2px solid var(--air); background: rgba(224,163,64,0.08);
+    padding: 12px 14px; font-size: 12.5px; color: var(--scroll-dim); margin: 18px 0 0; line-height: 1.55;
+  }
+  .lock .alt{
+    background: none; border: none; cursor: pointer; color: var(--scroll-dim); padding: 0;
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.13em; text-transform: uppercase;
+  }
+  .lock .alt:hover{ color: var(--scroll); }
+  .lock .qline{
+    font-size: 14px; color: var(--scroll); font-style: italic;
+    border-left: 2px solid var(--hair); padding-left: 12px; margin-bottom: 16px;
+  }
+
+  /* ---------- timeline ---------- */
+  .timeline{ position:relative; padding-left:26px; }
+  .timeline::before{ content:''; position:absolute; left:7px; top:6px; bottom:6px;
+    width:1px; background:linear-gradient(180deg,transparent,var(--hair) 8%,var(--hair) 92%,transparent); }
+  .era{ font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.18em; text-transform:uppercase;
+    color:var(--scroll-dim); margin:22px 0 10px -26px; padding-left:26px; }
+  .era:first-child{ margin-top:0; }
+  .beat{ position:relative; margin-bottom:2px; }
+  .beat::before{ content:''; position:absolute; left:-23px; top:19px; width:9px; height:9px;
+    border-radius:50%; background:var(--ink); border:1.5px solid var(--hue,var(--neutral)); }
+  .beat[data-nation="water"]{--hue:var(--water)} .beat[data-nation="earth"]{--hue:var(--earth)}
+  .beat[data-nation="fire"]{--hue:var(--fire)}   .beat[data-nation="air"]{--hue:var(--air)}
+  .beat[data-nation="spirit"]{--hue:var(--spirit)}
+  .beat .when{ font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--hue,var(--neutral)); margin-bottom:2px; }
+
+  /* ---------- relationship labels ---------- */
+  .bond .rel{ font-family:'Spectral SC',serif; font-size:8px; letter-spacing:.1em;
+    text-transform:uppercase; opacity:.72; margin-right:2px; }
+  .chosen{ margin-top:9px; display:flex; flex-direction:column; gap:6px; }
+  .chosen .row{ display:flex; gap:8px; align-items:center; }
+  .chosen .row .who{ flex:0 0 40%; font-size:12.5px; color:var(--scroll);
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .chosen .row input{ flex:1; background:rgba(232,220,190,.045); border:1px solid var(--hair);
+    color:var(--scroll); font-family:'Spectral',serif; font-size:12.5px; padding:6px 9px;
+    border-radius:2px; outline:none; }
+  .chosen .row input:focus{ border-color:var(--scroll); }
+  .chosen .row button{ background:none; border:none; cursor:pointer; color:var(--scroll-dim);
+    font-size:15px; line-height:1; padding:0 4px; }
+  .chosen .row button:hover{ color:var(--fire); }
+
+  .ilink.unwritten{ cursor:pointer; }
+  .ilink.unwritten:hover{ color:var(--scroll); border-bottom-style:solid; }
+
+  /* ---------- view toggle + the web ---------- */
+  .views{ display:inline-flex; gap: 2px; }
+  .views button{
+    background: none; border: none; cursor: pointer; padding: 4px 10px; border-radius: 2px;
+    font-family:'Spectral SC', serif; font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--scroll-dim); transition: all .18s ease;
+  }
+  .views button:hover{ color: var(--scroll); }
+  .views button.on{ color: var(--ink); background: var(--scroll); }
+
+  .web{
+    position: relative; border: 1px solid var(--hair); border-radius: 2px;
+    height: min(66vh, 560px); min-height: 380px; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, rgba(127,212,193,0.04), transparent 70%);
+  }
+  .web canvas{ display:block; width:100%; height:100%; cursor: grab; touch-action: none; }
+  .web canvas.pulling{ cursor: grabbing; }
+  .web .aid{
+    position:absolute; left: 12px; bottom: 10px; pointer-events:none;
+    font-family:'Spectral SC', serif; font-size: 9px; letter-spacing: 0.13em;
+    text-transform: uppercase; color: var(--scroll-dim); opacity: .7;
+  }
+  .web .reset{
+    position:absolute; right: 12px; top: 10px;
+    background: rgba(7,12,14,0.72); border: 1px solid var(--hair); cursor: pointer;
+    font-family:'Spectral SC', serif; font-size: 9px; letter-spacing: 0.13em;
+    text-transform: uppercase; color: var(--scroll-dim); padding: 6px 11px; border-radius: 2px;
+  }
+  .web .reset:hover{ color: var(--scroll); border-color: var(--scroll); }
+  .web .bare{
+    position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding: 30px;
+    color: var(--scroll-dim); font-style: italic; font-size: 14px;
+  }
+
+  /* ---------- empty / notice ---------- */
+  .hollow{
+    padding: 64px 20px; text-align:center; border: 1px dashed var(--hair);
+  }
+  .hollow p{ font-style: italic; color: var(--scroll-dim); font-size: 15px; }
+  .hollow p + p{ margin-top: 10px; font-size: 13px; font-style: normal; }
+
+  .notice{
+    border-left: 2px solid var(--fire); background: rgba(192,69,41,0.09);
+    padding: 15px 18px; font-size: 13.5px; margin-bottom: 26px; display:none;
+  }
+  .notice.show{ display:block; }
+  .notice code{ font-family: ui-monospace, monospace; font-size: 12px; background: rgba(0,0,0,0.32); padding: 1px 5px; }
+
+  /* ---------- inscribe button ---------- */
+  .inscribe{
+    position: fixed; right: 22px; bottom: 22px; z-index: 40;
+    background: var(--scroll); color: var(--ink); border: none; cursor: pointer;
+    font-family:'Spectral SC', serif; font-size: 11px; letter-spacing: 0.18em;
+    text-transform: uppercase; padding: 15px 22px; border-radius: 2px;
+    box-shadow: 0 10px 34px -8px rgba(0,0,0,0.85);
+    transition: transform .2s cubic-bezier(.2,.8,.3,1);
+  }
+  .inscribe:hover{ transform: translateY(-2px); }
+
+  /* ---------- leaf (modal) ---------- */
+  .veil{
+    position: fixed; inset:0; background: rgba(5,9,11,0.9); z-index: 9500;
+    display:none; align-items:flex-start; justify-content:center; padding: 24px 18px 60px;
+    overflow-y:auto; backdrop-filter: blur(3px);
+  }
+  .veil.open{ display:flex; }
+  .leaf{
+    background: var(--ink-deep); border: 1px solid var(--hair); max-width: 560px; width:100%;
+    padding: 34px 30px 28px; margin: auto; position: relative;
+    animation: unfurl .3s cubic-bezier(.2,.8,.3,1) both;
+  }
+  @keyframes unfurl{ from{ opacity:0; transform: translateY(10px) scale(.99); } to{ opacity:1; transform:none; } }
+  .leaf .shut{
+    position:absolute; top: 12px; right: 14px; background:none; border:none; cursor:pointer;
+    color: var(--scroll-dim); font-size: 21px; line-height:1; padding: 5px;
+  }
+  .leaf .shut:hover{ color: var(--scroll); }
+
+  .leaf h2{
+    font-family:'ZCOOL XiaoWei', serif; font-weight: 400; font-size: 28px; line-height:1.15;
+    margin-bottom: 6px; padding-right: 30px;
+  }
+  .leaf .stamp{
+    font-family:'Spectral SC', serif; font-size: 10px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--hue, var(--neutral)); margin-bottom: 22px;
+  }
+  .leaf .stamp em{ color: var(--scroll-dim); font-style: normal; }
+  .leaf[data-nation="water"] { --hue: var(--water); }
+  .leaf[data-nation="earth"] { --hue: var(--earth); }
+  .leaf[data-nation="fire"]  { --hue: var(--fire); }
+  .leaf[data-nation="air"]   { --hue: var(--air); }
+  .leaf[data-nation="spirit"]{ --hue: var(--spirit); }
+
+  .leaf .gist-full{ font-size: 15.5px; margin-bottom: 18px; }
+  .leaf .detail{ font-size: 14px; color: var(--scroll-dim); white-space: pre-wrap; line-height:1.65; }
+  .leaf .hand{
+    margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--hair);
+    font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.13em;
+    color: var(--scroll-dim); text-transform: uppercase;
+    display:flex; justify-content:space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .leaf .hand button{
+    background:none; border:none; cursor:pointer; color: var(--scroll-dim);
+    font: inherit; letter-spacing: inherit; text-transform: inherit; padding: 0;
+  }
+  .leaf .hand button:hover{ color: var(--scroll); }
+  .leaf .hand .erase:hover{ color: var(--fire); }
+
+  /* ---------- form ---------- */
+  .field{ margin-bottom: 17px; }
+  .field label{
+    display:block; font-family:'Spectral SC', serif; font-size: 9.5px; letter-spacing: 0.17em;
+    text-transform: uppercase; color: var(--scroll-dim); margin-bottom: 6px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%; background: rgba(232,220,190,0.045); border: 1px solid var(--hair);
+    color: var(--scroll); font-family:'Spectral', serif; font-size: 14.5px; font-weight: 300;
+    padding: 10px 12px; outline:none; border-radius: 2px; transition: border-color .18s;
+  }
+  .field textarea{ resize: vertical; min-height: 108px; line-height: 1.6; }
+  .field input:focus, .field select:focus, .field textarea:focus{ border-color: var(--scroll); }
+  .field select option{ background: var(--ink-deep); color: var(--scroll); }
+  .pair{ display:grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+
+  .commit{
+    display:flex; align-items:center; gap: 14px; margin-top: 22px; flex-wrap: wrap;
+  }
+  .commit .seal{
+    background: var(--scroll); color: var(--ink); border: none; cursor: pointer;
+    font-family:'Spectral SC', serif; font-size: 11px; letter-spacing: 0.16em;
+    text-transform: uppercase; padding: 12px 22px; border-radius: 2px;
+  }
+  .commit .seal:hover{ background: #fff; }
+  .commit .word{ font-size: 12.5px; color: var(--scroll-dim); font-style: italic; }
+  .commit .word.bad{ color: var(--fire); font-style: normal; }
+
+  /* ---------- foot ---------- */
+  .foot{
+    margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--hair);
+    display:flex; justify-content:center; gap: 14px; flex-wrap: wrap;
+    font-family:'Spectral SC', serif; font-size: 10px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--scroll-dim);
+  }
+  .foot a{ color: var(--scroll-dim); text-decoration: none; border-bottom: 1px solid transparent; }
+  .foot a:hover{ color: var(--scroll); border-bottom-color: var(--scroll); }
+  .pulse{ display:inline-block; width:5px; height:5px; border-radius:50%; background: var(--spirit);
+    animation: breathe 2.6s infinite ease-in-out; margin-right: 7px; vertical-align: middle; }
+  .pulse.dark{ background: var(--fire); animation:none; }
+  @keyframes breathe{ 0%,100%{opacity:.28;} 50%{opacity:1;} }
+
+  @media (max-width: 560px){
+    .pair{ grid-template-columns: 1fr; }
+    .entry{ gap: 0 14px; }
+    .entry .aside{ display:none; }
+    .inscribe{ right: 14px; bottom: 14px; padding: 13px 18px; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    *, *::after{ animation: none !important; transition: none !important; }
+  }
+
+  /* ---------- page select (shared chrome) ---------- */
+  body{ padding-top: 54px; }
+  .masthead{ padding-top: 16px; }
+  .pagenav{ position:fixed; top:12px; left:14px; z-index:9000; font-family:'Spectral SC',Georgia,serif; }
+  .pagenav .tab{
+    display:flex; align-items:center; gap:9px; cursor:pointer;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2);
+    color:#e8dcbe; padding:8px 13px; border-radius:3px;
+    font-family:inherit; font-size:10px; letter-spacing:.15em; text-transform:uppercase;
+    backdrop-filter:blur(6px); transition:border-color .18s, color .18s;
+  }
+  .pagenav .tab:hover{ border-color:#e0a340; color:#e0a340; }
+  .pagenav .tab .em{ font-size:14px; line-height:1; }
+  .pagenav .tab .ar{ font-size:9px; opacity:.6; transition:transform .2s; }
+  .pagenav.open .tab .ar{ transform:rotate(180deg); }
+  .pagenav .menu{
+    position:absolute; top:calc(100% + 6px); left:0; min-width:230px;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); border-radius:3px;
+    box-shadow:0 18px 50px rgba(0,0,0,.85);
+    padding:5px; opacity:0; visibility:hidden; transform:translateY(-6px);
+    transition:opacity .18s, transform .18s, visibility .18s;
+  }
+  .pagenav.open .menu{ opacity:1; visibility:visible; transform:none; }
+  .pagenav .menu a{
+    display:flex; align-items:baseline; gap:10px; padding:9px 11px; border-radius:2px;
+    color:#b9ac8c; text-decoration:none; transition:background .15s, color .15s;
+  }
+  .pagenav .menu a:hover{ background:rgba(232,220,190,.07); color:#e8dcbe; }
+  .pagenav .menu a.here{ color:#e0a340; background:rgba(224,163,64,.1); }
+  .pagenav .menu a .em{ font-size:15px; line-height:1; }
+  .pagenav .menu a .nm{ font-size:11px; letter-spacing:.13em; text-transform:uppercase; }
+  .pagenav .menu a .ds{ margin-left:auto; font-family:'Spectral',Georgia,serif; font-size:11px;
+    letter-spacing:0; text-transform:none; font-style:italic; opacity:.62; white-space:nowrap; }
+  @media (max-width:560px){
+    .pagenav .tab .nm{ display:none; }
+    .pagenav .menu a .ds{ display:none; }
+    .pagenav .menu{ min-width:170px; }
+  }
+
+  /* ---------- phones: shared ---------- */
+  html{ -webkit-text-size-adjust:100%; }
+  body{ overflow-x:hidden; }
+  @media (max-width:640px){
+    .pagenav{ top:8px; left:9px; }
+    .pagenav .tab{ padding:7px 11px; }
+    /* dialogs take the whole screen rather than floating in a margin */
+    .veil, .overlay{ padding:10px 8px 34px; }
+    .leaf, .leaf2, .panel{ padding:24px 17px 20px; }
+    /* filter rails scroll sideways instead of stacking into a wall */
+    .sift, .kinds-rail{ flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+      -webkit-overflow-scrolling:touch; padding-bottom:5px; }
+    .sift::-webkit-scrollbar{ display:none; }
+    .sift button{ flex:0 0 auto; }
+  }
+
+  @media (max-width:640px){
+    .rail{ gap:8px; margin:30px 0 6px; }
+    .emblem .name{ font-size:8.5px; letter-spacing:.1em; }
+    .entry{ grid-template-columns:3px auto 1fr auto; gap:0 11px; }
+    .entry > .face{ width:32px; height:32px; margin:13px 0 13px 11px; }
+    .entry .title{ font-size:17px; }
+    .entry .aside{ display:none; }
+    .web{ height:min(56vh,420px); min-height:320px; }
+    .leaf .face{ width:60px; height:60px; margin:0 0 10px 12px; }
+    .kinds{ overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; padding-bottom:4px; }
+    .kinds::-webkit-scrollbar{ display:none; }
+    .kind{ flex:0 0 auto; }
+    .count{ flex-direction:column; align-items:flex-start; gap:6px; }
+    .chosen .row .who{ flex:0 0 34%; }
+    .timeline{ padding-left:20px; }
+    .beat::before{ left:-17px; }
+    .inscribe{ right:12px; bottom:12px; padding:13px 17px; font-size:10px; }
+  }
+
+  /* ---------- print ---------- */
+  @media print{
+    *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    html, body{ background:#fff !important; color:#111 !important; padding:0 !important; }
+    .pagenav, .wash, .terra, .sky, .forge, .night-sky, .veil, .overlay,
+    .inscribe, .declare, .zoom, .sift, .kinds, .views, .tools, .seek,
+    .foot, footer, .dm-tools, .identity, .scribe, .rail, .cal-nav,
+    .bulk-actions, .slot-btn, .btn, .seal, .tool, .quiet, .drop, .reset,
+    .aid, .card, .hint, .row, .warn, .vault, .ways{ display:none !important; }
+    .shell, .wrap{ max-width:100% !important; margin:0 !important; }
+    a{ color:#111 !important; text-decoration:none; }
+    h1,h2,h3,.title,.nm,.big{ color:#111 !important; }
+    .entry, .act, .panel, .slot-row, .beacon, .window{
+      background:#fff !important; border:1px solid #bbb !important;
+      break-inside:avoid; page-break-inside:avoid; margin-bottom:6px; }
+    .gist,.meta,.sub,.ds,.counts,.who,.stamp,.creed,.kicker{ color:#444 !important; }
+    .spine, .dot, .pip{ filter:grayscale(1) contrast(.6); }
+    .face, .mug, img{ filter:grayscale(1); }
+    @page{ margin:16mm; }
+  }
+
+  /* ---------- tags ---------- */
+  .tagrow{ display:flex; gap:5px; flex-wrap:wrap; margin-top:9px; }
+  .tagchip{
+    background:rgba(232,220,190,.07); border:1px solid var(--hair); border-radius:11px;
+    padding:2px 9px; cursor:pointer; color:var(--scroll-dim);
+    font-family:'Spectral SC',serif; font-size:8.5px; letter-spacing:.09em; text-transform:uppercase;
+    transition:all .15s;
+  }
+  .tagchip:hover{ color:var(--scroll); border-color:var(--spirit); }
+  .tagchip.on{ background:var(--spirit); border-color:var(--spirit); color:var(--ink-deep); }
+  .entry .tagrow{ margin-top:6px; }
+  .entry .tagchip{ pointer-events:none; font-size:8px; padding:1px 7px; }
+
+  .activetag{
+    display:inline-flex; align-items:center; gap:7px; background:var(--spirit); color:var(--ink-deep);
+    border-radius:11px; padding:3px 6px 3px 11px; font-family:'Spectral SC',serif;
+    font-size:9px; letter-spacing:.12em; text-transform:uppercase;
+  }
+  .activetag button{ background:none; border:none; cursor:pointer; color:inherit; font-size:13px; line-height:1; padding:0 2px; }
+
+  /* ---------- duplicate warning ---------- */
+  .dupe{
+    border-left:2px solid var(--air); background:rgba(224,163,64,.09);
+    padding:11px 13px; margin-top:8px; border-radius:2px; font-size:12.5px; color:var(--scroll-dim);
+  }
+  .dupe strong{ color:var(--scroll); }
+  .dupe button{
+    background:none; border:none; cursor:pointer; color:var(--air); padding:0; margin-left:6px;
+    font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.12em; text-transform:uppercase;
+  }
+  .dupe button:hover{ text-decoration:underline; }
+
+  /* ---------- template helper ---------- */
+  .tmpl{
+    background:none; border:none; cursor:pointer; color:var(--spirit); padding:0;
+    font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.12em; text-transform:uppercase;
+  }
+  .tmpl:hover{ text-decoration:underline; }
+
+  /* ---------- an entry a player keeps to themselves ---------- */
+  .mine-tag{
+    font-family:'Spectral SC',serif; font-size:8px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--spirit); border:1px solid var(--spirit); border-radius:2px;
+    padding:1px 6px; margin-left:8px; white-space:nowrap;
+  }
+  .entry.own{ background:linear-gradient(90deg, rgba(127,212,193,.08), var(--ink-raised) 55%); }
+  .ownbox{
+    border:1px dashed var(--spirit); background:rgba(127,212,193,.07);
+    padding:14px 16px; margin-top:18px; border-radius:2px;
+  }
+  .ownbox h3{
+    font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--spirit); font-weight:400; margin-bottom:8px;
+  }
+  .ownbox p{ font-size:12.5px; color:var(--scroll-dim); margin-bottom:11px; line-height:1.55; }
+  .ownbox .tell{
+    background:var(--spirit); color:var(--ink-deep); border:none; cursor:pointer;
+    font-family:'Spectral SC',serif; font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+    padding:8px 14px; border-radius:2px;
+  }
+  .ownbox .tell:hover{ filter:brightness(1.12); }
+  .ownbox .tell.back{ background:none; border:1px solid var(--hair); color:var(--scroll-dim); }
+  .ownbox .tell.back:hover{ color:var(--scroll); border-color:var(--scroll); filter:none; }
+
+  /* ---------- navigation ---------- */
+  /* the filters follow you down a long list */
+  .sieve{
+    position:sticky; top:52px; z-index:20; background:var(--ink);
+    padding-top:10px; margin-top:20px;
+    box-shadow:0 10px 14px -12px rgba(0,0,0,.9);
+  }
+  .sieve::before{
+    content:''; position:absolute; left:-40px; right:-40px; top:0; bottom:0;
+    background:var(--ink); z-index:-1;
+  }
+
+  .recent{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:16px 0 0; }
+  .recent .lab2{ font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.16em;
+    text-transform:uppercase; color:var(--scroll-dim); margin-right:2px; }
+  .recent button{
+    background:none; border:1px solid var(--hair); border-radius:13px; padding:4px 11px;
+    cursor:pointer; color:var(--scroll-dim); font-family:'Spectral',serif; font-size:12px;
+    transition:all .16s;
+  }
+  .recent button:hover{ color:var(--scroll); border-color:var(--hue2,var(--spirit)); }
+  .recent button[data-n="water"]{--hue2:var(--water)} .recent button[data-n="earth"]{--hue2:var(--earth)}
+  .recent button[data-n="fire"]{--hue2:var(--fire)}   .recent button[data-n="air"]{--hue2:var(--air)}
+  .recent button[data-n="spirit"]{--hue2:var(--spirit)}
+
+  .grouphead{
+    font-family:'Spectral SC',serif; font-size:9.5px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--scroll-dim); padding:20px 0 8px; border-bottom:1px solid var(--hair);
+    margin-bottom:2px; display:flex; justify-content:space-between; align-items:baseline;
+  }
+  .grouphead:first-child{ padding-top:4px; }
+  .grouphead .n2{ opacity:.55; font-size:9px; }
+
+  .entry.cursor{ outline:1px solid var(--spirit); outline-offset:-1px; background:#17232782; }
+  .entry mark, .found mark{ background:rgba(127,212,193,.3); color:var(--scroll); border-radius:2px; padding:0 1px; }
+
+  .keys{ font-size:11px; color:var(--scroll-dim); font-style:italic; margin-top:9px; }
+  .keys kbd{
+    font-family:ui-monospace,monospace; font-size:10px; font-style:normal;
+    border:1px solid var(--hair); border-radius:3px; padding:0 4px; margin:0 1px;
+    background:rgba(232,220,190,.05);
+  }
+
+  /* step between entries without closing */
+  .stepper{ display:flex; gap:4px; margin-bottom:14px; align-items:center; }
+  .stepper button{
+    background:none; border:1px solid var(--hair); border-radius:2px; cursor:pointer;
+    color:var(--scroll-dim); font-size:13px; line-height:1; padding:5px 10px;
+  }
+  .stepper button:hover:not(:disabled){ color:var(--scroll); border-color:var(--scroll); }
+  .stepper button:disabled{ opacity:.3; cursor:default; }
+  .stepper .pos{ font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.12em;
+    text-transform:uppercase; color:var(--scroll-dim); margin-left:6px; }
+
+  /* ---------- [[ ]] autocomplete ---------- */
+  .wrapbox{ position:relative; }
+  .picker{
+    position:absolute; left:0; right:0; z-index:40; max-height:200px; overflow-y:auto;
+    background:var(--ink-deep); border:1px solid var(--spirit); border-radius:2px;
+    box-shadow:0 14px 36px rgba(0,0,0,.8); display:none;
+  }
+  .picker.show{ display:block; }
+  .picker button{
+    display:flex; justify-content:space-between; gap:10px; align-items:baseline; width:100%;
+    text-align:left; background:none; border:none; cursor:pointer; color:var(--scroll-dim);
+    font:inherit; font-size:13px; padding:8px 11px; border-bottom:1px solid rgba(232,220,190,.05);
+  }
+  .picker button:last-child{ border-bottom:none; }
+  .picker button:hover, .picker button.cursor{ background:rgba(127,212,193,.14); color:var(--scroll); }
+  .picker button .of{ font-family:'Spectral SC',serif; font-size:8.5px; letter-spacing:.1em;
+    text-transform:uppercase; opacity:.6; white-space:nowrap; }
+  .picker .make{ color:var(--spirit); font-style:italic; }
+
+  /* ---------- redactions the DM reveals in their own time ---------- */
+  .redact{
+    background:linear-gradient(180deg,#2b2b2b,#1d1d1d); color:transparent; border-radius:2px;
+    padding:0 6px; user-select:none; box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);
+  }
+  .redact::selection{ background:transparent; }
+  .veilbit{
+    background:rgba(224,163,64,.14); border-bottom:1px dashed var(--air); color:var(--scroll);
+    border-radius:2px; padding:0 3px; cursor:pointer; position:relative;
+  }
+  .veilbit:hover{ background:rgba(224,163,64,.26); }
+  .veilbit .mk{ font-size:9px; color:var(--air); vertical-align:super; margin-left:3px; }
+  .shown{ background:rgba(127,212,193,.13); border-bottom:1px solid var(--spirit);
+    border-radius:2px; padding:0 3px; cursor:pointer; }
+  .shown:hover{ background:rgba(127,212,193,.24); }
+
+  /* ---------- DM lock (shared) ---------- */
+  .dmgate{
+    position:fixed; top:12px; right:14px; z-index:9000;
+    display:flex; align-items:center; gap:7px; cursor:pointer; user-select:none;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); border-radius:16px;
+    padding:7px 13px; font-family:'Spectral SC',Georgia,serif; font-size:9.5px;
+    letter-spacing:.15em; text-transform:uppercase; color:#b9ac8c; transition:all .2s;
+  }
+  .dmgate:hover{ color:#e0a340; border-color:#e0a340; }
+  .dmgate.on{ color:#e0a340; border-color:#e0a340; background:rgba(224,163,64,.12); }
+  .dmgate .pip2{ width:7px; height:7px; border-radius:50%; background:#5a5a52; }
+  .dmgate.on .pip2{ background:#e0a340; box-shadow:0 0 8px rgba(224,163,64,.9); }
+
+  .lockveil{
+    position:fixed; inset:0; background:rgba(5,9,11,.92); z-index:9600;
+    display:none; align-items:flex-start; justify-content:center; padding:26px 18px 60px; overflow-y:auto;
+  }
+  .lockveil.open{ display:flex; }
+  .lockcard{
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); max-width:440px; width:100%;
+    padding:32px 28px 26px; margin:auto; position:relative; color:#e8dcbe;
+    font-family:'Spectral',Georgia,serif; font-weight:300;
+  }
+  .lockcard .x{ position:absolute; top:12px; right:14px; background:none; border:none;
+    cursor:pointer; color:#b9ac8c; font-size:21px; padding:5px; }
+  .lockcard .x:hover{ color:#e8dcbe; }
+  .lockcard h2{ font-family:'ZCOOL XiaoWei',Georgia,serif; font-weight:400; font-size:24px;
+    margin:0 0 5px; padding-right:28px; }
+  .lockcard .why{ font-size:13px; color:#b9ac8c; margin-bottom:20px; }
+  .lockcard .fld{ margin-bottom:15px; }
+  .lockcard label{ display:block; font-family:'Spectral SC',Georgia,serif; font-size:9.5px;
+    letter-spacing:.17em; text-transform:uppercase; color:#b9ac8c; margin-bottom:6px; }
+  .lockcard input{ width:100%; background:rgba(232,220,190,.05); border:1px solid rgba(232,220,190,.16);
+    color:#e8dcbe; font-family:'Spectral',Georgia,serif; font-size:14.5px; font-weight:300;
+    padding:10px 12px; outline:none; border-radius:2px; }
+  .lockcard input:focus{ border-color:#e0a340; }
+  .lockcard .go{ background:#e8dcbe; color:#0b1013; border:none; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:11px; letter-spacing:.16em;
+    text-transform:uppercase; padding:12px 22px; border-radius:2px; }
+  .lockcard .go:hover{ background:#fff; }
+  .lockcard .alt{ background:none; border:none; cursor:pointer; color:#b9ac8c; padding:0;
+    font-family:'Spectral SC',Georgia,serif; font-size:9.5px; letter-spacing:.13em; text-transform:uppercase; }
+  .lockcard .alt:hover{ color:#e8dcbe; }
+  .lockcard .row3{ display:flex; align-items:center; gap:14px; margin-top:20px; flex-wrap:wrap; }
+  .lockcard .say2{ font-size:12.5px; color:#b9ac8c; font-style:italic; }
+  .lockcard .say2.bad{ color:#ff8a70; font-style:normal; }
+  .lockcard .warn2{ border-left:2px solid #e0a340; background:rgba(224,163,64,.08);
+    padding:12px 14px; font-size:12.5px; color:#b9ac8c; margin-top:18px; line-height:1.55; }
+  .lockcard .q{ font-size:14px; font-style:italic; border-left:2px solid rgba(232,220,190,.16);
+    padding-left:12px; margin-bottom:16px; }
+  @media (max-width:640px){ .dmgate{ top:8px; right:9px; padding:6px 11px; } .dmgate .txt{ display:none; } }
+
+  /* ---------- previewing as a player, and party-wide notices ---------- */
+  .pvbar{
+    position:fixed; top:0; left:0; right:0; z-index:9400; display:none;
+    align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+    background:#b5652f; color:#fff6e6; padding:8px 16px;
+    font-family:'Spectral SC',Georgia,serif; font-size:10px;
+    letter-spacing:.16em; text-transform:uppercase;
+    box-shadow:0 4px 18px rgba(0,0,0,.5);
+  }
+  .pvbar.show{ display:flex; }
+  .pvbar button{
+    background:#fff6e6; color:#8f4a1e; border:none; cursor:pointer;
+    font-family:inherit; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase;
+    padding:6px 12px; border-radius:2px;
+  }
+  .pvbar button:hover{ background:#fff; }
+  body.previewing{ padding-top:44px; }
+  body.previewing .pagenav, body.previewing .dmgate{ top:52px; }
+
+  .notice-bar{
+    position:relative; margin:0 0 18px; display:none;
+    border-left:3px solid #e0a340; background:rgba(224,163,64,.12);
+    padding:13px 44px 13px 16px; border-radius:2px;
+    font-family:'Spectral',Georgia,serif; font-size:13.5px; line-height:1.55;
+  }
+  .notice-bar.show{ display:block; }
+  .notice-bar .from{
+    display:block; font-family:'Spectral SC',Georgia,serif; font-size:9px;
+    letter-spacing:.16em; text-transform:uppercase; opacity:.7; margin-bottom:5px;
+  }
+  .notice-bar .x2{
+    position:absolute; top:8px; right:10px; background:none; border:none;
+    cursor:pointer; color:inherit; opacity:.5; font-size:17px; line-height:1; padding:4px;
+  }
+  .notice-bar .x2:hover{ opacity:1; }
+  .build{
+    display:block; font-family:ui-monospace,monospace; font-size:9px;
+    opacity:.4; margin-bottom:8px; letter-spacing:.02em;
+  }
+
+
+  /* ---------- the DM's desk, reachable from any page ---------- */
+  .deskbtn{
+    position:fixed; top:12px; right:150px; z-index:9000; display:none;
+    align-items:center; gap:7px; cursor:pointer;
+    background:#0b1013; border:1px solid rgba(232,220,190,.2); border-radius:16px;
+    padding:7px 13px; font-family:'Spectral SC',Georgia,serif; font-size:9.5px;
+    letter-spacing:.15em; text-transform:uppercase; color:#b9ac8c; transition:all .2s;
+  }
+  .deskbtn:hover{ color:#e0a340; border-color:#e0a340; }
+  .deskbtn.on{ display:inline-flex; }
+
+  .deskover{
+    position:fixed; inset:0; z-index:9550; display:none;
+    background:rgba(4,8,10,.6); backdrop-filter:blur(2px);
+  }
+  .deskover.open{ display:block; }
+  .deskpanel{
+    position:absolute; top:0 ; right:0; bottom:0; width:min(430px,94vw);
+    background:#0b1013; border-left:1px solid rgba(232,220,190,.2);
+    box-shadow:-18px 0 50px rgba(0,0,0,.7); overflow-y:auto;
+    padding:22px 22px 40px; color:#e8dcbe;
+    font-family:'Spectral',Georgia,serif; font-weight:300;
+    transform:translateX(100%); transition:transform .32s cubic-bezier(.2,.8,.3,1);
+  }
+  .deskover.open .deskpanel{ transform:none; }
+  .deskpanel h2{
+    font-family:'Spectral SC',Georgia,serif; font-size:11px; letter-spacing:.24em;
+    text-transform:uppercase; color:#e0a340; font-weight:400;
+    display:flex; justify-content:space-between; align-items:center; margin-bottom:18px;
+  }
+  .deskpanel h2 button{
+    background:none; border:none; cursor:pointer; color:#b9ac8c; font-size:21px; line-height:1; padding:2px 4px;
+  }
+  .deskpanel h2 button:hover{ color:#e8dcbe; }
+  .dsec{ border-top:1px solid rgba(232,220,190,.12); padding:16px 0 4px; }
+  .dsec:first-of-type{ border-top:none; padding-top:0; }
+  .dsec h3{
+    font-family:'Spectral SC',Georgia,serif; font-size:9.5px; letter-spacing:.18em;
+    text-transform:uppercase; color:#b9ac8c; font-weight:400; margin-bottom:9px;
+    display:flex; justify-content:space-between; align-items:baseline; gap:8px;
+  }
+  .dsec .hint2{ font-size:11.5px; color:#8d8574; font-style:italic; margin-bottom:9px; }
+  .dsec textarea, .dsec input[type=text]{
+    width:100%; background:rgba(232,220,190,.05); border:1px solid rgba(232,220,190,.16);
+    color:#e8dcbe; font-family:'Spectral',Georgia,serif; font-size:14px; font-weight:300;
+    padding:10px 12px; border-radius:2px; outline:none; resize:vertical;
+  }
+  .dsec textarea{ min-height:96px; line-height:1.6; }
+  .dsec textarea:focus, .dsec input[type=text]:focus{ border-color:#e0a340; }
+  .dsec .go3{
+    background:#e0a340; color:#0b1013; border:none; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:9.5px; letter-spacing:.14em;
+    text-transform:uppercase; padding:8px 14px; border-radius:2px;
+  }
+  .dsec .go3:hover{ filter:brightness(1.1); }
+  .dsec .lite{
+    background:none; border:1px solid rgba(232,220,190,.2); color:#b9ac8c; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:9px; letter-spacing:.12em;
+    text-transform:uppercase; padding:7px 11px; border-radius:2px;
+  }
+  .dsec .lite:hover{ color:#e8dcbe; border-color:#e8dcbe; }
+  .dsec .rowd{ display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .dsec .note2{ font-size:12px; color:#8d8574; font-style:italic; }
+
+  .qline{
+    display:flex; align-items:center; gap:9px; padding:8px 0;
+    border-bottom:1px solid rgba(232,220,190,.07); font-size:13px;
+  }
+  .qline:last-child{ border-bottom:none; }
+  .qline .tag2{
+    font-family:'Spectral SC',Georgia,serif; font-size:7.5px; letter-spacing:.1em;
+    text-transform:uppercase; color:#0b1013; background:var(--h5,#8d8a80);
+    border-radius:8px; padding:2px 7px; white-space:nowrap;
+  }
+  .qline .txt2{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .qline .rev{
+    background:none; border:1px solid #e0a340; color:#e0a340; cursor:pointer;
+    font-family:'Spectral SC',Georgia,serif; font-size:8px; letter-spacing:.1em;
+    text-transform:uppercase; padding:4px 9px; border-radius:2px; white-space:nowrap;
+  }
+  .qline .rev:hover{ background:rgba(224,163,64,.16); }
+  .undo{
+    border-left:2px solid #7fd4c1; background:rgba(127,212,193,.1);
+    padding:10px 12px; border-radius:2px; margin-top:10px; font-size:12.5px; display:none;
+  }
+  .undo.show{ display:block; }
+  .undo button{
+    background:#7fd4c1; color:#0b1013; border:none; cursor:pointer; margin-top:8px;
+    font-family:'Spectral SC',Georgia,serif; font-size:9px; letter-spacing:.12em;
+    text-transform:uppercase; padding:6px 11px; border-radius:2px;
+  }
+  @media (max-width:640px){ .deskbtn{ right:auto; left:50%; transform:translateX(-50%); top:52px; } }
+</style>
+</head>
+<body>
+<button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
+<div class="deskover" id="deskover"><div class="deskpanel" id="deskpanel"></div></div>
+<div class="pvbar" id="pvbar">
+  <span>👁 Previewing as a player — hidden things are hidden</span>
+  <button id="pvOff">Back to DM view</button>
+</div>
+<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does">👁 <span class="txt">Preview</span></button>
+<button class="dmgate" id="dmgate" title="DM view"><span class="pip2"></span><span class="txt">✦ DM's eyes</span></button>
+<div class="lockveil" id="lockveil"><div class="lockcard" id="lockcard"></div></div>
+<nav class="pagenav" id="pagenav" aria-label="Pages">
+  <button class="tab" id="pnTab" aria-haspopup="true" aria-expanded="false">
+    <span class="em">📖</span><span class="nm">The Codex</span><span class="ar">▾</span>
+  </button>
+  <div class="menu" id="pnMenu" role="menu">
+    <a href="dashboard.html" class=""><span class="em">⌂</span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
+    <a href="index.html" class=""><span class="em">🗓</span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
+    <a href="codex.html" class="here"><span class="em">📖</span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
+    <a href="map.html" class=""><span class="em">🗺</span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
+    <a href="quests.html" class=""><span class="em">📌</span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
+    <a href="downtime.html" class=""><span class="em">⏳</span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
+  </div>
+</nav>
+<script>
+  (function(){
+    var nav = document.getElementById('pagenav'), tab = document.getElementById('pnTab');
+    function shut(){ nav.classList.remove('open'); tab.setAttribute('aria-expanded','false'); }
+    tab.addEventListener('click', function(e){
+      e.stopPropagation();
+      var on = nav.classList.toggle('open');
+      tab.setAttribute('aria-expanded', on ? 'true' : 'false');
+    });
+    document.addEventListener('click', function(e){ if(!nav.contains(e.target)) shut(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') shut(); });
+  })();
+</script>
+
+
+<div class="wash" aria-hidden="true">
+  <div class="moon"></div>
+  <svg class="currents" viewBox="0 0 1200 1000" preserveAspectRatio="none">
+    <g class="s1"><path d="M-400 210 q100 -34 200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0" fill="none" stroke="rgba(150,214,236,0.16)" stroke-width="1.6"/></g>
+    <g class="s2"><path d="M-400 330 q100 -26 200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0" fill="none" stroke="rgba(150,214,236,0.12)" stroke-width="1.2"/></g>
+    <g class="s3"><path d="M-400 520 q100 -40 200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0" fill="none" stroke="rgba(150,214,236,0.13)" stroke-width="1.9"/></g>
+    <g class="s4"><path d="M-400 690 q100 -30 200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0" fill="none" stroke="rgba(150,214,236,0.1)" stroke-width="1.3"/></g>
+    <g class="s1"><path d="M-400 840 q100 -36 200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0 t200 0" fill="none" stroke="rgba(150,214,236,0.12)" stroke-width="1.6"/></g>
+  </svg>
+  <div class="bubbles">
+    <i style="left:7%; width:9px; height:9px; animation-duration:26s; animation-delay:0s"></i>
+    <i style="left:18%; width:6px; height:6px; animation-duration:34s; animation-delay:5s"></i>
+    <i style="left:29%; width:12px; height:12px; animation-duration:22s; animation-delay:11s"></i>
+    <i style="left:41%; width:7px; height:7px; animation-duration:30s; animation-delay:3s"></i>
+    <i style="left:53%; width:10px; height:10px; animation-duration:27s; animation-delay:17s"></i>
+    <i style="left:64%; width:5px; height:5px; animation-duration:38s; animation-delay:8s"></i>
+    <i style="left:76%; width:13px; height:13px; animation-duration:24s; animation-delay:14s"></i>
+    <i style="left:87%; width:8px; height:8px; animation-duration:32s; animation-delay:21s"></i>
+    <i style="left:94%; width:6px; height:6px; animation-duration:29s; animation-delay:6s"></i>
+  </div>
+  <div class="rings">
+    <i style="left:22%; top:68%; animation-delay:0s"></i>
+    <i style="left:58%; top:34%; animation-delay:4.5s"></i>
+    <i style="left:80%; top:76%; animation-delay:9s"></i>
+  </div>
+  <div class="caustic"></div>
+</div>
+
+<div class="shell">
+
+  <header class="masthead">
+    <div class="kicker">Kept by the party</div>
+    <h1>The Codex<span class="sub">Four Nations</span></h1>
+    <p class="creed">Everything the party has learned — and a fair amount it has merely been told.</p>
+    <div class="scribe">
+      <span>Scribed by</span>
+      <select id="who" aria-label="Who are you?">
+        <option value="" disabled selected>choose your name</option>
+      </select>
+    </div>
+  </header>
+
+  <div class="notice" id="notice">
+    Firebase isn't configured yet. Paste the same <code>firebaseConfig</code> you used in the
+    Session Log into the script block near the top of this file — the codex shares that project,
+    so no new setup is needed.
+  </div>
+
+  <nav class="rail" id="rail" aria-label="Filter by nation"></nav>
+
+  <div class="notice-bar" id="noticeBar"></div>
+
+  <div class="sieve">
+    <div class="seek">
+      <span class="mark" aria-hidden="true">⌕</span>
+      <input id="seek" type="search" placeholder="Search names, places, anything written down…" aria-label="Search the codex">
+    </div>
+    <div class="kinds" id="kinds"></div>
+    <div class="keys">
+      <kbd>/</kbd> search · <kbd>↑</kbd><kbd>↓</kbd> move · <kbd>↵</kbd> open ·
+      <kbd>←</kbd><kbd>→</kbd> step between entries · <kbd>esc</kbd> back
+    </div>
+  </div>
+  <div class="recent" id="recent"></div>
+
+  <div class="count">
+    <span id="count"></span>
+    <span id="tagnow"></span>
+    <span style="display:flex; gap:14px; align-items:center;">
+      <span class="views" id="views">
+        <button data-view="scroll" class="on">Scroll</button>
+        <button data-view="web">Web</button>
+        <button data-view="time">Timeline</button>
+      </span>
+      <select id="sort" aria-label="Sort entries">
+        <option value="az">A → Z</option>
+        <option value="za">Z → A</option>
+        <option value="new">Newest written</option>
+        <option value="old">Oldest written</option>
+        <option value="kind">By kind</option>
+        <option value="nation">By nation</option>
+        <option value="bonds">Most connected</option>
+      </select>
+    </span>
+  </div>
+
+  <main class="entries" id="entries"></main>
+  <main class="timeline" id="timeline" hidden></main>
+
+  <div class="web" id="web" hidden>
+    <canvas id="canvas"></canvas>
+    <button class="reset" id="reset">Re-settle</button>
+    <button class="reset" id="keepweb" style="right:112px">Keep this arrangement</button>
+    <div class="aid">Drag to move · scroll to zoom · tap a bubble to read</div>
+  </div>
+
+  <footer class="foot">
+    <span class="build" title="Which version of this file you are running">build 2026-08-25 · calendar+dm-fix</span>
+        <span><span class="pulse" id="pulse"></span><span id="link">Bound to the party ledger</span></span>
+  </footer>
+</div>
+
+<button class="inscribe" id="inscribe">✎ Inscribe an entry</button>
+
+<div class="veil" id="veil">
+  <div class="leaf" id="leaf"></div>
+</div>
+
+<script type="module">
+  // ---------------------------------------------------------------------
+  // Paste the SAME firebaseConfig you used in the Session Log's index.html.
+  // The codex lives in the same project, in its own `codex` collection —
+  // it never touches your calendar data.
+  // ---------------------------------------------------------------------
+ const firebaseConfig = {
+  apiKey: "AIzaSyC2R8YNRj8uquc1tQrXAn61jS7RguuCs8I",
+  authDomain: "dungeons-and-dragons-calendar.firebaseapp.com",
+  projectId: "dungeons-and-dragons-calendar",
+  storageBucket: "dungeons-and-dragons-calendar.firebasestorage.app",
+  messagingSenderId: "40367480079",
+  appId: "1:40367480079:web:a24a908a439219ffa5727a",
+  };
+
+  // Same party list as the Session Log.
+  const ROSTER = ["Ren", "Altaan", "Juzou", "Yanchu", "Me Homaa"];
+  // ---------------------------------------------------------------------
+
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc , getDocs}
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  let dmAuth = null;
+  // dmReal is whether the password has been given; preview temporarily blinds
+  // the DM so they can check a reveal landed without logging out.
+  let dmReal  = sessionStorage.getItem('fn-dm') === 'yes';
+  let preview = sessionStorage.getItem('fn-preview') === 'yes';
+  let dmEyes  = dmReal && !preview;
+  let notice  = null;
+
+  // The show's own iconography: the I Ching trigrams each nation is built on.
+  const NATIONS = [
+    { id:'all',    glyph:'◯', name:'All'    },
+    { id:'water',  glyph:'☵', name:'Water'  },
+    { id:'earth',  glyph:'☷', name:'Earth'  },
+    { id:'fire',   glyph:'☲', name:'Fire'   },
+    { id:'air',    glyph:'☰', name:'Air'    },
+    { id:'spirit', glyph:'☯', name:'Spirit' },
+  ];
+  const NATION_NAME = {
+    water:'Water Tribe', earth:'Earth Kingdom', fire:'Fire Nation',
+    air:'Air Nomads', spirit:'Spirit World', none:'Unaligned'
+  };
+  const KINDS = [
+    { id:'all',      name:'Everything' },
+    { id:'person',   name:'People'     },
+    { id:'place',    name:'Places'     },
+    { id:'faction',  name:'Factions'   },
+    { id:'relic',    name:'Relics'     },
+    { id:'creature', name:'Creatures'  },
+    { id:'lore',     name:'Lore'       },
+  ];
+  const KIND_NAME = Object.fromEntries(KINDS.map(k => [k.id, k.name.replace(/s$/,'')]));
+
+  // A skeleton per kind, so writing an NPC at midnight doesn't start from a
+  // blank box and every entry ends up worth skimming.
+  const TEMPLATES = {
+    person:   'Looks like\n\nWhat they want\n\nWhat they\'re hiding\n\nHow we met\n',
+    place:    'What it\'s like\n\nWho holds it\n\nWhy we\'d go back\n',
+    faction:  'What they want\n\nWho leads them\n\nWhere they operate\n\nHow they see us\n',
+    relic:    'What it does\n\nWhere it came from\n\nWho else wants it\n',
+    creature: 'What it looks like\n\nWhat it does\n\nHow to survive it\n',
+    lore:     'What\'s said\n\nWho says it\n\nWhat we\'ve actually confirmed\n',
+  };
+  const isTemplate = t => Object.values(TEMPLATES).some(v => v.trim() === String(t||'').trim());
+
+  const DISPOSITIONS = [
+    { id:'unknown',  name:'Unknown'  },
+    { id:'ally',     name:'Ally'     },
+    { id:'neutral',  name:'Neutral'  },
+    { id:'hostile',  name:'Hostile'  },
+    { id:'deceased', name:'Deceased' },
+  ];
+  const DISP_NAME = Object.fromEntries(DISPOSITIONS.map(d => [d.id, d.name]));
+  const DISP_HEX = { unknown:'#8d8a80', ally:'#5f8f42', neutral:'#c9b87a', hostile:'#c04529', deceased:'#6b6660' };
+
+  const configured = firebaseConfig.apiKey !== "PASTE_ME";
+  $('notice').classList.toggle('show', !configured);
+
+  let db = null;
+  if (configured) db = getFirestore(initializeApp(firebaseConfig));
+
+  let codex = {};                 // { id: entry }
+  let shownNow = [];              // whatever the list is showing, in order
+  let cursor = -1;                // keyboard position within it
+  let recentIds = JSON.parse(localStorage.getItem('codex-recent') || '[]');
+  let quests = {};                // postings that name this entry
+  let atlas = {};                 // map pins, so an entry can reveal its own location
+  let openId = null;              // whichever entry the panel is showing
+  let nation = 'all', kind = 'all', query = '', sort = 'az', tag = '';
+  let trail = [];                 // history of opened entries, for the back link
+  let me = localStorage.getItem('session-log-name') || '';
+
+  // ---- who's writing (shared with the Session Log) ----
+  ROSTER.forEach(n => {
+    const o = document.createElement('option');
+    o.value = n; o.textContent = n;
+    $('who').appendChild(o);
+  });
+  const dmName = localStorage.getItem('session-log-dm-name');
+  const isDM = localStorage.getItem('session-log-is-dm') === 'true';
+  if (isDM) {
+    const o = document.createElement('option');
+    o.value = dmName || 'the DM';
+    o.textContent = (dmName || 'the DM') + ' (DM)';
+    $('who').appendChild(o);
+    if (!me) me = o.value;
+  }
+  if (me) $('who').value = me;
+  $('who').addEventListener('change', () => {
+    me = $('who').value;
+    localStorage.setItem('session-log-name', me);
+    render();
+  });
+
+  // DM view — gated by password once one has been set.
+
+  // ---- the element rail ----
+  $('rail').innerHTML = NATIONS.map(n => `
+    <button class="emblem${n.id === 'all' ? ' on' : ''}" data-nation="${n.id}" aria-pressed="${n.id === 'all'}">
+      <span class="ring" aria-hidden="true">${n.glyph}</span>
+      <span class="name">${n.name}</span>
+      <span class="tally" data-tally="${n.id}"></span>
+    </button>
+  `).join('');
+  $('rail').querySelectorAll('.emblem').forEach(b =>
+    b.addEventListener('click', () => { nation = b.dataset.nation; paintRail(); render(); }));
+
+  function paintRail(){
+    $('rail').querySelectorAll('.emblem').forEach(b => {
+      const on = b.dataset.nation === nation;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on);
+    });
+  }
+
+  // ---- kind filter ----
+  $('kinds').innerHTML = KINDS.map(k =>
+    `<button class="kind${k.id === 'all' ? ' on' : ''}" data-kind="${k.id}">${k.name}</button>`).join('');
+  $('kinds').querySelectorAll('.kind').forEach(b =>
+    b.addEventListener('click', () => {
+      kind = b.dataset.kind;
+      $('kinds').querySelectorAll('.kind').forEach(x => x.classList.toggle('on', x === b));
+      render();
+    }));
+
+  $('seek').addEventListener('input', e => { query = e.target.value.toLowerCase().trim(); render(); });
+  $('sort').addEventListener('change', e => { sort = e.target.value; render(); });
+
+  // How many other entries point at this one — powers "most connected"
+  // sorting and the "referenced by" list.
+  function inbound(id){
+    return Object.entries(codex)
+      .filter(([k, e]) => k !== id && Array.isArray(e.links) && e.links.includes(id))
+      .map(([k, e]) => ({ id: k, ...e }));
+  }
+
+  const KIND_ORDER = KINDS.map(k => k.id);
+  const NATION_ORDER = ['water','earth','fire','air','spirit','none'];
+
+  function applySort(list){
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    switch(sort){
+      case 'za':     return list.sort((a, b) => byName(b, a));
+      case 'new':    return list.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
+      case 'old':    return list.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+      case 'kind':   return list.sort((a, b) =>
+                       KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || byName(a, b));
+      case 'nation': return list.sort((a, b) =>
+                       NATION_ORDER.indexOf(a.nation || 'none') - NATION_ORDER.indexOf(b.nation || 'none') || byName(a, b));
+      case 'bonds':  return list.sort((a, b) => {
+                       const w = e => (e.links?.length || 0) + inbound(e.id).length;
+                       return w(b) - w(a) || byName(a, b);
+                     });
+      default:       return list.sort(byName);
+    }
+  }
+
+  // ---- rendering ----
+  // Text a given reader is actually allowed to search. Without this, typing a
+  // word that only appears inside a hidden passage would confirm it's in there.
+  // Three tiers instead of two. An entry can be:
+  //   • open to the party
+  //   • kept by the DM (secret)
+  //   • kept by one player (private) — theirs and the DM's alone
+  // The author controls their own, exactly as the DM controls theirs.
+  const canRead    = e => dmEyes || (!e.secret && (!e.private || e.private === me));
+  const canControl = e => dmEyes || (!!e.private && e.private === me);
+
+  function readable(e){
+    if (canControl(e)) return e.detail || '';
+    const shown = new Set(e.shown || []);
+    let n = -1;
+    return String(e.detail || '').replace(/\|\|([^|]{1,600})\|\|/g, (_, body) => {
+      n++; return shown.has(n) ? body : ' ';
+    });
+  }
+
+  // The same matcher the Hearth uses: partial words, any order, typo-tolerant,
+  // ranked. Two searches behaving differently is its own kind of confusing.
+  function lev(a, b, cap){
+    if (Math.abs(a.length - b.length) > cap) return cap + 1;
+    let prev = Array.from({length:b.length+1}, (_,i) => i);
+    for (let i = 1; i <= a.length; i++){
+      const row = [i]; let best = i;
+      for (let j = 1; j <= b.length; j++){
+        const v = a[i-1] === b[j-1] ? prev[j-1] : 1 + Math.min(prev[j-1], prev[j], row[j-1]);
+        row[j] = v; if (v < best) best = v;
+      }
+      if (best > cap) return cap + 1;
+      prev = row;
+    }
+    return prev[b.length];
+  }
+  const slack = (w, multi) => w.length <= 2 ? (multi ? 1 : 0) : w.length <= 4 ? 1 : 2;
+  const wordsOf = t => t.split(/[^a-z0-9]+/).filter(Boolean);
+
+  function hay(e){
+    return [(e.aliases||[]).join(' '), (e.tags||[]).join(' '), e.gist, readable(e), KIND_NAME[e.kind],
+            NATION_NAME[e.nation], DISP_NAME[e.disp], dmEyes ? (e.dmNote||'') : '']
+           .filter(Boolean).join(' ').toLowerCase();
+  }
+
+  function rank(e, raw, toks){
+    const nm = e.name.toLowerCase(), body = hay(e), all = nm + ' ' + body;
+    if (nm === raw) return 120;
+    if (nm.startsWith(raw)) return 100;
+    if (nm.includes(raw)) return 85;
+    const nameWords = wordsOf(nm);
+    const hits = (t, words, text) => text.includes(t) || words.some(w => w.startsWith(t));
+    if (toks.every(t => hits(t, nameWords, nm))) return 70;
+    const allWords = nameWords.concat(wordsOf(body).slice(0, 60));
+    if (toks.every(t => hits(t, allWords, all))) return 50;
+    const multi = toks.length > 1;
+    const near = toks.every(t => {
+      if (hits(t, allWords, all)) return true;
+      const cap = slack(t, multi);
+      return cap > 0 && allWords.some(w => lev(t, w, cap) <= cap);
+    });
+    return near ? 20 : 0;
+  }
+
+  function lightUp(text, toks){
+    let out = esc(text);
+    toks.filter(t => t.length > 1).forEach(t => {
+      out = out.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')','ig'), '<mark>$1</mark>');
+    });
+    return out;
+  }
+
+  function matches(e){
+    if (!canRead(e)) return false;
+    if (tag && !(e.tags||[]).some(t => t.toLowerCase() === tag)) return false;                  // DM prep, or someone's own business
+    if (nation !== 'all' && (e.nation || 'none') !== nation) return false;
+    if (kind !== 'all' && e.kind !== kind) return false;
+    return true;                       // text matching is scored separately
+  }
+
+  function render(){
+    const all = Object.entries(codex).map(([id, e]) => ({ id, ...e }));
+
+    NATIONS.forEach(n => {
+      const el = document.querySelector(`[data-tally="${n.id}"]`);
+      if (el) el.textContent = n.id === 'all'
+        ? all.length || ''
+        : all.filter(e => (e.nation || 'none') === n.id).length || '';
+    });
+
+    // With a query, relevance decides the order; otherwise the chosen sort does.
+    const toks = query ? query.split(/\s+/).filter(Boolean) : [];
+    let shown = all.filter(matches);
+    let loose = false;
+    if (query){
+      shown = shown.map(e => ({ ...e, sc: rank(e, query, toks) })).filter(e => e.sc > 0);
+      loose = shown.length > 0 && shown.every(e => e.sc <= 20);
+      shown.sort((a,b) => b.sc - a.sc || a.name.localeCompare(b.name));
+    } else {
+      shown = applySort(shown);
+    }
+    shownNow = shown;
+    if (cursor >= shown.length) cursor = -1;
+
+    if (view === 'time') renderTimeline(shown);
+
+    // the web draws from the same filtered set, so filtering narrows both views
+    if (view === 'web'){
+      weave(); spin();
+      let trim = $('web').querySelector('.trimmed');
+      if (webTrimmed){
+        if (!trim){
+          trim = document.createElement('div');
+          trim.className = 'aid trimmed';
+          trim.style.cssText = 'left:auto; right:96px; bottom:10px; color:var(--air)';
+          $('web').appendChild(trim);
+        }
+        trim.textContent = `showing the ${WEB_CAP} most connected · ${webTrimmed} more — filter to narrow`;
+      } else if (trim) trim.remove();
+
+      const bare = $('web').querySelector('.bare');
+      if (!nodes.length){
+        if (!bare){
+          const d = document.createElement('div');
+          d.className = 'bare';
+          d.textContent = all.length
+            ? 'Nothing matches that filter.'
+            : 'Nothing written down yet — the web fills in as you add entries and link them.';
+          $('web').appendChild(d);
+        }
+      } else if (bare) bare.remove();
+    }
+
+    $('count').textContent = all.length === 0 ? '' :
+      `${shown.length} of ${all.length} ${all.length === 1 ? 'entry' : 'entries'}` +
+      (nation === 'all' ? '' : ` · ${NATION_NAME[nation]}`) +
+      (loose ? ' · nothing exact, showing close matches' : '');
+    $('tagnow').innerHTML = tag
+      ? `<span class="activetag">#${esc(tag)}<button title="Clear">×</button></span>` : '';
+    $('tagnow').querySelector('button')?.addEventListener('click', () => { tag = ''; render(); });
+    drawRecent();
+
+    if (all.length === 0){
+      $('entries').innerHTML = `<div class="hollow">
+        <p>Nothing has been written down yet.</p>
+        <p>Start with someone the party has met, or somewhere it has been.</p>
+      </div>`;
+      return;
+    }
+    if (shown.length === 0){
+      $('entries').innerHTML = `<div class="hollow">
+        <p>No entry matches that.</p>
+        <p>Try a different nation, or clear the search.</p>
+      </div>`;
+      return;
+    }
+
+    // Sorting by kind or nation inserts headers, so a long list is scannable
+    // rather than one undifferentiated wall.
+    const grouping = !query && (sort === 'kind' || sort === 'nation');
+    const groupOf = e => sort === 'kind'
+      ? (KIND_NAME[e.kind] || 'Other') + 's'
+      : (NATION_NAME[e.nation] || 'Unaligned');
+    let lastGroup = null;
+    const headFor = e => {
+      if (!grouping) return '';
+      const g = groupOf(e);
+      if (g === lastGroup) return '';
+      lastGroup = g;
+      const n = shown.filter(x => groupOf(x) === g).length;
+      return `<div class="grouphead">${esc(g)}<span class="n2">${n}</span></div>`;
+    };
+
+    $('entries').innerHTML = shown.map((e, i) => headFor(e) + `
+      <button class="entry${e.rumour ? ' rumour' : ''}${e.secret ? ' veiled' : ''}${e.private ? ' own' : ''}${e.disp === 'deceased' ? ' gone' : ''}"
+              data-nation="${esc(e.nation || 'none')}" data-disp="${esc(e.disp || 'unknown')}"
+              data-id="${esc(e.id)}" style="animation-delay:${Math.min(i * 22, 260)}ms">
+        <span class="spine" aria-hidden="true"></span>
+        ${e.portrait ? `<img class="face" src="${esc(e.portrait)}" alt="" loading="lazy"
+             onerror="this.style.display='none'">` : '<span></span>'}
+        <span class="body">
+          <span class="title">${query ? lightUp(e.name, toks) : esc(e.name)}${
+            e.secret ? '<span class="veiled-tag">DM only</span>' : ''}${
+            e.private ? `<span class="mine-tag">${e.private === me ? 'yours' : esc(e.private) + '\u2019s'}</span>` : ''}</span>
+          <span class="meta">
+            ${e.disp && e.disp !== 'unknown' ? '<span class="pip"></span>' : ''}${esc(KIND_NAME[e.kind] || 'Entry')}
+            <em>· ${esc(NATION_NAME[e.nation] || 'Unaligned')}</em>
+          </span>
+          ${e.gist ? `<span class="gist">${esc(e.gist)}</span>` : ''}
+          ${(e.tags||[]).length ? `<span class="tagrow">${
+            e.tags.slice(0,4).map(t => `<span class="tagchip">${esc(t)}</span>`).join('')}</span>` : ''}
+        </span>
+        <span class="aside">${e.rumour ? 'Rumour' : ''}</span>
+      </button>
+    `).join('');
+
+    $('entries').querySelectorAll('.entry').forEach(el =>
+      el.addEventListener('click', () => openEntry(el.dataset.id)));
+    paintCursor();
+  }
+
+  // Entries carrying a timeline position, in order; everything else falls
+  // into an "unplaced" group at the end so nothing quietly disappears.
+  function renderTimeline(shown){
+    const placed = shown.filter(e => Number.isFinite(e.seq)).sort((a, b) =>
+      a.seq - b.seq || a.name.localeCompare(b.name));
+    const loose = shown.filter(e => !Number.isFinite(e.seq)).sort((a, b) => a.name.localeCompare(b.name));
+
+    const beat = e => `
+      <button class="entry beat${e.rumour ? ' rumour' : ''}${e.secret ? ' veiled' : ''}${e.disp === 'deceased' ? ' gone' : ''}"
+              data-nation="${esc(e.nation || 'none')}" data-disp="${esc(e.disp || 'unknown')}" data-id="${esc(e.id)}">
+        <span class="spine" aria-hidden="true"></span>
+        ${e.portrait ? `<img class="face" src="${esc(e.portrait)}" alt="" loading="lazy" onerror="this.style.display='none'">` : '<span></span>'}
+        <span class="body">
+          ${e.when ? `<span class="when">${esc(e.when)}</span>` : ''}
+          <span class="title">${esc(e.name)}${e.secret ? '<span class="veiled-tag">DM only</span>' : ''}</span>
+          <span class="meta">${esc(KIND_NAME[e.kind] || 'Entry')} <em>· ${esc(NATION_NAME[e.nation] || 'Unaligned')}</em></span>
+          ${e.gist ? `<span class="gist">${esc(e.gist)}</span>` : ''}
+        </span>
+        <span class="aside">${Number.isFinite(e.seq) ? '#' + e.seq : ''}</span>
+      </button>`;
+
+    const el = $('timeline');
+    if (!shown.length){
+      el.innerHTML = `<div class="hollow"><p>Nothing to lay out yet.</p>
+        <p>Give an entry a timeline position and it appears here in order.</p></div>`;
+      return;
+    }
+    el.innerHTML =
+      (placed.length ? `<div class="era">In order</div>` + placed.map(beat).join('') : '') +
+      (loose.length ? `<div class="era">Unplaced in time</div>` + loose.map(beat).join('') : '');
+    el.querySelectorAll('.entry').forEach(b =>
+      b.addEventListener('click', () => openEntry(b.dataset.id)));
+  }
+
+  // ---- moving around without the mouse ----
+  function paintCursor(){
+    const rows = [...$('entries').querySelectorAll('.entry')];
+    rows.forEach((el,i) => el.classList.toggle('cursor', i === cursor));
+    if (cursor >= 0 && rows[cursor]) rows[cursor].scrollIntoView({ block:'nearest' });
+  }
+  function moveCursor(step){
+    if (!shownNow.length) return;
+    cursor = cursor < 0 ? (step > 0 ? 0 : shownNow.length - 1)
+                        : (cursor + step + shownNow.length) % shownNow.length;
+    paintCursor();
+  }
+
+  function drawRecent(){
+    const box = $('recent');
+    const list = recentIds.map(id => codex[id] ? { id, ...codex[id] } : null)
+      .filter(e => e && !(e.secret && !dmEyes)).slice(0, 6);
+    if (!list.length){ box.innerHTML = ''; return; }
+    box.innerHTML = '<span class="lab2">Just looked at</span>' + list.map(e =>
+      `<button data-id="${esc(e.id)}" data-n="${esc(e.nation || 'none')}">${esc(e.name)}</button>`).join('');
+    box.querySelectorAll('button').forEach(b =>
+      b.addEventListener('click', () => openEntry(b.dataset.id)));
+  }
+  function remember(id){
+    recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 8);
+    localStorage.setItem('codex-recent', JSON.stringify(recentIds));
+  }
+
+  document.addEventListener('keydown', ev => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+    const open = $('veil').classList.contains('open');
+
+    if (open && openId){
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft'){
+        ev.preventDefault(); stepEntry(ev.key === 'ArrowRight' ? 1 : -1);
+      }
+      return;
+    }
+    if (typing){
+      if (ev.key === 'Escape' && document.activeElement === $('seek')){
+        $('seek').value = ''; query = ''; render(); $('seek').blur();
+      }
+      return;
+    }
+    if (ev.key === '/'){ ev.preventDefault(); $('seek').focus(); $('seek').select(); }
+    else if (ev.key === 'ArrowDown' || ev.key === 'j'){ ev.preventDefault(); moveCursor(1); }
+    else if (ev.key === 'ArrowUp'   || ev.key === 'k'){ ev.preventDefault(); moveCursor(-1); }
+    else if (ev.key === 'Enter' && cursor >= 0 && shownNow[cursor]){
+      ev.preventDefault(); openEntry(shownNow[cursor].id);
+    }
+  });
+
+  // ---- reading one entry ----
+  // Turns [[Name]] written in the prose into something you can tap. A name
+  // that hasn't been written up yet stays visible but inert, so it doubles
+  // as a to-do list of things worth adding.
+  // A passage wrapped in ||bars|| stays back until the DM reveals it. Players
+  // see a blacked-out bar; the DM sees the text with a switch on it, so a
+  // secret can be let out a piece at a time instead of all at once.
+  function unveil(html, entry, id){
+    let n = -1;
+    const shown = new Set(entry.shown || []);
+    return html.replace(/\|\|([^|]{1,600})\|\|/g, (_, body) => {
+      n++;
+      const out = shown.has(n);
+      if (canControl(entry)){
+        return `<span class="${out ? 'shown' : 'veilbit'}" data-veil="${n}"
+                 title="${out ? 'The party can read this — click to take it back' : 'Hidden from the party — click to reveal'}"
+                 >${body}<span class="mk">${out ? '\u25ce' : '\u2726'}</span></span>`;
+      }
+      return out ? body : `<span class="redact" aria-label="not yet known">${body}</span>`;
+    });
+  }
+
+  function linkify(text){
+    const byName = {};
+    Object.entries(codex).forEach(([id, e]) => {
+      if (!canRead(e)) return;                         // don't leak anything through a link
+      byName[e.name.toLowerCase()] = { id, ...e };
+      (e.aliases || []).forEach(a => {                 // [[Blue Spirit]] finds Zuko
+        const k = a.trim().toLowerCase();
+        if (k && !byName[k]) byName[k] = { id, ...e };
+      });
+    });
+    return esc(text).replace(/\[\[([^\]]{1,70})\]\]/g, (_, raw) => {
+      const hit = byName[raw.trim().toLowerCase()];
+      return hit
+        ? `<button class="ilink" data-goto="${esc(hit.id)}" data-nation="${esc(hit.nation || 'none')}">${esc(raw)}</button>`
+        : `<button class="ilink unwritten" data-write="${esc(raw.trim())}" title="Not written up yet — tap to start it">${esc(raw)}</button>`;
+    });
+  }
+
+  const pinsFor = id => Object.entries(atlas)
+    .filter(([, p]) => p.entry === id)
+    .map(([k, p]) => ({ id: k, ...p }));
+
+  function bondChip(e, rel){
+    return `<button class="bond" data-goto="${esc(e.id)}" data-nation="${esc(e.nation || 'none')}">
+      ${rel ? `<span class="rel">${esc(rel)}</span>` : ''}${esc(e.name)}
+      <span class="of">${esc(KIND_NAME[e.kind] || '')}</span>
+    </button>`;
+  }
+
+  function stepEntry(step){
+    const i = shownNow.findIndex(x => x.id === openId);
+    if (i === -1 || !shownNow.length) return;
+    const next = shownNow[(i + step + shownNow.length) % shownNow.length];
+    cursor = shownNow.indexOf(next);
+    openEntry(next.id, true);
+  }
+
+  function openEntry(id, viaTrail){
+    const e = codex[id];
+    if (!e) return;
+    openId = id;
+    remember(id);
+    if (!viaTrail) trail = [];
+
+    const out = (e.links || []).map(k => codex[k] ? { id: k, ...codex[k] } : null).filter(Boolean);
+    const back = inbound(id);
+
+    const leaf = $('leaf');
+    leaf.dataset.nation = e.nation || 'none';
+    leaf.dataset.disp = e.disp || 'unknown';
+    leaf.classList.toggle('gone', e.disp === 'deceased');
+
+    const jots = Object.entries(e.notes || {}).filter(([, t]) => t && t.trim());
+
+    leaf.innerHTML = `
+      <button class="shut" aria-label="Close">×</button>
+      ${trail.length ? `<button class="back">← ${esc(codex[trail[trail.length - 1]]?.name || 'Back')}</button>` : ''}
+      ${(() => {
+        const i = shownNow.findIndex(x => x.id === id);
+        if (i === -1 || shownNow.length < 2) return '';
+        return `<div class="stepper">
+          <button data-step="-1" title="Previous (←)">‹</button>
+          <button data-step="1" title="Next (→)">›</button>
+          <span class="pos">${i + 1} of ${shownNow.length}</span>
+        </div>`;
+      })()}
+      ${e.portrait ? `<img class="face" src="${esc(e.portrait)}" alt="" onerror="this.style.display='none'">` : ''}
+      <h2>${esc(e.name)}${e.secret ? '<span class="veiled-tag">DM only</span>' : ''}</h2>
+      <div class="stamp">
+        ${e.disp && e.disp !== 'unknown' ? '<span class="pip"></span>' : ''}${esc(KIND_NAME[e.kind] || 'Entry')}
+        <em>· ${esc(NATION_NAME[e.nation] || 'Unaligned')}${e.disp && e.disp !== 'unknown' ? ' · ' + esc(DISP_NAME[e.disp]) : ''}${e.rumour ? ' · unverified' : ''}</em>
+      </div>
+      ${(e.aliases || []).length ? `<div class="akas">also known as ${esc(e.aliases.join(', '))}</div>` : ''}
+      ${(e.tags || []).length ? `<div class="tagrow">${
+        e.tags.map(t => `<button class="tagchip${tag === t.toLowerCase() ? ' on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')
+      }</div>` : ''}
+      ${e.gist ? `<p class="gist-full">${esc(e.gist)}</p>` : ''}
+      ${e.detail ? `<div class="detail">${unveil(linkify(e.detail), e, id)}</div>` : ''}
+
+      ${e.private ? `<div class="ownbox">
+        <h3>${e.private === me ? '\u2726 Yours alone' : '\u2726 ' + esc(e.private) + '\u2019s own entry'}</h3>
+        <p>${e.private === me
+          ? 'Only you and the DM can read this. Reveal it when you\'re ready and the whole party sees it — anything still wrapped in bars stays back until you let it out.'
+          : 'This is theirs to tell. You can read it because you\'re the DM; the rest of the party can\'t.'}</p>
+        ${e.private === me ? '<button class="tell" data-tell="open">Tell the party</button>' : ''}
+      </div>` : ''}
+
+      ${!e.private && e.toldBy === me ? `<div class="ownbox">
+        <h3>\u2726 You told this one</h3>
+        <p>The party can read it. You can take it back to just you and the DM if you'd rather.</p>
+        <button class="tell back" data-tell="shut">Keep it to myself again</button>
+      </div>` : ''}
+
+      ${dmEyes ? `<div class="dmbox">
+        <h3>✦ For the DM only</h3>
+        ${e.dmNote ? `<div class="txt">${linkify(e.dmNote)}</div>` : '<div class="txt" style="opacity:.6;font-style:italic">No hidden notes on this entry.</div>'}
+        ${e.secret ? `<button class="reveal">Reveal the entry to the party</button>` : ''}
+        <button class="reveal" data-flag="${esc(id)}" style="background:none;border:1px solid var(--air);color:var(--air);margin-left:8px">
+          ${e.flagged ? '⚑ Unflag' : '⚑ Flag for next session'}</button>
+        <div class="pinline">
+          ${pinsFor(id).length
+            ? pinsFor(id).map(pn => `
+                <div class="pinrow">
+                  <span>📍 ${esc(pn.label || 'Pin on the atlas')} —
+                    <span class="state">${pn.secret ? 'hidden from the party' : 'visible on the map'}</span></span>
+                  <button data-pin="${esc(pn.id)}" data-to="${pn.secret ? '0' : '1'}">
+                    ${pn.secret ? 'Reveal on the map' : 'Hide on the map'}</button>
+                </div>`).join('')
+            : '<div class="pinrow"><span class="state">No pin on the atlas for this entry yet.</span></div>'}
+          ${e.secret && pinsFor(id).some(p => !p.secret)
+            ? '<div class="pinnote">The entry itself is still DM-only, so its pin stays hidden until you reveal the entry.</div>'
+            : ''}
+          ${e.fromPin
+            ? '<div class="pinnote">This entry was created by that pin, so hiding or revealing one does the same to the other.</div>'
+            : '<div class="pinnote">Revealing an entry never reveals its location — the party can know what a thing is without knowing where.</div>'}
+        </div>
+      </div>` : ''}
+
+      ${(() => {
+        const onBoard = Object.entries(quests)
+          .filter(([, q]) => !(q.secret && !dmEyes) && (q.links || []).includes(id))
+          .map(([k, q]) => ({ id:k, ...q }));
+        if (!onBoard.length) return '';
+        const ST = { rumour:'Rumour', active:'In hand', done:'Finished', failed:'Lost' };
+        return `<div class="bonds"><h3>On the board</h3>${onBoard.map(q =>
+          `<a class="bond" href="quests.html" style="--hue:var(--air)">${esc(q.title)}
+             <span class="of">${esc(ST[q.state] || 'in hand')}</span></a>`).join('')}</div>`;
+      })()}
+
+      ${(out.length || back.length) ? `<div class="bonds">
+        ${out.length ? `<h3>Connected to</h3>${out.map(o => bondChip(o, (e.rels || {})[o.id])).join('')}` : ''}
+        ${back.length ? `<h3>Referenced by</h3>${back.map(b => bondChip(b, (b.rels || {})[id])).join('')}` : ''}
+      </div>` : ''}
+
+      <div class="margins">
+        <h3>In the margins</h3>
+        ${jots.length ? jots.map(([who, t]) => `
+          <div class="jot">
+            <div class="hand2">${esc(who)}</div>
+            <div class="txt">${esc(t.trim())}</div>
+          </div>`).join('') : '<div class="chip-empty" style="margin-bottom:12px">No one has scribbled anything here yet.</div>'}
+        ${me ? `<div class="jotbox">
+          <textarea id="jot" maxlength="800" placeholder="Add your own note — a hunch, a warning, something you noticed…">${esc((e.notes || {})[me] || '')}</textarea>
+          <div class="row">
+            <button class="pin" id="pinjot">${(e.notes || {})[me] ? 'Update my note' : 'Pin my note'}</button>
+            <span class="word" id="jotword"></span>
+          </div>
+        </div>` : '<div class="chip-empty">Choose your name above to add a note.</div>'}
+      </div>
+
+      <div class="hand">
+        <span>${e.by ? 'Written by ' + esc(e.by) : 'Unattributed'}</span>
+        <span>
+          <button data-act="edit">Amend</button>
+          &nbsp;&nbsp;
+          <button class="erase" data-act="erase">Strike out</button>
+        </span>
+      </div>
+    `;
+    leaf.querySelector('.shut').addEventListener('click', shut);
+    leaf.querySelectorAll('[data-step]').forEach(b =>
+      b.addEventListener('click', () => stepEntry(Number(b.dataset.step))));
+    leaf.querySelector('[data-act="edit"]').addEventListener('click', () => openForm(id));
+    leaf.querySelector('[data-act="erase"]').addEventListener('click', () => erase(id, e.name));
+
+    leaf.querySelectorAll('.pinrow button[data-pin]').forEach(b =>
+      b.addEventListener('click', async () => {
+        if (!db) return;
+        const hide = b.dataset.to === '1';
+        await setDoc(doc(db, 'atlas', b.dataset.pin), { secret: hide }, { merge: true });
+        // If this entry was created by that pin, the two move together.
+        if (e.fromPin === b.dataset.pin)
+          await setDoc(doc(db, 'codex', id), { secret: hide }, { merge: true });
+      }));
+
+    const revealBtn = leaf.querySelector('.reveal');
+    if (revealBtn) revealBtn.addEventListener('click', async () => {
+      if (!db) return;
+      await setDoc(doc(db, 'codex', id), { secret: false }, { merge: true });
+      openEntry(id, true);
+    });
+
+    const pin = leaf.querySelector('#pinjot');
+    if (pin) pin.addEventListener('click', async () => {
+      if (!db || !me) return;
+      $('jotword').textContent = 'Pinning…';
+      try {
+        await setDoc(doc(db, 'codex', id), { notes: { [me]: $('jot').value.trim() } }, { merge: true });
+        $('jotword').textContent = 'Pinned ✓';
+      } catch (err) { console.error(err); $('jotword').textContent = 'Failed — see console'; }
+    });
+
+    const backBtn = leaf.querySelector('.back');
+    if (backBtn) backBtn.addEventListener('click', () => {
+      const prev = trail.pop();
+      if (prev) openEntry(prev, true);
+    });
+
+    // Any chip or inline mention walks you to that entry, remembering where
+    // you came from so the back link works several hops deep.
+    leaf.querySelectorAll('[data-goto]').forEach(el =>
+      el.addEventListener('click', () => { trail.push(id); openEntry(el.dataset.goto, true); }));
+
+    // A name in double brackets that nobody has written up yet — tapping it
+    // opens a fresh entry with the name already filled in.
+    leaf.querySelectorAll('[data-write]').forEach(el =>
+      el.addEventListener('click', () => openForm(null, el.dataset.write)));
+
+    // reveal or take back one hidden passage at a time
+    leaf.querySelectorAll('[data-tag]').forEach(el =>
+      el.addEventListener('click', () => {
+        const t = el.dataset.tag.toLowerCase();
+        tag = (tag === t) ? '' : t;
+        shut(); render();
+      }));
+
+    leaf.querySelectorAll('[data-tell]').forEach(el =>
+      el.addEventListener('click', async () => {
+        if (!db || !me) return;
+        const opening = el.dataset.tell === 'open';
+        await setDoc(doc(db, 'codex', id),
+          opening ? { private: '', toldBy: me } : { private: me }, { merge: true });
+        openEntry(id, true);
+      }));
+
+    leaf.querySelectorAll('[data-veil]').forEach(el =>
+      el.addEventListener('click', async () => {
+        if (!db || !canControl(e)) return;
+        const n = Number(el.dataset.veil);
+        const now = new Set(codex[id]?.shown || []);
+        now.has(n) ? now.delete(n) : now.add(n);
+        await setDoc(doc(db, 'codex', id), { shown: [...now].sort((a,b) => a-b) }, { merge: true });
+        openEntry(id, true);
+      }));
+
+    $('veil').classList.add('open');
+    leaf.scrollIntoView({ block: 'nearest' });
+    history.replaceState(null, '', '#' + encodeURIComponent(id));
+  }
+
+  // ---- writing one entry ----
+  function openForm(id, prefill){
+    const e = id ? codex[id] : null;
+    const leaf = $('leaf');
+    leaf.dataset.nation = e ? (e.nation || 'none') : 'none';
+    leaf.innerHTML = `
+      <button class="shut" aria-label="Close">×</button>
+      <h2>${e ? 'Amend the entry' : 'Inscribe an entry'}</h2>
+      <div class="stamp"><em>${e ? 'Everyone sees these changes.' : 'Everyone sees what you add.'}</em></div>
+
+      <div class="field">
+        <label for="f-name">Name</label>
+        <input id="f-name" maxlength="70" placeholder="Who or what is this?" value="${esc(e?.name || prefill || '')}">
+        <div id="f-dupe"></div>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="f-kind">Kind</label>
+          <select id="f-kind">
+            ${KINDS.filter(k => k.id !== 'all').map(k =>
+              `<option value="${k.id}" ${e?.kind === k.id ? 'selected' : ''}>${KIND_NAME[k.id]}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-nation">Nation</label>
+          <select id="f-nation">
+            ${Object.entries(NATION_NAME).map(([id, n]) =>
+              `<option value="${id}" ${(e?.nation || 'none') === id ? 'selected' : ''}>${n}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="f-disp">Standing</label>
+          <select id="f-disp">
+            ${DISPOSITIONS.map(dp =>
+              `<option value="${dp.id}" ${(e?.disp || 'unknown') === dp.id ? 'selected' : ''}>${dp.name}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-aka">Also known as</label>
+          <input id="f-aka" maxlength="120" placeholder="Blue Spirit, Li" value="${esc((e?.aliases || []).join(', '))}">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-tags">Tags</label>
+        <input id="f-tags" maxlength="160" placeholder="chapter two, owes us a favour, unresolved"
+               value="${esc((e?.tags || []).join(', '))}">
+        <div class="hint">Anything you like, separated by commas — they become filters you can tap.</div>
+      </div>
+
+      <div class="pair">
+        <div class="field">
+          <label for="f-when">When (timeline label)</label>
+          <input id="f-when" maxlength="40" placeholder="Session 12, or 100 years ago" value="${esc(e?.when || '')}">
+        </div>
+        <div class="field">
+          <label for="f-seq">Order on the timeline</label>
+          <input id="f-seq" type="number" step="1" placeholder="12" value="${e?.seq ?? ''}">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-portrait">Portrait (image link)</label>
+        <input id="f-portrait" maxlength="500" placeholder="https://…  — paste any image URL" value="${esc(e?.portrait || '')}">
+      </div>
+
+      <div class="field">
+        <label for="f-gist">In a line</label>
+        <input id="f-gist" maxlength="160" placeholder="The thing you'd say to remind someone" value="${esc(e?.gist || '')}">
+      </div>
+
+      <div class="field">
+        <label for="f-detail">What we know</label>
+        <div class="wrapbox">
+          <textarea id="f-detail" maxlength="4000" placeholder="Everything else — how you met, what they want, what they're hiding.&#10;&#10;Type [[ to link another entry. Wrap a passage in ||bars|| to keep it back until the party earns it.">${esc(e?.detail || '')}</textarea>
+          <div class="picker" id="f-picker"></div>
+        </div>
+        <div class="hint">Type <strong>[[</strong> for a list of entries · wrap text in <strong>||bars||</strong> to hide it until you reveal it
+          · <button type="button" class="tmpl" id="f-tmpl">insert a skeleton</button></div>
+      </div>
+
+      <div class="field">
+        <label for="f-pick">Connected to</label>
+        <div class="pickbox">
+          <input id="f-pick" type="search" placeholder="Filter entries…" aria-label="Filter connectable entries">
+          <div class="picklist" id="f-picklist"></div>
+        </div>
+        <div class="chosen" id="f-chosen"></div>
+        <div class="hint">Say how they're connected — "mentor of", "betrayed", "hunts".</div>
+      </div>
+
+      <div class="field">
+        <label for="f-keep">Who can read it</label>
+        <select id="f-keep">
+          <option value="" ${!e?.private ? 'selected' : ''}>The whole party</option>
+          <option value="1" ${e?.private ? 'selected' : ''}>Just me and the DM</option>
+        </select>
+        <div class="hint">Keep it to yourself while you write, then tell the party when you're
+          ready. Wrap anything in <strong>||bars||</strong> to hold it back even after that.</div>
+      </div>
+
+      <div class="field">
+        <label for="f-rumour">Certainty</label>
+        <select id="f-rumour">
+          <option value="" ${!e?.rumour ? 'selected' : ''}>Seen or confirmed</option>
+          <option value="1" ${e?.rumour ? 'selected' : ''}>Hearsay — mark as rumour</option>
+        </select>
+      </div>
+
+      ${dmEyes ? `<div class="dmbox">
+        <h3>✦ For the DM only</h3>
+        <div class="field" style="margin-bottom:12px">
+          <label for="f-secret">Who can see this entry</label>
+          <select id="f-secret">
+            <option value="" ${!e?.secret ? 'selected' : ''}>Everyone — the party knows this</option>
+            <option value="1" ${e?.secret ? 'selected' : ''}>DM only — hidden from the party</option>
+          </select>
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label for="f-dmnote">Hidden notes</label>
+          <textarea id="f-dmnote" maxlength="4000" style="min-height:84px"
+            placeholder="What's really going on — plot hooks, true motives, what happens if they dig.">${esc(e?.dmNote || '')}</textarea>
+        </div>
+      </div>` : ''}
+
+      <div class="commit">
+        <button class="seal" id="f-save">${e ? 'Save changes' : 'Add to the codex'}</button>
+        <span class="word" id="f-word"></span>
+      </div>
+    `;
+
+    // A skeleton for the chosen kind. Offered automatically while the box is
+    // still empty, and always available from the link under it.
+    function pourTemplate(force){
+      const box = $('f-detail'), k = $('f-kind').value;
+      if (!TEMPLATES[k]) return;
+      if (!force && box.value.trim() && !isTemplate(box.value)) return;
+      box.value = TEMPLATES[k];
+      box.focus();
+      box.setSelectionRange(box.value.indexOf('\n'), box.value.indexOf('\n'));
+    }
+    $('f-tmpl').addEventListener('click', () => pourTemplate(true));
+    $('f-kind').addEventListener('change', () => pourTemplate(false));
+    if (!id && !e?.detail) pourTemplate(false);
+
+    // Two people writing months apart produce "Ba Sing Se" and "Ba-Sing-Se".
+    // Say so while there's still time to open the original instead.
+    function sniffDupes(){
+      const box = $('f-dupe');
+      const typed = $('f-name').value.trim().toLowerCase();
+      if (typed.length < 3){ box.innerHTML = ''; return; }
+      const near = Object.entries(codex)
+        .filter(([k,v]) => k !== id && canRead(v))
+        .map(([k,v]) => {
+          const names = [v.name, ...(v.aliases||[])].map(x => x.toLowerCase());
+          const best = Math.min(...names.map(x => lev(typed, x, 3)));
+          return { id:k, name:v.name, kind:v.kind, d:best,
+                   sub: names.some(x => x.includes(typed) || typed.includes(x)) };
+        })
+        .filter(x => x.d <= 2 || x.sub)
+        .sort((a,b) => a.d - b.d)
+        .slice(0, 3);
+      box.innerHTML = near.length
+        ? `<div class="dupe">Already written up: ${near.map(x =>
+            `<strong>${esc(x.name)}</strong> <button type="button" data-open="${esc(x.id)}">open it</button>`
+          ).join(' · ')}</div>`
+        : '';
+      box.querySelectorAll('[data-open]').forEach(b =>
+        b.addEventListener('click', () => openEntry(b.dataset.open)));
+    }
+    $('f-name').addEventListener('input', sniffDupes);
+    if (!id) sniffDupes();
+
+    // Typing [[ opens a list of entries; picking one closes the brackets for
+    // you. Saves hunting for the exact spelling of a name written months ago.
+    (function linkAhead(){
+      const ta = $('f-detail'), pk = $('f-picker');
+      let matches = [], cursor = 0, from = -1;
+
+      const close = () => { pk.classList.remove('show'); pk.innerHTML=''; matches=[]; from=-1; };
+
+      function scan(){
+        const pos = ta.selectionStart;
+        const before = ta.value.slice(0, pos);
+        const open = before.lastIndexOf('[[');
+        if (open === -1 || before.slice(open).includes(']]')) return close();
+        const typed = before.slice(open + 2);
+        if (typed.includes('\n') || typed.length > 40) return close();
+        from = open;
+        const q = typed.toLowerCase().trim();
+        matches = Object.entries(codex)
+          .filter(([k,en]) => k !== id && !(en.secret && !dmEyes))   // never link an entry to itself
+          .map(([k,en]) => ({ id:k, ...en }))
+          .filter(en => !q || en.name.toLowerCase().includes(q) ||
+                        (en.aliases||[]).some(a => a.toLowerCase().includes(q)))
+          .sort((a,b) => a.name.localeCompare(b.name))
+          .slice(0, 8);
+        cursor = 0;
+        if (!matches.length && !q) return close();
+        pk.innerHTML = matches.map((en,i) =>
+          `<button type="button" data-i="${i}" class="${i===0?'cursor':''}">
+             <span>${esc(en.name)}</span><span class="of">${esc(KIND_NAME[en.kind]||'')}</span></button>`).join('')
+          || `<button type="button" class="make cursor" data-new="1">
+                <span>“${esc(typed.trim())}” isn't written up — insert anyway</span></button>`;
+        pk.querySelectorAll('button').forEach(b => b.addEventListener('mousedown', ev => {
+          ev.preventDefault();
+          take(b.dataset.new ? typed.trim() : matches[Number(b.dataset.i)].name);
+        }));
+        pk.classList.add('show');
+      }
+
+      function take(name){
+        const pos = ta.selectionStart;
+        ta.value = ta.value.slice(0, from) + '[[' + name + ']]' + ta.value.slice(pos);
+        const at = from + name.length + 4;
+        ta.setSelectionRange(at, at);
+        close(); ta.focus();
+      }
+
+      ta.addEventListener('input', scan);
+      ta.addEventListener('click', scan);
+      ta.addEventListener('blur', () => setTimeout(close, 120));
+      ta.addEventListener('keydown', ev => {
+        if (!pk.classList.contains('show')) return;
+        const btns = [...pk.querySelectorAll('button')];
+        if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp'){
+          ev.preventDefault();
+          cursor = (cursor + (ev.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length;
+          btns.forEach((b,i) => b.classList.toggle('cursor', i === cursor));
+          btns[cursor].scrollIntoView({ block:'nearest' });
+        } else if (ev.key === 'Enter' || ev.key === 'Tab'){
+          ev.preventDefault();
+          const b = btns[cursor];
+          take(b.dataset.new ? ta.value.slice(from+2, ta.selectionStart).trim() : matches[Number(b.dataset.i)].name);
+        } else if (ev.key === 'Escape'){ ev.preventDefault(); close(); }
+      });
+    })();
+
+    // Connection picker — every other entry, tap to link or unlink. Each
+    // link can carry a word or two saying what the connection actually is.
+    let chosen = new Set(e?.links || []);
+    let rels = { ...(e?.rels || {}) };
+
+    function drawChosen(){
+      const box = $('f-chosen');
+      box.innerHTML = [...chosen].map(k => codex[k] ? `
+        <div class="row" data-k="${esc(k)}">
+          <span class="who">${esc(codex[k].name)}</span>
+          <input maxlength="28" placeholder="how are they connected?" value="${esc(rels[k] || '')}">
+          <button type="button" title="Unlink">×</button>
+        </div>` : '').join('');
+      box.querySelectorAll('.row').forEach(row => {
+        const k = row.dataset.k;
+        row.querySelector('input').addEventListener('input', ev => { rels[k] = ev.target.value.trim(); });
+        row.querySelector('button').addEventListener('click', () => {
+          chosen.delete(k); delete rels[k]; drawPicks(); drawChosen();
+        });
+      });
+    }
+
+    function drawPicks(){
+      const q = $('f-pick').value.toLowerCase().trim();
+      const others = Object.entries(codex)
+        .filter(([k]) => k !== id)
+        .map(([k, v]) => ({ id: k, ...v }))
+        .filter(v => !q || v.name.toLowerCase().includes(q))
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      $('f-picklist').innerHTML = others.length
+        ? others.map(v => `<button type="button" class="pick${chosen.has(v.id) ? ' on' : ''}" data-pick="${esc(v.id)}">
+             <span>${esc(v.name)}</span>
+             <span class="of">${esc(KIND_NAME[v.kind] || '')}</span>
+           </button>`).join('')
+        : `<div class="picknone">${Object.keys(codex).length <= (id ? 1 : 0)
+             ? 'Nothing else in the codex to link to yet.' : 'No entry matches that.'}</div>`;
+
+      $('f-picklist').querySelectorAll('.pick').forEach(b =>
+        b.addEventListener('click', () => {
+          const k = b.dataset.pick;
+          if (chosen.has(k)){ chosen.delete(k); delete rels[k]; } else chosen.add(k);
+          b.classList.toggle('on', chosen.has(k));
+          drawChosen();
+        }));
+    }
+    drawPicks();
+    drawChosen();
+    $('f-pick').addEventListener('input', drawPicks);
+
+    leaf.querySelector('.shut').addEventListener('click', shut);
+    $('f-save').addEventListener('click', () => save(id, [...chosen], rels));
+    $('veil').classList.add('open');
+    $('f-name').focus();
+  }
+
+  async function save(id, links, rels){
+    const name = $('f-name').value.trim();
+    if (!name){ say('Give the entry a name first.', true); $('f-name').focus(); return; }
+    if (!me){ say('Choose your name at the top of the page first.', true); return; }
+    if (!db){ say('Firebase isn\'t configured — see the note above the rail.', true); return; }
+
+    const entry = {
+      name,
+      kind:   $('f-kind').value,
+      nation: $('f-nation').value,
+      disp:   $('f-disp').value,
+      aliases: $('f-aka').value.split(',').map(a => a.trim()).filter(Boolean).slice(0, 8),
+      tags:    $('f-tags').value.split(',').map(t => t.trim().toLowerCase()).filter(Boolean).slice(0, 10),
+      portrait: $('f-portrait').value.trim(),
+      gist:   $('f-gist').value.trim(),
+      detail: $('f-detail').value.trim(),
+      rumour: !!$('f-rumour').value,
+      when:   $('f-when').value.trim(),
+      seq:    $('f-seq').value === '' ? null : Number($('f-seq').value),
+      links:  links || [],
+      rels:   Object.fromEntries(Object.entries(rels || {}).filter(([k, v]) => v && (links || []).includes(k))),
+      by:     id ? (codex[id]?.by || me) : me,
+      at:     new Date().toISOString(),
+    };
+    // Whose entry this is. Only the person it already belongs to (or the DM)
+    // can change that, so nobody can quietly claim someone else's writing.
+    const keeping = !!$('f-keep').value;
+    const existing = id ? codex[id]?.private : null;
+    if (!id){
+      entry.private = keeping ? me : '';
+    } else if (!existing || existing === me || dmEyes){
+      entry.private = keeping ? (existing || me) : '';
+      if (!keeping && existing) entry.toldBy = me;
+    }
+
+    // Only the DM writes these — a player amending an entry must never
+    // blank out hidden notes they can't even see.
+    if (dmEyes){
+      entry.secret = !!$('f-secret').value;
+      entry.dmNote = $('f-dmnote').value.trim();
+    }
+
+    say('Writing…');
+    try {
+      const key = id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+      await setDoc(doc(db, 'codex', key), entry, { merge: true });
+      shut();
+    } catch (err) {
+      console.error(err);
+      say('That didn\'t save. Check the console for the reason.', true);
+    }
+  }
+
+  async function erase(id, name){
+    if (!db) return;
+    if (!confirm(`Strike "${name}" from the codex? This can't be undone.`)) return;
+    try {
+      // Also drop it from anything that pointed at it, so no entry is left
+      // holding a connection to something that no longer exists.
+      const pointers = inbound(id);
+      await Promise.all(pointers.map(p =>
+        setDoc(doc(db, 'codex', p.id), { links: p.links.filter(k => k !== id) }, { merge: true })));
+      await deleteDoc(doc(db, 'codex', id));
+      trail = [];
+      shut();
+    }
+    catch (err) { console.error(err); alert('Couldn\'t remove that entry — see the console.'); }
+  }
+
+  function say(msg, bad){
+    const w = $('f-word');
+    if (!w) return;
+    w.textContent = msg;
+    w.classList.toggle('bad', !!bad);
+  }
+
+  function shut(){ $('veil').classList.remove('open'); openId = null; clearHash(); }
+
+  // Deep links — codex.html#<entryId> opens that entry straight away, which
+  // is what the Atlas pins and any shared link point at.
+  function clearHash(){
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  }
+  function openFromHash(){
+    const id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    if (codex[id] && !(codex[id].secret && !dmEyes)) openEntry(id);
+    else clearHash();
+  }
+  window.addEventListener('hashchange', openFromHash);
+  $('veil').addEventListener('click', e => { if (e.target.id === 'veil') shut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+  $('inscribe').addEventListener('click', () => openForm(null));
+
+  // =====================================================================
+  // The Web — a force-directed map of how entries connect. Bubbles repel
+  // each other, links pull them together, and the whole thing drifts into
+  // a shape where clusters are things that belong together.
+  // =====================================================================
+  const NATION_HEX = {
+    water:'#4a90b8', earth:'#5f8f42', fire:'#c04529',
+    air:'#e0a340', spirit:'#7fd4c1', none:'#8d8a80'
+  };
+
+  const cv = $('canvas');
+  const cx = cv.getContext('2d');
+
+  // Portraits are loaded once and reused; a repaint happens when one lands.
+  const portraits = new Map();
+  function portraitFor(e){
+    if (!e.portrait) return null;
+    if (portraits.has(e.portrait)) return portraits.get(e.portrait);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => spin();
+    img.onerror = () => portraits.set(e.portrait, null);
+    img.src = e.portrait;
+    portraits.set(e.portrait, img);
+    return img;
+  }
+  let view = 'scroll';
+  let nodes = [], edges = [], seats = new Map();   // seats: id -> {x,y}, kept across rebuilds
+  let pinnedLayout = null;      // an arrangement the party chose to keep
+  let cam = { x: 0, y: 0, k: 1 };
+  let hot = null, held = null, raf = null, heat = 0;
+  let pointer = { down:false, moved:0, sx:0, sy:0, lx:0, ly:0, panning:false };
+  let pinch = null;
+
+  function sizeCanvas(){
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(1, Math.round(r.width * dpr));
+    cv.height = Math.max(1, Math.round(r.height * dpr));
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return r;
+  }
+
+  // Build the graph from whatever passes the current filters, so the web
+  // narrows as you filter just like the list does.
+  // The simulation compares every bubble against every other one, sixty times
+  // a second — fine for a hundred, a slideshow for a thousand. Past the cap we
+  // keep the most-connected and say so, rather than quietly grinding.
+  const WEB_CAP = 160;
+  let webTrimmed = 0;
+
+  function weave(){
+    let visible = Object.entries(codex).map(([id, e]) => ({ id, ...e })).filter(matches);
+    webTrimmed = 0;
+    if (visible.length > WEB_CAP){
+      const pull = {};
+      visible.forEach(v => { pull[v.id] = (v.links || []).length; });
+      visible.forEach(v => (v.links || []).forEach(k => { if (k in pull) pull[k]++; }));
+      visible.sort((a, b) => (pull[b.id] - pull[a.id]) || a.name.localeCompare(b.name));
+      webTrimmed = visible.length - WEB_CAP;
+      visible = visible.slice(0, WEB_CAP);
+    }
+    const ids = new Set(visible.map(v => v.id));
+    const box = cv.getBoundingClientRect();
+
+    const degree = {};
+    visible.forEach(v => { degree[v.id] = 0; });
+    const seen = new Set();
+    edges = [];
+    visible.forEach(v => (v.links || []).forEach(k => {
+      if (!ids.has(k)) return;                       // link points outside the filter
+      const key = [v.id, k].sort().join('|');
+      if (seen.has(key)) return;                     // A→B and B→A are one strand
+      seen.add(key);
+      edges.push({ a: v.id, b: k });
+      degree[v.id]++; degree[k]++;
+    }));
+
+    nodes = visible.map(v => {
+      const kept = pinnedLayout?.[v.id];
+      const seat = kept || seats.get(v.id);
+      return {
+        id: v.id, e: v, deg: degree[v.id] || 0,
+        x: seat ? seat.x : (Math.random() - 0.5) * box.width * 0.55,
+        y: seat ? seat.y : (Math.random() - 0.5) * box.height * 0.55,
+        vx: 0, vy: 0,
+        r: 9 + Math.min(degree[v.id] || 0, 9) * 2.3,
+      };
+    });
+    const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+    edges = edges.map(l => ({ a: byId[l.a], b: byId[l.b] })).filter(l => l.a && l.b);
+    heat = pinnedLayout ? 0.06 : 1;   // a kept layout shouldn't shuffle itself
+  }
+
+  function settle(){
+    if (!nodes.length) return;
+    const box = cv.getBoundingClientRect();
+    const damp = 0.84, step = heat;
+
+    for (let i = 0; i < nodes.length; i++){
+      for (let j = i + 1; j < nodes.length; j++){
+        const a = nodes[i], b = nodes[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d2 = dx*dx + dy*dy;
+        if (d2 < 0.01){ dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 0.01; }
+        const min = (a.r + b.r + 14);
+        const push = (2900 + (d2 < min*min ? 5200 : 0)) / d2;
+        const d = Math.sqrt(d2), ux = dx/d, uy = dy/d;
+        a.vx -= ux * push * step; a.vy -= uy * push * step;
+        b.vx += ux * push * step; b.vy += uy * push * step;
+      }
+    }
+
+    edges.forEach(({ a, b }) => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const d = Math.max(Math.sqrt(dx*dx + dy*dy), 0.01);
+      const pull = (d - (86 + a.r + b.r)) * 0.011 * step;
+      const ux = dx/d, uy = dy/d;
+      a.vx += ux * pull; a.vy += uy * pull;
+      b.vx -= ux * pull; b.vy -= uy * pull;
+    });
+
+    nodes.forEach(n => {
+      // unlinked bubbles drift wider so they don't crowd the clusters
+      const gravity = n.deg ? 0.0045 : 0.0016;
+      n.vx -= n.x * gravity * step;
+      n.vy -= n.y * gravity * step;
+      if (n === held) { n.vx = n.vy = 0; return; }
+      n.vx *= damp; n.vy *= damp;
+      n.x += Math.max(-18, Math.min(18, n.vx));
+      n.y += Math.max(-18, Math.min(18, n.vy));
+    });
+
+    heat = Math.max(heat * 0.985, 0.06);
+  }
+
+  function toWorld(px, py){
+    const r = cv.getBoundingClientRect();
+    return {
+      x: (px - r.left - r.width/2 - cam.x) / cam.k,
+      y: (py - r.top - r.height/2 - cam.y) / cam.k,
+    };
+  }
+
+  function nodeAt(px, py){
+    const w = toWorld(px, py);
+    for (let i = nodes.length - 1; i >= 0; i--){
+      const n = nodes[i];
+      const dx = w.x - n.x, dy = w.y - n.y;
+      if (dx*dx + dy*dy <= (n.r + 6) * (n.r + 6)) return n;
+    }
+    return null;
+  }
+
+  function paint(){
+    const r = cv.getBoundingClientRect();
+    cx.clearRect(0, 0, r.width, r.height);
+    cx.save();
+    cx.translate(r.width/2 + cam.x, r.height/2 + cam.y);
+    cx.scale(cam.k, cam.k);
+
+    const near = new Set();
+    if (hot){ near.add(hot.id); edges.forEach(({a,b}) => {
+      if (a === hot) near.add(b.id); if (b === hot) near.add(a.id); }); }
+    const lit = id => !hot || near.has(id);
+
+    edges.forEach(({ a, b }) => {
+      const on = !hot || (near.has(a.id) && near.has(b.id));
+      cx.globalAlpha = on ? 0.42 : 0.08;
+      cx.strokeStyle = '#e8dcbe';
+      cx.lineWidth = 1 / cam.k;
+      cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke();
+
+      // what the connection actually is, written along the strand
+      const rel = (a.e.rels || {})[b.id] || (b.e.rels || {})[a.id];
+      if (rel && (cam.k > 0.8 || hot === a || hot === b)){
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        let ang = Math.atan2(b.y - a.y, b.x - a.x);
+        if (ang > Math.PI/2 || ang < -Math.PI/2) ang += Math.PI;   // keep it readable
+        cx.save();
+        cx.translate(mx, my); cx.rotate(ang);
+        cx.globalAlpha = on ? 0.8 : 0.08;
+        cx.fillStyle = '#b9ac8c';
+        cx.font = `${Math.max(7, 8.5/cam.k)}px 'Spectral SC', serif`;
+        cx.textAlign = 'center'; cx.textBaseline = 'bottom';
+        cx.fillText(rel.toUpperCase(), 0, -3/cam.k);
+        cx.restore();
+      }
+    });
+
+    nodes.forEach(n => {
+      const hue = NATION_HEX[n.e.nation || 'none'] || NATION_HEX.none;
+      const on = lit(n.id);
+      cx.globalAlpha = on ? 1 : 0.16;
+
+      if (on && (n === hot || n.deg >= 4)){
+        cx.beginPath(); cx.arc(n.x, n.y, n.r + 9, 0, Math.PI*2);
+        const glow = cx.createRadialGradient(n.x, n.y, n.r*0.5, n.x, n.y, n.r + 9);
+        glow.addColorStop(0, hue + '55'); glow.addColorStop(1, hue + '00');
+        cx.fillStyle = glow; cx.fill();
+      }
+
+      cx.beginPath(); cx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+      cx.fillStyle = hue + (n.e.rumour ? '26' : '44');
+      cx.fill();
+
+      // a portrait, if there is one, fills the bubble
+      const img = portraitFor(n.e);
+      if (img && img.complete && img.naturalWidth){
+        cx.save();
+        cx.beginPath(); cx.arc(n.x, n.y, n.r - 1, 0, Math.PI*2); cx.clip();
+        const s = Math.max((n.r*2) / img.naturalWidth, (n.r*2) / img.naturalHeight);
+        const w = img.naturalWidth * s, h = img.naturalHeight * s;
+        cx.globalAlpha = on ? (n.e.disp === 'deceased' ? 0.5 : 0.95) : 0.16;
+        cx.drawImage(img, n.x - w/2, n.y - h/2, w, h);
+        cx.restore();
+        cx.globalAlpha = on ? 1 : 0.16;
+      }
+
+      cx.beginPath(); cx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+      cx.strokeStyle = hue;
+      cx.lineWidth = (n === hot ? 2.2 : 1.4) / cam.k;
+      if (n.e.rumour) cx.setLineDash([4/cam.k, 3/cam.k]);   // hearsay reads as a dashed rim
+      cx.stroke();
+      cx.setLineDash([]);
+
+      // standing shows as a small pip on the shoulder of the bubble
+      const dp = n.e.disp;
+      if (dp && dp !== 'unknown'){
+        const a = -Math.PI/4, px = n.x + Math.cos(a)*n.r, py = n.y + Math.sin(a)*n.r;
+        cx.beginPath(); cx.arc(px, py, 3.4/cam.k + 1.2, 0, Math.PI*2);
+        cx.fillStyle = '#0d1417'; cx.fill();
+        cx.beginPath(); cx.arc(px, py, 3.4/cam.k, 0, Math.PI*2);
+        cx.fillStyle = DISP_HEX[dp] || DISP_HEX.unknown; cx.fill();
+      }
+
+      // the DM's hidden entries carry a mark so they're obvious at a glance
+      if (n.e.secret){
+        cx.globalAlpha = on ? 0.9 : 0.14;
+        cx.fillStyle = '#e0a340';
+        cx.font = `${11/cam.k}px Spectral SC, serif`;
+        cx.textAlign = 'center'; cx.textBaseline = 'middle';
+        cx.fillText('✦', n.x - n.r*0.72, n.y - n.r*0.72);
+        cx.globalAlpha = on ? 1 : 0.16;
+      }
+
+      if (cam.k > 0.55 || n === hot || n.deg >= 3){
+        cx.globalAlpha = on ? (n === hot ? 1 : 0.82) : 0.12;
+        cx.fillStyle = '#e8dcbe';
+        cx.font = `${Math.max(9, 11/cam.k)}px Spectral, Georgia, serif`;
+        cx.textAlign = 'center'; cx.textBaseline = 'top';
+        const label = n.e.name.length > 22 ? n.e.name.slice(0, 21) + '…' : n.e.name;
+        cx.fillText(label, n.x, n.y + n.r + 5/cam.k);
+      }
+    });
+
+    cx.restore();
+    cx.globalAlpha = 1;
+  }
+
+  function tick(){
+    if (view !== 'web'){ raf = null; return; }
+    settle(); paint();
+    nodes.forEach(n => seats.set(n.id, { x: n.x, y: n.y }));
+    raf = requestAnimationFrame(tick);
+  }
+  function spin(){ if (view === 'web' && !raf) raf = requestAnimationFrame(tick); }
+
+  // ---- interaction ----
+  cv.addEventListener('pointerdown', ev => {
+    cv.setPointerCapture(ev.pointerId);
+    pointer = { down:true, moved:0, sx:ev.clientX, sy:ev.clientY, lx:ev.clientX, ly:ev.clientY, panning:false };
+    held = nodeAt(ev.clientX, ev.clientY);
+    if (!held) pointer.panning = true;
+    cv.classList.add('pulling');
+    heat = Math.max(heat, 0.55);
+    spin();
+  });
+
+  cv.addEventListener('pointermove', ev => {
+    if (!pointer.down){
+      const was = hot;
+      hot = nodeAt(ev.clientX, ev.clientY);
+      cv.style.cursor = hot ? 'pointer' : 'grab';
+      if (was !== hot) spin();
+      return;
+    }
+    const dx = ev.clientX - pointer.lx, dy = ev.clientY - pointer.ly;
+    pointer.moved += Math.abs(dx) + Math.abs(dy);
+    pointer.lx = ev.clientX; pointer.ly = ev.clientY;
+    if (held){ held.x += dx / cam.k; held.y += dy / cam.k; held.vx = held.vy = 0; }
+    else if (pointer.panning){ cam.x += dx; cam.y += dy; }
+    heat = Math.max(heat, 0.4);
+    spin();
+  });
+
+  function release(ev){
+    if (!pointer.down) return;
+    cv.classList.remove('pulling');
+    // a press that didn't travel is a tap, not a drag
+    if (pointer.moved < 5 && held) openEntry(held.id);
+    pointer.down = false; held = null;
+  }
+  cv.addEventListener('pointerup', release);
+  cv.addEventListener('pointercancel', release);
+  cv.addEventListener('pointerleave', () => { if (!pointer.down){ hot = null; spin(); } });
+
+  cv.addEventListener('wheel', ev => {
+    ev.preventDefault();
+    const r = cv.getBoundingClientRect();
+    const mx = ev.clientX - r.left - r.width/2, my = ev.clientY - r.top - r.height/2;
+    const before = cam.k;
+    cam.k = Math.max(0.28, Math.min(2.8, cam.k * (ev.deltaY < 0 ? 1.12 : 0.89)));
+    // keep the point under the cursor pinned while zooming
+    cam.x = mx - (mx - cam.x) * (cam.k / before);
+    cam.y = my - (my - cam.y) * (cam.k / before);
+    spin();
+  }, { passive: false });
+
+  cv.addEventListener('touchstart', ev => {
+    if (ev.touches.length === 2){
+      const [a, b] = ev.touches;
+      pinch = { d: Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), k: cam.k };
+    }
+  }, { passive: true });
+  cv.addEventListener('touchmove', ev => {
+    if (pinch && ev.touches.length === 2){
+      ev.preventDefault();
+      const [a, b] = ev.touches;
+      const d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+      cam.k = Math.max(0.28, Math.min(2.8, pinch.k * (d / pinch.d)));
+      spin();
+    }
+  }, { passive: false });
+  cv.addEventListener('touchend', () => { if (pinch) pinch = null; }, { passive: true });
+
+  $('reset').addEventListener('click', async () => {
+    seats.clear(); cam = { x:0, y:0, k:1 };
+    if (db && pinnedLayout) await deleteDoc(doc(db, 'meta', 'webLayout'));
+    pinnedLayout = null;
+    weave(); spin();
+    $('keepweb').textContent = 'Keep this arrangement';
+  });
+
+  // Drag the bubbles where they make sense, then keep it — everyone sees the
+  // same arrangement, and it survives a reload instead of resettling randomly.
+  $('keepweb').addEventListener('click', async () => {
+    if (!db) return;
+    const at = {};
+    nodes.forEach(n => { at[n.id] = { x: Math.round(n.x), y: Math.round(n.y) }; });
+    await setDoc(doc(db, 'meta', 'webLayout'), { at, by: me || 'someone' });
+    $('keepweb').textContent = 'Arrangement kept ✓';
+    setTimeout(() => { $('keepweb').textContent = 'Keep this arrangement'; }, 1800);
+  });
+
+  $('views').querySelectorAll('button').forEach(b =>
+    b.addEventListener('click', () => {
+      view = b.dataset.view;
+      $('views').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+      $('entries').hidden  = view !== 'scroll';
+      $('web').hidden      = view !== 'web';
+      $('timeline').hidden = view !== 'time';
+      if (view === 'web'){ sizeCanvas(); weave(); spin(); }
+      else if (raf){ cancelAnimationFrame(raf); raf = null; }
+      render();
+    }));
+
+  new ResizeObserver(() => { if (view === 'web'){ sizeCanvas(); spin(); } }).observe($('web'));
+
+  // =====================================================================
+  // DM lock — identical on every page. The password is never stored, only
+  // a PBKDF2 hash of it, with a hashed security answer for resets.
+  //
+  // Plainly: this gates the interface so a curious player can't just tick a
+  // box. It does not encrypt anything — secrets sit in Firestore as text.
+  // A door with a lock, not a safe.
+  // =====================================================================
+  // (DM state is declared near the top — see above)
+
+  const hex2 = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+  async function kdf(text, salt){
+    if (!crypto?.subtle) throw new Error('insecure-context');
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
+    return hex2(await crypto.subtle.deriveBits(
+      { name:'PBKDF2', salt:new TextEncoder().encode(salt), iterations:150000, hash:'SHA-256' }, base, 256));
+  }
+  const newSalt2 = () => hex2(crypto.getRandomValues(new Uint8Array(16)));
+  const lockMsg = e => e?.message === 'insecure-context'
+    ? 'Password locking needs an https page — it won\'t work opening the file from disk.'
+    : 'Something went wrong — see the console.';
+
+  function paintGate(){
+    dmEyes = dmReal && !preview;
+    $('dmgate').classList.toggle('on', dmEyes);
+    $('dmgate').title = dmEyes ? 'DM view on — click to leave' : 'Enter DM view';
+    $('pvbar').classList.toggle('show', dmReal && preview);
+    document.body.classList.toggle('previewing', dmReal && preview);
+    const pv = $('pvPeek');
+    if (pv) pv.style.display = dmReal ? 'inline-flex' : 'none';
+    $('deskBtn')?.classList.toggle('on', dmReal && !preview);
+  }
+
+  function setPreview(on){
+    preview = on;
+    if (on) sessionStorage.setItem('fn-preview','yes');
+    else sessionStorage.removeItem('fn-preview');
+  
+  // =====================================================================
+  // The DM's desk, available on every page. It pulls what it needs when
+  // opened rather than holding listeners, so carrying it around costs
+  // nothing until you actually use it.
+  // =====================================================================
+  const DESK = { codex:{}, atlas:{}, quests:{}, downtime:{}, prep:{},
+                 official:null, lastReveal:null, loaded:false };
+
+  async function deskFetch(){
+    const [c,a,q,d,p,meta] = await Promise.all([
+      getDocs(collection(db,'codex')),  getDocs(collection(db,'atlas')),
+      getDocs(collection(db,'quests')), getDocs(collection(db,'downtime')),
+      getDocs(collection(db,'prep')),   getDocs(collection(db,'meta')),
+    ]);
+    const grab = (snap, into) => { const o={}; snap.forEach(x => o[x.id]=x.data()); DESK[into]=o; };
+    grab(c,'codex'); grab(a,'atlas'); grab(q,'quests'); grab(d,'downtime'); grab(p,'prep');
+    meta.forEach(x => {
+      if (x.id === 'official')   DESK.official   = x.data();
+      if (x.id === 'lastReveal') DESK.lastReveal = x.data();
+    });
+    DESK.loaded = true;
+  }
+
+  const prepKey = () => DESK.official?.date || 'open';
+
+  function deskQueue(){
+    const out = [];
+    Object.entries(DESK.codex).forEach(([id,e]) => {
+      if (e.secret) out.push({ t:'Entry', h:'#4a90b8', label:e.name,
+        patch:{secret:false}, back:{secret:true}, coll:'codex', id });
+      const marks = String(e.detail||'').match(/\|\|[^|]{1,600}\|\|/g) || [];
+      const shown = new Set(e.shown || []);
+      marks.forEach((raw,n) => {
+        if (shown.has(n)) return;
+        const body = raw.replace(/\|/g,'');
+        out.push({ t:'Passage', h:'#7fd4c1',
+          label:`${e.name} — “${body.slice(0,36)}${body.length>36?'…':''}”`,
+          patch:{ shown:[...shown, n].sort((x,y)=>x-y) }, back:{ shown:[...shown] },
+          coll:'codex', id });
+      });
+    });
+    Object.entries(DESK.atlas).forEach(([id,p]) => {
+      if (p.secret) out.push({ t:'Pin', h:'#5f8f42', label:p.label || 'a place',
+        patch:{secret:false}, back:{secret:true}, coll:'atlas', id });
+    });
+    Object.entries(DESK.quests).forEach(([id,x]) => {
+      if (x.secret) out.push({ t:'Quest', h:'#e0a340', label:x.title,
+        patch:{secret:false}, back:{secret:true}, coll:'quests', id });
+    });
+    return out;
+  }
+
+  function deskDraw(){
+    const q = deskQueue();
+    const flags = Object.entries(DESK.codex).filter(([,e]) => e.flagged).map(([,e]) => e.name)
+      .concat(Object.entries(DESK.quests).filter(([,x]) => x.flagged).map(([,x]) => x.title));
+    const lr = DESK.lastReveal;
+
+    $('deskpanel').innerHTML = `
+      <h2>✦ The DM's desk <button id="deskX" aria-label="Close">×</button></h2>
+
+      <div class="dsec">
+        <h3>Jot it down</h3>
+        <p class="hint2">Goes straight onto your prep for the next session. Enter to save.</p>
+        <input type="text" id="deskJot" maxlength="240" placeholder="Kuzon flinched when the scroll came up…">
+        <div class="rowd"><button class="go3" id="deskJotGo">Add</button>
+          <span class="note2" id="deskJotSaid"></span></div>
+      </div>
+
+      <div class="dsec">
+        <h3>Prep <span class="note2">${DESK.official?.date ? esc(prettyish(DESK.official.date)) : 'no session set'}</span></h3>
+        <textarea id="deskPrep" maxlength="4000">${esc(DESK.prep[prepKey()]?.notes || '')}</textarea>
+        <div class="rowd"><button class="go3" id="deskPrepGo">Save</button>
+          <span class="note2" id="deskPrepSaid"></span></div>
+      </div>
+
+      <div class="dsec">
+        <h3>Waiting to be revealed <span class="note2">${q.length || ''}</span></h3>
+        ${q.length ? q.map((r,i) => `<div class="qline">
+            <span class="tag2" style="--h5:${r.h}">${esc(r.t)}</span>
+            <span class="txt2">${esc(r.label)}</span>
+            <button class="rev" data-r="${i}">Reveal</button>
+          </div>`).join('')
+          : '<p class="note2" style="color:#86d16e">Nothing hidden — they know what you know.</p>'}
+        <div class="undo ${lr?.label ? 'show' : ''}" id="deskUndo">
+          Last revealed: <strong>${esc(lr?.label || '')}</strong>
+          <br><button id="deskUndoGo">Put it back</button>
+        </div>
+      </div>
+
+      <div class="dsec">
+        <h3>Flagged for next time <span class="note2">${flags.length || ''}</span></h3>
+        ${flags.length
+          ? '<p class="note2">' + flags.map(esc).join(' · ') + '</p>'
+          : '<p class="hint2">Nothing flagged. Use ⚑ on an entry or quest to bring it here.</p>'}
+      </div>
+
+      <div class="dsec">
+        <h3>A word to the party</h3>
+        <input type="text" id="deskNotice" maxlength="220" value="${esc(notice?.text || '')}"
+               placeholder="Session moved to 8pm.">
+        <div class="rowd"><button class="go3" id="deskNoticeGo">Post</button>
+          <button class="lite" id="deskNoticeOff">Take down</button>
+          <span class="note2" id="deskNoticeSaid"></span></div>
+      </div>`;
+
+    const P = $('deskpanel');
+    P.querySelector('#deskX').addEventListener('click', deskShut);
+
+    const jot = async () => {
+      const box = P.querySelector('#deskJot'); const line = box.value.trim();
+      if (!line || !db) return;
+      const key = prepKey();
+      const was = DESK.prep[key]?.notes || '';
+      const stamp = new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
+      const next = (was ? was.replace(/\s*$/,'') + '\n' : '') + `• ${line}  (${stamp})`;
+      await setDoc(doc(db,'prep',key), { notes:next, by: (typeof me!=='undefined' && me) || 'the DM',
+        at:new Date().toISOString() }, { merge:true });
+      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes:next };
+      box.value = '';
+      P.querySelector('#deskPrep').value = next;
+      P.querySelector('#deskJotSaid').textContent = 'Added to prep';
+      setTimeout(()=>{ const el=P.querySelector('#deskJotSaid'); if(el) el.textContent=''; }, 1800);
+    };
+    P.querySelector('#deskJotGo').addEventListener('click', jot);
+    P.querySelector('#deskJot').addEventListener('keydown', e => { if (e.key==='Enter') jot(); });
+
+    P.querySelector('#deskPrepGo').addEventListener('click', async () => {
+      if (!db) return;
+      const key = prepKey(), notes = P.querySelector('#deskPrep').value;
+      await setDoc(doc(db,'prep',key), { notes, by:(typeof me!=='undefined' && me)||'the DM',
+        at:new Date().toISOString() }, { merge:true });
+      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes };
+      P.querySelector('#deskPrepSaid').textContent = 'Saved';
+    });
+
+    P.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => {
+      const r = q[Number(b.dataset.r)];
+      b.disabled = true; b.textContent = '…';
+      try {
+        await setDoc(doc(db, r.coll, r.id), r.patch, { merge:true });
+        // remember enough to put it back, wherever the DM happens to be
+        await setDoc(doc(db,'meta','lastReveal'),
+          { coll:r.coll, id:r.id, back:r.back, label:r.label, at:new Date().toISOString() });
+        // a pin that made its own entry takes the entry with it
+        const pin = r.coll === 'atlas' ? DESK.atlas[r.id] : null;
+        if (pin?.entry && DESK.codex[pin.entry]?.fromPin === r.id)
+          await setDoc(doc(db,'codex',pin.entry), { secret:false }, { merge:true });
+        await deskFetch(); deskDraw();
+        render();
+      } catch(e){ console.error(e); b.disabled=false; b.textContent='Reveal'; }
+    }));
+
+    P.querySelector('#deskUndoGo')?.addEventListener('click', async () => {
+      if (!db || !DESK.lastReveal) return;
+      const { coll, id, back } = DESK.lastReveal;
+      await setDoc(doc(db, coll, id), back, { merge:true });
+      await setDoc(doc(db,'meta','lastReveal'), { label:'', at:new Date().toISOString() });
+      await deskFetch(); deskDraw();
+      render();
+    });
+
+    P.querySelector('#deskNoticeGo').addEventListener('click', async () => {
+      if (!db) return;
+      const text = P.querySelector('#deskNotice').value.trim();
+      await setDoc(doc(db,'meta','notice'),
+        { text, by:(typeof me!=='undefined' && me)||'the DM', at:new Date().toISOString() });
+      P.querySelector('#deskNoticeSaid').textContent = text ? 'Posted' : 'Cleared';
+    });
+    P.querySelector('#deskNoticeOff').addEventListener('click', async () => {
+      if (!db) return;
+      await setDoc(doc(db,'meta','notice'), { text:'', at:new Date().toISOString() });
+      P.querySelector('#deskNotice').value = '';
+      P.querySelector('#deskNoticeSaid').textContent = 'Taken down';
+    });
+  }
+
+  const prettyish = d => { const [y,m,dd]=String(d).split('-').map(Number);
+    return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); };
+
+  async function deskOpen(){
+    if (!db) return;
+    $('deskover').classList.add('open');
+    $('deskpanel').innerHTML = '<h2>✦ The DM\'s desk</h2><p class="note2">Fetching…</p>';
+    try { await deskFetch(); deskDraw(); }
+    catch(e){ console.error(e); $('deskpanel').innerHTML =
+      '<h2>✦ The DM\'s desk</h2><p class="note2">Couldn\'t reach the ledger — see the console.</p>'; }
+  }
+  function deskShut(){ $('deskover').classList.remove('open'); }
+
+  $('deskBtn').addEventListener('click', deskOpen);
+  $('deskover').addEventListener('click', e => { if (e.target.id === 'deskover') deskShut(); });
+  document.addEventListener('keydown', e => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+    if (e.key === 'Escape') deskShut();
+    if (!typing && (e.key === 'd' || e.key === 'D') && dmReal && !preview){
+      e.preventDefault();
+      $('deskover').classList.contains('open') ? deskShut() : deskOpen();
+    }
+  });
+
+  paintGate();
+    render();
+  }
+  $('pvOff').addEventListener('click', () => setPreview(false));
+
+  function paintNotice(){
+    const bar = $('noticeBar');
+    if (!bar) return;
+    const hidden = localStorage.getItem('fn-notice-seen') === (notice?.at || '');
+    if (!notice?.text || hidden){ bar.classList.remove('show'); return; }
+    bar.innerHTML = `<span class="from">A word from ${esc(notice.by || 'the DM')}</span>` +
+      esc(notice.text) + `<button class="x2" title="Dismiss">×</button>`;
+    bar.querySelector('.x2').addEventListener('click', () => {
+      localStorage.setItem('fn-notice-seen', notice.at || '');
+      bar.classList.remove('show');
+    });
+    bar.classList.add('show');
+  }
+  function lockShut(){ $('lockveil').classList.remove('open'); }
+  function lockCard(html, wire){
+    const c = $('lockcard');
+    c.innerHTML = '<button class="x" aria-label="Close">×</button>' + html;
+    c.querySelector('.x').addEventListener('click', lockShut);
+    wire(c);
+    $('lockveil').classList.add('open');
+  }
+  const lockBad = (el, m) => { el.textContent = m; el.classList.add('bad'); };
+
+  function dmGrant(){
+    dmReal = true; preview = false;
+    sessionStorage.removeItem('fn-preview');
+    sessionStorage.setItem('fn-dm','yes');
+    localStorage.setItem('session-log-is-dm','true');
+    sessionStorage.setItem('codex-dm-open','yes');   // older pages read these
+    paintGate(); lockShut();
+    render();
+  }
+  function dmRevoke(){
+    dmReal = false; preview = false;
+    sessionStorage.removeItem('fn-preview');
+    sessionStorage.removeItem('fn-dm');
+    sessionStorage.removeItem('codex-dm-open');
+    localStorage.setItem('session-log-is-dm','false');
+    paintGate();
+    render();
+  }
+
+  function lockSetup(){
+    lockCard(`
+      <h2>Set the DM password</h2>
+      <p class="why">No password has been set yet. Whoever sets it first becomes the DM, on every page.</p>
+      <div class="fld"><label for="lp1">Password</label><input id="lp1" type="password" autocomplete="new-password"></div>
+      <div class="fld"><label for="lp2">Repeat it</label><input id="lp2" type="password" autocomplete="new-password"></div>
+      <div class="fld"><label for="lq">Security question</label>
+        <input id="lq" maxlength="120" value="What was our first campaign called?"></div>
+      <div class="fld"><label for="la">Its answer</label><input id="la" maxlength="120" autocomplete="off"></div>
+      <div class="row3"><button class="go" id="lgo">Set password</button><span class="say2" id="lw"></span></div>
+      <div class="warn2"><strong>What this does and doesn't do.</strong> It stops someone casually
+        switching to the DM view. It does not encrypt your notes — anyone comfortable with browser
+        dev tools could still read them. Good for keeping surprises; not for anything that matters.</div>`,
+    c => {
+      c.querySelector('#lgo').addEventListener('click', async () => {
+        const w = c.querySelector('#lw'); w.classList.remove('bad');
+        const p1=c.querySelector('#lp1').value, p2=c.querySelector('#lp2').value;
+        const q=c.querySelector('#lq').value.trim(), a=c.querySelector('#la').value.trim();
+        if (p1.length < 4) return lockBad(w,'Use at least 4 characters.');
+        if (p1 !== p2)     return lockBad(w,'Those two don\'t match.');
+        if (!q || !a)      return lockBad(w,'Fill in the question and its answer.');
+        w.textContent = 'Sealing…';
+        try {
+          const s1=newSalt2(), s2=newSalt2();
+          await setDoc(doc(db,'meta','dmAuth'), {
+            salt:s1, hash:await kdf(p1,s1), question:q, aSalt:s2, aHash:await kdf(a.toLowerCase(),s2) });
+          dmGrant();
+        } catch(e){ console.error(e); lockBad(w, lockMsg(e)); }
+      });
+      c.querySelector('#lp1').focus();
+    });
+  }
+
+  function lockUnlock(){
+    lockCard(`
+      <h2>DM's eyes only</h2>
+      <p class="why">Enter the DM password to see hidden entries, pins, quests and notes.</p>
+      <div class="fld"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password"></div>
+      <div class="row3"><button class="go" id="lgo">Unlock</button><span class="say2" id="lw"></span></div>
+      <div style="margin-top:18px"><button class="alt" id="lforgot">Forgotten it?</button></div>`,
+    c => {
+      const attempt = async () => {
+        const w = c.querySelector('#lw'); w.classList.remove('bad'); w.textContent='Checking…';
+        try {
+          if (await kdf(c.querySelector('#lp').value, dmAuth.salt) === dmAuth.hash) dmGrant();
+          else lockBad(w,'That isn\'t it.');
+        } catch(e){ console.error(e); lockBad(w, lockMsg(e)); }
+      };
+      c.querySelector('#lgo').addEventListener('click', attempt);
+      c.querySelector('#lp').addEventListener('keydown', e => { if (e.key==='Enter') attempt(); });
+      c.querySelector('#lforgot').addEventListener('click', lockReset);
+      c.querySelector('#lp').focus();
+    });
+  }
+
+  function lockReset(){
+    lockCard(`
+      <h2>Reset the password</h2>
+      <p class="why">Answer the security question to choose a new one.</p>
+      <div class="q">${(dmAuth?.question || 'No question was set.').replace(/[&<>"']/g, ch =>
+        ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}</div>
+      <div class="fld"><label for="la">Your answer</label><input id="la" autocomplete="off"></div>
+      <div class="fld"><label for="lp1">New password</label><input id="lp1" type="password" autocomplete="new-password"></div>
+      <div class="fld"><label for="lp2">Repeat it</label><input id="lp2" type="password" autocomplete="new-password"></div>
+      <div class="row3"><button class="go" id="lgo">Reset</button><span class="say2" id="lw"></span></div>
+      <div style="margin-top:18px"><button class="alt" id="lback">← Back to unlock</button></div>`,
+    c => {
+      c.querySelector('#lback').addEventListener('click', lockUnlock);
+      c.querySelector('#lgo').addEventListener('click', async () => {
+        const w = c.querySelector('#lw'); w.classList.remove('bad');
+        const a=c.querySelector('#la').value.trim().toLowerCase();
+        const p1=c.querySelector('#lp1').value, p2=c.querySelector('#lp2').value;
+        if (p1.length < 4) return lockBad(w,'Use at least 4 characters.');
+        if (p1 !== p2)     return lockBad(w,'Those two don\'t match.');
+        w.textContent='Checking…';
+        try {
+          if (!dmAuth?.aHash || await kdf(a, dmAuth.aSalt) !== dmAuth.aHash)
+            return lockBad(w,'That answer doesn\'t match.');
+          const s=newSalt2();
+          await setDoc(doc(db,'meta','dmAuth'), { salt:s, hash:await kdf(p1,s) }, { merge:true });
+          dmGrant();
+        } catch(e){ console.error(e); lockBad(w, lockMsg(e)); }
+      });
+      c.querySelector('#la').focus();
+    });
+  }
+
+  $('pvPeek').addEventListener('click', () => setPreview(!preview));
+  $('dmgate').addEventListener('click', () => {
+    if (dmEyes) return dmRevoke();
+    if (!db) return alert('Not connected to Firebase yet.');
+    dmAuth?.hash ? lockUnlock() : lockSetup();
+  });
+  $('lockveil').addEventListener('click', e => { if (e.target.id === 'lockveil') lockShut(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lockShut(); });
+  paintGate();
+
+  // ---- live ----
+  if (db){
+    onSnapshot(doc(db, 'meta', 'notice'), snap => {
+      notice = snap.exists() ? snap.data() : null; paintNotice();
+    }, err => console.error(err));
+    onSnapshot(doc(db, 'meta', 'dmAuth'), snap => { dmAuth = snap.exists() ? snap.data() : null; });
+
+    onSnapshot(collection(db, 'quests'), snap => {
+      quests = {}; snap.forEach(d => { quests[d.id] = d.data(); });
+      if (openId && $('veil').classList.contains('open')) openEntry(openId, true);
+    }, err => console.error(err));
+
+    onSnapshot(doc(db, 'meta', 'webLayout'), snap => {
+      pinnedLayout = snap.exists() ? (snap.data().at || null) : null;
+      if (view === 'web'){ weave(); spin(); }
+    }, err => console.error(err));
+
+    onSnapshot(collection(db, 'atlas'), snap => {
+      atlas = {}; snap.forEach(d => { atlas[d.id] = d.data(); });
+      if (openId && $('veil').classList.contains('open')) openEntry(openId, true);
+    }, err => console.error(err));
+
+    onSnapshot(collection(db, 'codex'), snap => {
+      const first = Object.keys(codex).length === 0;
+      codex = {};
+      snap.forEach(d => { codex[d.id] = d.data(); });
+      render();
+      if (first) openFromHash();          // a link arrived pointing at an entry
+      $('link').textContent = 'Bound to the party ledger';
+      $('pulse').classList.remove('dark');
+    }, err => {
+      console.error(err);
+      $('link').textContent = 'Can\'t reach the ledger — check Firestore rules';
+      $('pulse').classList.add('dark');
+    });
+  } else {
+    $('link').textContent = 'Not bound — see the note above';
+    $('pulse').classList.add('dark');
+    render();
+  }
+</script>
+</body>
+</html>
