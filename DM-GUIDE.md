@@ -225,7 +225,9 @@ the counter. Until you confirm one, a **Best times coming up** box above the
 calendar shows the three best nights in the next three weeks and who's free for
 each; tap one to open that day and confirm it. In the Quest Log
 you can read everyone's session notes; each player sees only their own. Also
-the Google Calendar controls, if you've set that up.
+the Google Calendar controls, if you've set that up: the first ★ you press in a
+tab asks Google to connect, and after that the session goes on the shared
+calendar by itself.
 
 **The Codex** — hidden entries, hidden notes on any entry, redacted passages,
 revealing a pin from the entry side, and flagging. On the **Lore** filter

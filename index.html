@@ -872,9 +872,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b0e18">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="fn-theme.css?v=202612115">
+<link rel="stylesheet" href="fn-theme.css?v=202612116">
 <script>/* the scenes follow the clock: dawn, day, dusk or night (fn-core.js keeps it current) */(function(){try{var d=new Date(),q=(location.search.match(/[?&]tod=(dawn|day|dusk|night)/)||[])[1]||localStorage.getItem('fn-tod')||'';if(!/^(dawn|day|dusk|night)$/.test(q)){var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||''),s=/^(Australia|Antarctica|Pacific\/(Auckland|Chatham|Fiji)|America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima)|Africa\/(Johannesburg|Maputo|Harare|Windhoek))/.test(tz)?-1:1,y=d.getFullYear(),o=Math.max(new Date(y,0,1).getTimezoneOffset(),new Date(y,6,1).getTimezoneOffset()),n=(Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,0,0))/864e5,l=12+2.4*Math.cos(2*Math.PI*(n-172)/365)*s,m=12.1+(d.getTimezoneOffset()<o?1:0),u=m-l/2,w=m+l/2,h=d.getHours()+d.getMinutes()/60;q=h>=u-.6&&h<u+.9?'dawn':h>=u+.9&&h<w-.9?'day':h>=w-.9&&h<w+.7?'dusk':'night'}document.documentElement.setAttribute('data-tod',q)}catch(e){}})();</script>
-<link rel="modulepreload" href="fn-core.js?v=202612115">
+<link rel="modulepreload" href="fn-core.js?v=202612116">
 </head>
 <body>
 <button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
@@ -3195,7 +3195,7 @@
   <div class="grid" id="calGrid"></div>
 
   <footer>
-    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended 2</span>
+    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended 3</span>
     <span class="pulse" id="pulseDot"></span> <span id="statusText">Live — syncing in real time</span>
     <span class="footer-sep">·</span>
     <span class="quest-log-link" id="questLogLink"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-scroll"/></svg> Quest Log</span>
@@ -3216,7 +3216,7 @@
 <script type="module">
   // Everything shared (settings, Firebase, signing in, the lock, the DM's
   // desk) lives in fn-core.js, the same for every page.
-  const core = await import('./fn-core.js?v=202612115').catch(e => {
+  const core = await import('./fn-core.js?v=202612116').catch(e => {
     console.error('fn-core.js did not load:', e);
     document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b0e18;color:#f3e9d4;font:17px Georgia,serif;padding:24px;text-align:center"><div><strong>fn-core.js is missing.</strong><br>Upload it next to the pages, with fn-theme.css and fn-icons.svg (README, Step 2).</div></div>');
     throw e;
@@ -3524,12 +3524,18 @@
     return 'var(--heat-strong-no)';
   }
 
+  // The confirmed slots as this page names them ("1"–"8"): once each, in order, whatever
+  // shape they were saved in (older saves hold numbers, text, and some slots more than once).
+  function slotIdsOf(list){
+    const known = new Set(TIME_SLOTS.map(s => String(s.id)));
+    return [...new Set((Array.isArray(list) ? list : []).map(x => String(x)))].filter(id => known.has(id)).sort((a, b) => a - b);
+  }
+
   // Merges contiguous confirmed slots into readable ranges:
   // ["6","7","8"] -> "6 PM – 12 AM"
   function formatSlotRanges(slotIds){
-    // only slots this page knows: a garbled record mustn't stop the page drawing
-    const known = new Set(TIME_SLOTS.map(s => Number(s.id)));
-    const sorted = (Array.isArray(slotIds) ? slotIds : []).map(Number).filter(n => known.has(n)).sort((a,b)=>a-b);
+    // only slots this page knows, once each: a garbled record mustn't stop the page drawing
+    const sorted = slotIdsOf(slotIds).map(Number);
     if (!sorted.length) return '';
     const ranges = [];
     let runStart = sorted[0], runEnd = sorted[0];
@@ -3550,7 +3556,7 @@
   // slots (even non-contiguous ones) — used for the single Google
   // Calendar event, since a calendar event is one continuous block.
   function getOverallSpan(slotIds){
-    const nums = slotIds.map(Number);
+    const nums = slotIdsOf(slotIds).map(Number);
     const startHour = Math.min(...nums.map(id => TIME_SLOTS.find(s => Number(s.id) === id).startHour));
     const endHour = Math.max(...nums.map(id => TIME_SLOTS.find(s => Number(s.id) === id).endHour));
     return { startHour, endHour };
@@ -4213,7 +4219,7 @@
       }
     }
 
-    const officialSlots = (official && official.date === activeKey) ? official.slots : [];
+    const officialSlots = (official && official.date === activeKey) ? slotIdsOf(official.slots) : [];
 
     const list = $('slotList');
     list.innerHTML = TIME_SLOTS.map(slot => {
@@ -4224,7 +4230,7 @@
       const no  = Object.entries(eff).filter(([,i])=>i.vote==='no');
       const mine = myName && eff[myName] ? eff[myName].vote : null;
       const mineIsDefault = myName && eff[myName] ? eff[myName].isDefault : false;
-      const isOfficial = officialSlots.includes(slot.id);
+      const isOfficial = officialSlots.includes(String(slot.id));
       const chips = [
         ...yes.map(([n,i]) => `<span class="chip yes${i.isDefault?' standing':''}" title="${i.isDefault?'Standing weekday availability':'Marked for this day'}">${escapeHtml(n)}${i.isDefault?' <svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-repeat"/></svg>':''}</span>`),
         ...no.map(([n,i]) => `<span class="chip no reason-toggle${i.isDefault?' standing':''}" data-slot="${slot.id}" data-name="${escapeHtml(n)}" title="${i.isDefault?'Standing weekday availability':'Marked for this day'}">${escapeHtml(n)}${i.isDefault?' <svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-repeat"/></svg>':''}${reasons[n] ? ' <svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-ask"/></svg>' : ''}</span>`),
@@ -4428,10 +4434,25 @@
   // Every change here is mirrored to Google Calendar if the DM is connected.
   async function confirmSlot(slotId){
     if(!db || !isDM) return;
+    // The first ★ in a tab offers to connect Google Calendar, so the session reaches it.
+    // It has to ask now, while this click is still happening: Google opens its window only then.
+    if(gcalConfigured && tokenClient && !gcalAccessToken && !gcalOffered){
+      gcalOffered = true;
+      setGcalStatus('', 'Connecting to Google Calendar…');
+      await new Promise(done => {
+        gcalWaiter = done;
+        try { tokenClient.requestAccessToken({ prompt: '' }); } catch(e){ console.error(e); done(); }
+        setTimeout(done, 120000);   // never wait for ever on a window left open
+      });
+      gcalWaiter = null;
+    }
     const sameDate = official && official.date === activeKey;
-    let slots = sameDate ? [...official.slots] : [];
-    const idx = slots.indexOf(slotId);
-    if(idx >= 0) slots.splice(idx, 1); else slots.push(slotId);
+    // compare slots as the page names them, so a slot saved as 6 and one saved as "6" are the same
+    let slots = sameDate ? slotIdsOf(official.slots) : [];
+    const id = String(slotId);
+    const idx = slots.indexOf(id);
+    if(idx >= 0) slots.splice(idx, 1); else slots.push(id);
+    slots = slotIdsOf(slots);
 
     // Switching to a different day entirely — retire the old event first.
     if(official && !sameDate && official.googleEventId){
@@ -4499,6 +4520,8 @@
   // ---------------------------------------------------------------------
   let gcalAccessToken = null;
   let tokenClient = null;
+  let gcalOffered = false;   // the ★ asks to connect once per tab; after that, the button does
+  let gcalWaiter = null;     // a ★ waiting on Google's window to finish
 
   function setGcalStatus(state, text){
     const el = $('gcalStatus');
@@ -4526,10 +4549,17 @@
         if(resp.error){
           setGcalStatus('err', 'Connection failed — try again');
           console.error(resp);
-          return;
+        } else {
+          gcalAccessToken = resp.access_token;
+          setGcalStatus('ok', 'Connected');
         }
-        gcalAccessToken = resp.access_token;
-        setGcalStatus('ok', 'Connected');
+        if(gcalWaiter) gcalWaiter();
+      },
+      // the window was closed, or couldn't open: carry on without the calendar
+      error_callback: (err) => {
+        setGcalStatus('err', 'Not connected to Google Calendar');
+        console.warn('Google Calendar:', err && err.type);
+        if(gcalWaiter) gcalWaiter();
       }
     });
     $('connectGcalBtn').disabled = false;

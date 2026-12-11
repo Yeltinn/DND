@@ -10,7 +10,7 @@
 //  You never need to edit this file. Your settings live in config.js.
 // =====================================================================
 
-export const BUILD = '2026-12-11 · mended 2';
+export const BUILD = '2026-12-11 · mended 3';
 const V = '10.12.2';
 const CDN = n => `https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`;
 
@@ -185,7 +185,7 @@ const RULES = {
   downtime: { kind: T_S, outcome: T_S, whisper: T_S, whisperShared: v => !!v, period: T_S, status: T_S, codexEntry: T_S,
               goal: v => Math.round(T_N(v, 0, 0, 12)), progress: v => Math.round(T_N(v, 0, 0, 12)) },
   clocks: { size: v => Math.round(T_N(v, 6, 2, 12)), filled: v => Math.round(T_N(v, 0, 0, 12)) },
-  history: { slots: v => T_A(v, x => T_N(x, -1)).filter(n => n >= 0), setBy: T_S, notes: T_OS,
+  history: { slots: v => [...new Set(T_A(v, x => T_N(x, -1)).filter(n => n >= 0))], setBy: T_S, notes: T_OS,
              recap: v => { const r = T_O(v); return r.text ? { text: T_S(r.text), by: T_S(r.by), at: T_S(r.at) } : null; } },
   characters: { charName: T_S, className: T_S, level: v => Math.round(T_N(v, 1, 1, 20)) },
   feed: { kind: T_S, link: T_S },
@@ -196,7 +196,7 @@ const RULES = {
   templates: { list: v => T_A(v, x => { const o = T_O(x); return { kind: T_S(o.kind), title: T_S(o.title), detail: T_S(o.detail) }; }) },
   asks: { q: T_S, a: T_S, aAt: T_S },
   prep: { notes: T_S },
-  meta: { date: T_S, slots: v => T_A(v, x => T_N(x, -1)).filter(n => n >= 0), setBy: T_S, stops: T_A, here: T_S, text: T_S, by: T_S },
+  meta: { date: T_S, slots: v => [...new Set(T_A(v, x => T_N(x, -1)).filter(n => n >= 0))], setBy: T_S, stops: T_A, here: T_S, text: T_S, by: T_S },
 };
 // the same rules serve a collection's DM half and a player's own copies
 const RULE_OF = { codex_dm: 'codex', private: 'codex', atlas_dm: 'atlas', quests_dm: 'quests', downtime_dm: 'downtime',

@@ -470,12 +470,15 @@ of their emails as a **test user** in step 2 as well.
 
 ### 6. Use it
 
-Turn on **✦ DM's eyes**, click **Connect Google Calendar**, approve access.
-From then on the ★ buttons and "Clear" create, update, and delete the event
+Turn on **✦ DM's eyes** and press a ★. The first ★ in a tab opens Google's window
+to connect the calendar (or click **Connect Google Calendar** beforehand); approve
+access. From then on the ★ buttons and "Clear" create, update, and delete the event
 automatically. The banner shows "Synced to Google Calendar" when linked.
 
 Two things to know:
 - The connection lasts about an hour per tab. Just click Connect again after that.
+  If you close Google's window instead, the session is still confirmed on the
+  Session Log; it just doesn't reach the calendar until you connect and press ★ again.
 - Only the DM's browser writes to Calendar. Everyone else votes as normal.
 
 **If sync fails:** open your browser console (F12 → Console) and look for a line
@@ -1305,7 +1308,7 @@ Optional:
 ### Which version am I running?
 
 Every page prints a **build stamp** in its footer, like
-`build 2026-12-11 · mended 2`. The Hearth's Security card shows it too. If a page looks wrong, check that first —
+`build 2026-12-11 · mended 3`. The Hearth's Security card shows it too. If a page looks wrong, check that first —
 GitHub Pages caches hard, and a stale file explains most oddities. Hard-refresh
 with Ctrl/Cmd + Shift + R.
 
