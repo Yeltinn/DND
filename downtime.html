@@ -539,9 +539,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0b0e18">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="fn-theme.css?v=202612114">
+<link rel="stylesheet" href="fn-theme.css?v=202612115">
 <script>/* the scenes follow the clock: dawn, day, dusk or night (fn-core.js keeps it current) */(function(){try{var d=new Date(),q=(location.search.match(/[?&]tod=(dawn|day|dusk|night)/)||[])[1]||localStorage.getItem('fn-tod')||'';if(!/^(dawn|day|dusk|night)$/.test(q)){var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||''),s=/^(Australia|Antarctica|Pacific\/(Auckland|Chatham|Fiji)|America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima)|Africa\/(Johannesburg|Maputo|Harare|Windhoek))/.test(tz)?-1:1,y=d.getFullYear(),o=Math.max(new Date(y,0,1).getTimezoneOffset(),new Date(y,6,1).getTimezoneOffset()),n=(Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,0,0))/864e5,l=12+2.4*Math.cos(2*Math.PI*(n-172)/365)*s,m=12.1+(d.getTimezoneOffset()<o?1:0),u=m-l/2,w=m+l/2,h=d.getHours()+d.getMinutes()/60;q=h>=u-.6&&h<u+.9?'dawn':h>=u+.9&&h<w-.9?'day':h>=w-.9&&h<w+.7?'dusk':'night'}document.documentElement.setAttribute('data-tod',q)}catch(e){}})();</script>
-<link rel="modulepreload" href="fn-core.js?v=202612114">
+<link rel="modulepreload" href="fn-core.js?v=202612115">
 </head>
 <body>
 <button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
@@ -734,7 +734,7 @@
   </section>
 
   <footer class="foot">
-    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended</span>
+    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended 2</span>
         <span id="pulse">Live</span>
   </footer>
 </div>
@@ -745,7 +745,7 @@
 <script type="module">
   // Everything shared (settings, Firebase, signing in, the lock, the DM's
   // desk) lives in fn-core.js, the same for every page.
-  const core = await import('./fn-core.js?v=202612114').catch(e => {
+  const core = await import('./fn-core.js?v=202612115').catch(e => {
     console.error('fn-core.js did not load:', e);
     document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b0e18;color:#f3e9d4;font:17px Georgia,serif;padding:24px;text-align:center"><div><strong>fn-core.js is missing.</strong><br>Upload it next to the pages, with fn-theme.css and fn-icons.svg (README, Step 2).</div></div>');
     throw e;

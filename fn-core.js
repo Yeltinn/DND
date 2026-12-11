@@ -10,7 +10,7 @@
 //  You never need to edit this file. Your settings live in config.js.
 // =====================================================================
 
-export const BUILD = '2026-12-11 · mended';
+export const BUILD = '2026-12-11 · mended 2';
 const V = '10.12.2';
 const CDN = n => `https://www.gstatic.com/firebasejs/${V}/firebase-${n}.js`;
 
@@ -350,6 +350,8 @@ function gateEl(){
   return g;
 }
 function gateClose(){ document.getElementById('fnGate')?.remove(); document.documentElement.classList.remove('fn-gated'); }
+// DM view for this tab (start-up turns it off again if the key on file doesn't check out)
+function dmViewOn(){ try { sessionStorage.setItem('fn-dm', 'yes'); sessionStorage.removeItem('fn-preview'); } catch (e){} }
 
 function gateFrame(inner){
   return `<div class="gcard">
@@ -448,13 +450,14 @@ function gate(opts = {}){
         if (rejoin){
           await q.set(doc(db, 'members', SEC.uid), { key, at: iso() }, { merge: true });
           if (dmKey){
-            try { await setDMKey(dmKey); }
+            try { await setDMKey(dmKey); dmViewOn(); }
             catch (e){ $g('gKey').value = key; $g('gDm').value = ''; return say('The party key worked, but that isn’t the DM key. Try again, or leave it empty to carry on.', true); }
           }
           gateClose(); return resolve('in');
         }
         const res = await join(name, key, dmKey);
-        if (res === 'in'){ gateClose(); return resolve('in'); }
+        // the DM came in with their key: open on the DM's view, as pressing ✦ DM's eyes would
+        if (res === 'in'){ if (dmKey) dmViewOn(); gateClose(); return resolve('in'); }
         // the name is already in use on another device: ask to be let in
         // (filing the request checks the party key, so a wrong one stops here)
         await q.set(doc(db, 'players', name, 'requests', SEC.uid), { key, at: iso(), device: deviceLabel() });

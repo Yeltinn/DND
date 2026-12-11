@@ -1305,7 +1305,7 @@ Optional:
 ### Which version am I running?
 
 Every page prints a **build stamp** in its footer, like
-`build 2026-12-11 · mended`. The Hearth's Security card shows it too. If a page looks wrong, check that first —
+`build 2026-12-11 · mended 2`. The Hearth's Security card shows it too. If a page looks wrong, check that first —
 GitHub Pages caches hard, and a stale file explains most oddities. Hard-refresh
 with Ctrl/Cmd + Shift + R.
 
