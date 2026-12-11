@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Your group's settings (Firebase, roster, calendar) live in config.js, shared by every page. -->
+<script src="config.js" onerror="window.FN_CONFIG_MISSING=true"></script>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <title>The Atlas — Four Nations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -102,18 +106,22 @@
   .hint{ font-size:11.5px; color:var(--scroll-dim); font-style:italic; }
 
   .atlas{ position:relative; border:1px solid var(--hair); border-radius:2px; overflow:hidden;
-    background:#0e1a20; height:min(70vh,620px); min-height:400px; touch-action:none; cursor:grab; }
+    background:#0e1a20; height:min(70vh,620px); height:min(70svh,620px); min-height:400px; touch-action:none; cursor:grab; }
   .atlas.dropping{ cursor:crosshair; }
   .atlas.pulling{ cursor:grabbing; }
   .plane{ position:absolute; top:0; left:0; transform-origin:0 0; }
   .plane svg, .plane img{ display:block; }
 
-  .pin{ position:absolute; transform:translate(-50%,-100%); cursor:pointer; z-index:3;
-    display:flex; flex-direction:column; align-items:center; background:none; border:none; padding:0; }
-  .pin .label{ font-family:'Spectral SC',serif; font-size:8.5px; letter-spacing:.06em;
-    color:#fff; text-shadow:0 1px 4px rgba(0,0,0,1),0 0 8px rgba(0,0,0,.9);
-    margin-top:2px; white-space:nowrap;
-    max-width:104px; overflow:hidden; text-overflow:ellipsis; }
+  /* Pins keep the same size on screen at every zoom: --inv is 1/zoom, set by
+     the camera. The marker's tip sits exactly on the spot (4px below its box). */
+  .pin{ position:absolute; cursor:pointer; z-index:3; background:none; border:none; padding:0;
+    transform-origin:50% calc(100% + 4px);
+    transform:translate(-50%, calc(-100% - 4px)) scale(var(--inv,1)); }
+  .pin:hover, .pin:focus-visible{ z-index:5; }
+  .pin .label{ position:absolute; top:calc(100% + 7px); left:50%; transform:translateX(-50%);
+    font-family:'Spectral SC',serif; font-size:11px; letter-spacing:.05em;
+    color:#fff; text-shadow:0 1px 3px rgba(0,0,0,1),0 0 8px rgba(0,0,0,.95),0 0 2px rgba(0,0,0,1);
+    white-space:nowrap; max-width:140px; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
   .pin[data-nation="water"]{--hue:var(--water)} .pin[data-nation="earth"]{--hue:var(--earth)}
   .pin[data-nation="fire"]{--hue:var(--fire)}   .pin[data-nation="air"]{--hue:var(--air)}
   .pin[data-nation="spirit"]{--hue:var(--spirit)}
@@ -133,14 +141,17 @@
 
   /* the route the party has walked */
   .trail{ position:absolute; top:0; left:0; overflow:visible; pointer-events:none; z-index:2; }
-  .trail path{ fill:none; stroke:#e8dcbe; stroke-width:2.5; stroke-linecap:round;
-    stroke-dasharray:9 8; opacity:.72; animation:march 2.4s linear infinite; }
-  @keyframes march{ to{ stroke-dashoffset:-34; } }
+  .trail path{ fill:none; stroke:#e8dcbe; stroke-linecap:round; opacity:.8;
+    stroke-width:calc(2.5px * var(--inv,1));
+    stroke-dasharray:calc(9px * var(--inv,1)) calc(8px * var(--inv,1));
+    animation:march 2.4s linear 4; }   /* marches a few steps when drawn, then rests: repainting the whole map forever costs phones real battery */
+  .trail .legg{ transform:translate(var(--x), var(--y)) scale(var(--inv,1)); }
+  @keyframes march{ to{ stroke-dashoffset:calc(-34px * var(--inv,1)); } }
   .trail .leg{ fill:#0d1417; stroke:#e8dcbe; stroke-width:1.4; }
   .trail .legno{ fill:#e8dcbe; font-family:'Spectral SC',serif; font-size:10px; text-anchor:middle; }
 
   /* you are here — scoped to the map, or it collides with the nav's .here */
-  .atlas .here{ position:absolute; transform:translate(-50%,-50%); z-index:4; pointer-events:none; }
+  .atlas .here{ position:absolute; transform:translate(-50%,-50%) scale(var(--inv,1)); z-index:4; pointer-events:none; }
   .atlas .here i{ position:absolute; left:-19px; top:-19px; width:38px; height:38px; border-radius:50%;
     border:2px solid var(--air); opacity:0; animation:ping 2.6s ease-out infinite; }
   .atlas .here i:nth-child(2){ animation-delay:1.3s; }
@@ -282,7 +293,9 @@
   .foot a{ color:var(--scroll-dim); text-decoration:none; border-bottom:1px solid transparent; }
   .foot a:hover{ color:var(--scroll); border-bottom-color:var(--scroll); }
 
-  @media (max-width:560px){ .pin .label{ display:none; } }
+  @media (max-width:560px){ .pin .label{ display:none; }
+    /* closer to the map's own shape, so a phone isn't mostly black bands */
+ }
 
   /* ---------- page select (shared chrome) ---------- */
   body{ padding-top: 54px; }
@@ -345,7 +358,8 @@
     .tools::-webkit-scrollbar{ display:none; }
     .tool{ flex:0 0 auto; }
     .hint{ font-size:11px; }
-    .atlas{ height:min(58vh,460px); min-height:300px; }
+    /* close to the map's own shape, so a phone isn't mostly empty frame */
+    .atlas{ height:calc((100vw - 36px) * .8); min-height:260px; }
     .card{ width:min(250px,calc(100vw - 28px)); }
     .zoom button{ width:36px; height:36px; }
     .swatch{ height:118px; }
@@ -557,29 +571,63 @@
     text-transform:uppercase; padding:6px 11px; border-radius:2px;
   }
   @media (max-width:640px){ .deskbtn{ right:auto; left:50%; transform:translateX(-50%); top:52px; } }
+
+  /* ---------- shared: loading bar and database warnings ---------- */
+  html.fn-loading body::after{
+    content:''; position:fixed; z-index:9700; top:0; left:0; right:0; height:2px; pointer-events:none;
+    background:linear-gradient(90deg, transparent, rgba(240,198,118,.95), transparent) no-repeat;
+    background-size:38% 100%; animation:fn-load 1.15s ease-in-out infinite;
+  }
+  @keyframes fn-load{ from{ background-position:-45% 0; } to{ background-position:145% 0; } }
+  #fnShout{
+    position:fixed; z-index:9650; top:58px; left:50%; transform:translateX(-50%);
+    width:min(560px, calc(100vw - 24px)); box-sizing:border-box;
+    background:#1c1613; color:#f3e7d3; border:1px solid rgba(255,255,255,.14);
+    border-left:4px solid #d9534f; border-radius:6px; padding:12px 42px 12px 15px;
+    font:15px/1.45 'Spectral', Georgia, serif; box-shadow:0 14px 34px rgba(0,0,0,.6);
+    animation:fn-drop .25s ease both;
+  }
+  #fnShout.soft{ border-left-color:#e0a340; }
+  #fnShout button{ position:absolute; top:5px; right:8px; width:30px; height:30px; background:none;
+    border:0; color:inherit; font-size:21px; line-height:1; cursor:pointer; opacity:.7; }
+  #fnShout button:hover{ opacity:1; }
+  @keyframes fn-drop{ from{ opacity:0; transform:translate(-50%,-8px); } to{ opacity:1; transform:translate(-50%,0); } }
+  @media (prefers-reduced-motion:reduce){
+    html.fn-loading body::after{ animation:none; background-position:50% 0; }
+    *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important;
+      transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0e18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="fn-theme.css?v=202612114">
+<script>/* the scenes follow the clock: dawn, day, dusk or night (fn-core.js keeps it current) */(function(){try{var d=new Date(),q=(location.search.match(/[?&]tod=(dawn|day|dusk|night)/)||[])[1]||localStorage.getItem('fn-tod')||'';if(!/^(dawn|day|dusk|night)$/.test(q)){var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||''),s=/^(Australia|Antarctica|Pacific\/(Auckland|Chatham|Fiji)|America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima)|Africa\/(Johannesburg|Maputo|Harare|Windhoek))/.test(tz)?-1:1,y=d.getFullYear(),o=Math.max(new Date(y,0,1).getTimezoneOffset(),new Date(y,6,1).getTimezoneOffset()),n=(Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,0,0))/864e5,l=12+2.4*Math.cos(2*Math.PI*(n-172)/365)*s,m=12.1+(d.getTimezoneOffset()<o?1:0),u=m-l/2,w=m+l/2,h=d.getHours()+d.getMinutes()/60;q=h>=u-.6&&h<u+.9?'dawn':h>=u+.9&&h<w-.9?'day':h>=w-.9&&h<w+.7?'dusk':'night'}document.documentElement.setAttribute('data-tod',q)}catch(e){}})();</script>
+<link rel="modulepreload" href="fn-core.js?v=202612114">
 </head>
 <body>
 <button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
 <div class="deskover" id="deskover"><div class="deskpanel" id="deskpanel"></div></div>
 <div class="pvbar" id="pvbar">
-  <span>👁 Previewing as a player — hidden things are hidden</span>
+  <span><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> Previewing as a player — hidden things are hidden</span>
   <button id="pvOff">Back to DM view</button>
 </div>
-<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does">👁 <span class="txt">Preview</span></button>
+<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> <span class="txt">Preview</span></button>
 <button class="dmgate" id="dmgate" title="DM view"><span class="pip2"></span><span class="txt">✦ DM's eyes</span></button>
 <div class="lockveil" id="lockveil"><div class="lockcard" id="lockcard"></div></div>
 <nav class="pagenav" id="pagenav" aria-label="Pages">
   <button class="tab" id="pnTab" aria-haspopup="true" aria-expanded="false">
-    <span class="em">🗺</span><span class="nm">The Atlas</span><span class="ar">▾</span>
+    <span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-atlas"/></svg></span><span class="nm">The Atlas</span><span class="ar">▾</span>
   </button>
   <div class="menu" id="pnMenu" role="menu">
-    <a href="dashboard.html" class=""><span class="em">⌂</span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
-    <a href="index.html" class=""><span class="em">🗓</span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
-    <a href="codex.html" class=""><span class="em">📖</span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
-    <a href="map.html" class="here"><span class="em">🗺</span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
-    <a href="quests.html" class=""><span class="em">📌</span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
-    <a href="downtime.html" class=""><span class="em">⏳</span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
+    <a href="dashboard.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-hearth"/></svg></span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
+    <a href="index.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-log"/></svg></span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
+    <a href="codex.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg></span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
+    <a href="map.html" class="here"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-atlas"/></svg></span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
+    <a href="quests.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-board"/></svg></span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
+    <a href="downtime.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-downtime"/></svg></span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
   </div>
 </nav>
 <script>
@@ -644,18 +692,207 @@
   </header>
 
   <div class="notice" id="notice">
-    Firebase isn't configured yet. Paste the same <code>firebaseConfig</code> you used for the
-    Session Log and the Codex into the script block near the top of this file.
+    <strong>Firebase isn't set up yet.</strong> Paste your project's settings into
+    <code>config.js</code>, the one settings file every page shares (README, Step 2).
   </div>
 
   <div class="notice-bar" id="noticeBar"></div>
 
+  <figure class="vista" id="war" aria-label="The war table">
+    <svg class="scene war" viewBox="0 0 960 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+      <linearGradient id="wwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1d17"/><stop offset="1" stop-color="#26271d"/></linearGradient>
+      <radialGradient id="wlamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".45"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a66a"/><stop offset="1" stop-color="#7a6a8a"/></linearGradient>
+    </defs>
+<rect width="960" height="250" fill="url(#wwall)"/>
+<rect x="-50.0" y="6" width="65.2" height="19" fill="#2b2c22" opacity="0.85"/>
+<rect x="18.2" y="6" width="69.7" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="90.9" y="6" width="68.2" height="19" fill="#2b2c22" opacity="0.92"/>
+<rect x="162.1" y="6" width="49.8" height="19" fill="#2b2c22" opacity="0.74"/>
+<rect x="214.9" y="6" width="73.5" height="19" fill="#2b2c22" opacity="0.81"/>
+<rect x="291.4" y="6" width="72.4" height="19" fill="#2b2c22" opacity="0.60"/>
+<rect x="366.8" y="6" width="61.2" height="19" fill="#2b2c22" opacity="0.65"/>
+<rect x="431.0" y="6" width="63.1" height="19" fill="#2b2c22" opacity="0.78"/>
+<rect x="497.1" y="6" width="49.3" height="19" fill="#2b2c22" opacity="0.64"/>
+<rect x="549.5" y="6" width="56.3" height="19" fill="#2b2c22" opacity="0.92"/>
+<rect x="608.8" y="6" width="68.9" height="19" fill="#2b2c22" opacity="0.61"/>
+<rect x="680.7" y="6" width="69.7" height="19" fill="#2b2c22" opacity="0.61"/>
+<rect x="753.4" y="6" width="65.1" height="19" fill="#2b2c22" opacity="0.60"/>
+<rect x="821.4" y="6" width="49.0" height="19" fill="#2b2c22" opacity="0.90"/>
+<rect x="873.5" y="6" width="54.4" height="19" fill="#2b2c22" opacity="0.64"/>
+<rect x="930.9" y="6" width="74.5" height="19" fill="#2b2c22" opacity="0.90"/>
+<rect x="-20.0" y="28" width="56.5" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="39.5" y="28" width="63.0" height="19" fill="#2b2c22" opacity="0.82"/>
+<rect x="105.5" y="28" width="54.3" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="162.9" y="28" width="67.0" height="19" fill="#2b2c22" opacity="0.94"/>
+<rect x="232.8" y="28" width="72.2" height="19" fill="#2b2c22" opacity="0.67"/>
+<rect x="308.1" y="28" width="58.4" height="19" fill="#2b2c22" opacity="0.62"/>
+<rect x="369.5" y="28" width="52.8" height="19" fill="#2b2c22" opacity="0.58"/>
+<rect x="425.2" y="28" width="56.8" height="19" fill="#2b2c22" opacity="0.79"/>
+<rect x="485.1" y="28" width="49.1" height="19" fill="#2b2c22" opacity="0.82"/>
+<rect x="537.2" y="28" width="57.8" height="19" fill="#2b2c22" opacity="0.67"/>
+<rect x="597.9" y="28" width="70.3" height="19" fill="#2b2c22" opacity="0.74"/>
+<rect x="671.2" y="28" width="57.2" height="19" fill="#2b2c22" opacity="0.74"/>
+<rect x="731.4" y="28" width="67.3" height="19" fill="#2b2c22" opacity="0.57"/>
+<rect x="801.8" y="28" width="74.4" height="19" fill="#2b2c22" opacity="0.56"/>
+<rect x="879.1" y="28" width="68.5" height="19" fill="#2b2c22" opacity="0.89"/>
+<rect x="950.6" y="28" width="49.5" height="19" fill="#2b2c22" opacity="0.87"/>
+<rect x="-50.0" y="50" width="58.5" height="19" fill="#2b2c22" opacity="0.78"/>
+<rect x="11.5" y="50" width="49.2" height="19" fill="#2b2c22" opacity="0.57"/>
+<rect x="63.8" y="50" width="53.7" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="120.5" y="50" width="54.1" height="19" fill="#2b2c22" opacity="0.85"/>
+<rect x="177.6" y="50" width="73.2" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="253.7" y="50" width="58.0" height="19" fill="#2b2c22" opacity="0.69"/>
+<rect x="314.7" y="50" width="62.6" height="19" fill="#2b2c22" opacity="0.86"/>
+<rect x="380.3" y="50" width="51.8" height="19" fill="#2b2c22" opacity="0.85"/>
+<rect x="435.1" y="50" width="69.7" height="19" fill="#2b2c22" opacity="0.89"/>
+<rect x="507.9" y="50" width="50.0" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="560.8" y="50" width="51.4" height="19" fill="#2b2c22" opacity="0.69"/>
+<rect x="615.2" y="50" width="64.9" height="19" fill="#2b2c22" opacity="0.92"/>
+<rect x="683.1" y="50" width="57.8" height="19" fill="#2b2c22" opacity="0.92"/>
+<rect x="743.9" y="50" width="63.2" height="19" fill="#2b2c22" opacity="0.67"/>
+<rect x="810.1" y="50" width="57.2" height="19" fill="#2b2c22" opacity="0.62"/>
+<rect x="870.3" y="50" width="51.0" height="19" fill="#2b2c22" opacity="0.61"/>
+<rect x="924.4" y="50" width="66.9" height="19" fill="#2b2c22" opacity="0.95"/>
+<rect x="-20.0" y="72" width="53.2" height="19" fill="#2b2c22" opacity="0.57"/>
+<rect x="36.2" y="72" width="74.7" height="19" fill="#2b2c22" opacity="0.76"/>
+<rect x="113.9" y="72" width="59.6" height="19" fill="#2b2c22" opacity="0.64"/>
+<rect x="176.4" y="72" width="64.4" height="19" fill="#2b2c22" opacity="0.88"/>
+<rect x="243.8" y="72" width="60.8" height="19" fill="#2b2c22" opacity="0.72"/>
+<rect x="307.7" y="72" width="50.4" height="19" fill="#2b2c22" opacity="0.92"/>
+<rect x="361.1" y="72" width="49.9" height="19" fill="#2b2c22" opacity="0.75"/>
+<rect x="414.0" y="72" width="70.8" height="19" fill="#2b2c22" opacity="0.60"/>
+<rect x="487.8" y="72" width="68.0" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="558.8" y="72" width="65.4" height="19" fill="#2b2c22" opacity="0.87"/>
+<rect x="627.2" y="72" width="51.8" height="19" fill="#2b2c22" opacity="0.72"/>
+<rect x="682.0" y="72" width="52.9" height="19" fill="#2b2c22" opacity="0.89"/>
+<rect x="737.9" y="72" width="56.7" height="19" fill="#2b2c22" opacity="0.73"/>
+<rect x="797.5" y="72" width="75.0" height="19" fill="#2b2c22" opacity="0.89"/>
+<rect x="875.5" y="72" width="74.4" height="19" fill="#2b2c22" opacity="0.73"/>
+<rect x="952.9" y="72" width="61.7" height="19" fill="#2b2c22" opacity="0.84"/>
+<rect x="-50.0" y="94" width="61.5" height="19" fill="#2b2c22" opacity="0.67"/>
+<rect x="14.5" y="94" width="59.5" height="19" fill="#2b2c22" opacity="0.61"/>
+<rect x="77.0" y="94" width="58.8" height="19" fill="#2b2c22" opacity="0.95"/>
+<rect x="138.8" y="94" width="74.0" height="19" fill="#2b2c22" opacity="0.80"/>
+<rect x="215.7" y="94" width="62.0" height="19" fill="#2b2c22" opacity="0.69"/>
+<rect x="280.7" y="94" width="51.3" height="19" fill="#2b2c22" opacity="0.66"/>
+<rect x="335.0" y="94" width="69.3" height="19" fill="#2b2c22" opacity="0.90"/>
+<rect x="407.3" y="94" width="58.4" height="19" fill="#2b2c22" opacity="0.86"/>
+<rect x="468.7" y="94" width="69.1" height="19" fill="#2b2c22" opacity="0.83"/>
+<rect x="540.9" y="94" width="66.3" height="19" fill="#2b2c22" opacity="0.85"/>
+<rect x="610.1" y="94" width="58.4" height="19" fill="#2b2c22" opacity="0.83"/>
+<rect x="671.6" y="94" width="56.3" height="19" fill="#2b2c22" opacity="0.74"/>
+<rect x="730.9" y="94" width="69.0" height="19" fill="#2b2c22" opacity="0.83"/>
+<rect x="802.9" y="94" width="56.6" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="862.6" y="94" width="65.9" height="19" fill="#2b2c22" opacity="0.78"/>
+<rect x="931.4" y="94" width="49.3" height="19" fill="#2b2c22" opacity="0.77"/>
+<rect x="-20.0" y="116" width="55.5" height="19" fill="#2b2c22" opacity="0.82"/>
+<rect x="38.5" y="116" width="61.0" height="19" fill="#2b2c22" opacity="0.88"/>
+<rect x="102.6" y="116" width="65.8" height="19" fill="#2b2c22" opacity="0.87"/>
+<rect x="171.4" y="116" width="58.0" height="19" fill="#2b2c22" opacity="0.81"/>
+<rect x="232.4" y="116" width="68.2" height="19" fill="#2b2c22" opacity="0.88"/>
+<rect x="303.6" y="116" width="58.1" height="19" fill="#2b2c22" opacity="0.89"/>
+<rect x="364.7" y="116" width="71.6" height="19" fill="#2b2c22" opacity="0.83"/>
+<rect x="439.3" y="116" width="74.4" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="516.7" y="116" width="62.5" height="19" fill="#2b2c22" opacity="0.76"/>
+<rect x="582.2" y="116" width="53.3" height="19" fill="#2b2c22" opacity="0.88"/>
+<rect x="638.5" y="116" width="73.4" height="19" fill="#2b2c22" opacity="0.74"/>
+<rect x="714.9" y="116" width="67.0" height="19" fill="#2b2c22" opacity="0.84"/>
+<rect x="784.9" y="116" width="68.0" height="19" fill="#2b2c22" opacity="0.62"/>
+<rect x="855.8" y="116" width="69.3" height="19" fill="#2b2c22" opacity="0.78"/>
+<rect x="928.1" y="116" width="66.3" height="19" fill="#2b2c22" opacity="0.72"/>
+<rect x="-50.0" y="138" width="65.2" height="19" fill="#2b2c22" opacity="0.86"/>
+<rect x="18.2" y="138" width="65.6" height="19" fill="#2b2c22" opacity="0.84"/>
+<rect x="86.8" y="138" width="49.7" height="19" fill="#2b2c22" opacity="0.61"/>
+<rect x="139.5" y="138" width="60.5" height="19" fill="#2b2c22" opacity="0.81"/>
+<rect x="203.0" y="138" width="54.7" height="19" fill="#2b2c22" opacity="0.82"/>
+<rect x="260.7" y="138" width="65.4" height="19" fill="#2b2c22" opacity="0.57"/>
+<rect x="329.1" y="138" width="61.3" height="19" fill="#2b2c22" opacity="0.64"/>
+<rect x="393.3" y="138" width="50.4" height="19" fill="#2b2c22" opacity="0.60"/>
+<rect x="446.7" y="138" width="57.3" height="19" fill="#2b2c22" opacity="0.62"/>
+<rect x="507.0" y="138" width="54.0" height="19" fill="#2b2c22" opacity="0.56"/>
+<rect x="564.0" y="138" width="61.1" height="19" fill="#2b2c22" opacity="0.70"/>
+<rect x="628.1" y="138" width="64.9" height="19" fill="#2b2c22" opacity="0.79"/>
+<rect x="696.0" y="138" width="55.2" height="19" fill="#2b2c22" opacity="0.91"/>
+<rect x="754.2" y="138" width="49.0" height="19" fill="#2b2c22" opacity="0.71"/>
+<rect x="806.2" y="138" width="56.2" height="19" fill="#2b2c22" opacity="0.71"/>
+<rect x="865.5" y="138" width="52.0" height="19" fill="#2b2c22" opacity="0.88"/>
+<rect x="920.4" y="138" width="58.7" height="19" fill="#2b2c22" opacity="0.56"/>
+<rect x="-20.0" y="160" width="65.0" height="19" fill="#2b2c22" opacity="0.59"/>
+<rect x="48.0" y="160" width="63.2" height="19" fill="#2b2c22" opacity="0.69"/>
+<rect x="114.1" y="160" width="64.1" height="19" fill="#2b2c22" opacity="0.93"/>
+<rect x="181.2" y="160" width="70.3" height="19" fill="#2b2c22" opacity="0.72"/>
+<rect x="254.5" y="160" width="70.1" height="19" fill="#2b2c22" opacity="0.81"/>
+<rect x="327.7" y="160" width="58.6" height="19" fill="#2b2c22" opacity="0.61"/>
+<rect x="389.3" y="160" width="64.5" height="19" fill="#2b2c22" opacity="0.78"/>
+<rect x="456.8" y="160" width="73.9" height="19" fill="#2b2c22" opacity="0.94"/>
+<rect x="533.6" y="160" width="64.8" height="19" fill="#2b2c22" opacity="0.69"/>
+<rect x="601.5" y="160" width="72.2" height="19" fill="#2b2c22" opacity="0.55"/>
+<rect x="676.7" y="160" width="51.8" height="19" fill="#2b2c22" opacity="0.78"/>
+<rect x="731.5" y="160" width="65.0" height="19" fill="#2b2c22" opacity="0.61"/>
+<rect x="799.5" y="160" width="65.4" height="19" fill="#2b2c22" opacity="0.91"/>
+<rect x="867.9" y="160" width="58.8" height="19" fill="#2b2c22" opacity="0.72"/>
+<rect x="929.6" y="160" width="54.9" height="19" fill="#2b2c22" opacity="0.67"/>
+<rect x="400" y="22" width="160" height="96" fill="url(#wsky)"/>
+<g class="tod-stars"><circle cx="418" cy="34" r="1" fill="#f3ecd8"/><circle cx="452" cy="44" r=".8" fill="#f3ecd8"/><circle cx="498" cy="30" r="1.1" fill="#f3ecd8"/><circle cx="540" cy="52" r=".8" fill="#f3ecd8"/><circle cx="428" cy="58" r=".7" fill="#f3ecd8"/></g>
+<path class="tod-moon" d="M452 32 a8 8 0 0 0 0 16 a5.5 8 0 0 1 0 -16 Z" fill="#f1e8cf"/>
+<circle class="tod-sun" cx="520" cy="44" r="9" fill="#ffe2a8"/>
+<path class="wm1" d="M400 96 L440 64 L466 84 L500 50 L534 80 L560 66 V118 H400 Z" fill="#4d5a4a"/><path class="wm2" d="M400 106 L452 86 L496 100 L560 88 V118 H400 Z" fill="#3a4638"/>
+<rect x="396" y="18" width="168" height="104" fill="none" stroke="#3e2f20" stroke-width="8"/><path d="M480 18 v104 M396 70 h168" stroke="#3e2f20" stroke-width="5"/>
+<rect x="224" y="12" width="52" height="5" fill="#8a6a3a"/><path d="M228 17 h44 v104 l-22 -14 l-22 14 Z" fill="#2f5a34"/><path d="M234 70 L250 44 L266 70 Z" fill="#c9a44a"/><path d="M234 76 h32" stroke="#c9a44a" stroke-width="2.4"/><path d="M228 17 h44" stroke="#c9a44a" stroke-width="1.5"/>
+<rect x="684" y="12" width="52" height="5" fill="#8a6a3a"/><path d="M688 17 h44 v104 l-22 -14 l-22 14 Z" fill="#2f5a34"/><path d="M694 70 L710 44 L726 70 Z" fill="#c9a44a"/><path d="M694 76 h32" stroke="#c9a44a" stroke-width="2.4"/><path d="M688 17 h44" stroke="#c9a44a" stroke-width="1.5"/>
+<path d="M480 0 v14" stroke="#5a4a3a" stroke-width="2"/><ellipse class="lglow" cx="480" cy="150" rx="330" ry="90" fill="url(#wlamp)"/>
+<path d="M150 150 H810 L900 236 H60 Z" fill="#4a2f1b"/><path d="M60 236 H900 V246 H60 Z" fill="#331f12"/>
+<path d="M196 156 H764 L838 226 H122 Z" fill="#e4d3a8"/><path d="M196 156 H764 L838 226 H122 Z" fill="none" stroke="#9a7f55" stroke-width="2"/>
+<path d="M140 222 C180 200 170 178 230 172 C280 168 300 186 340 180 C380 174 380 160 420 160 L196 160 Z" fill="#a9c7c9"/>
+<path d="M600 160 C640 168 650 184 700 182 C740 180 760 200 820 210 L764 156 Z" fill="#a9c7c9"/>
+<path d="M470 224 C480 206 452 196 470 184 C488 172 476 166 490 160" stroke="#6f9fb0" stroke-width="2.4" fill="none"/>
+<path d="M353 201 L360 190 L367 201 Z" fill="#8a7a5a"/>
+<path d="M371 209 L378 198 L385 209 Z" fill="#8a7a5a"/>
+<path d="M389 199 L396 188 L403 199 Z" fill="#8a7a5a"/>
+<path d="M553 195 L560 184 L567 195 Z" fill="#8a7a5a"/>
+<path d="M571 205 L578 194 L585 205 Z" fill="#8a7a5a"/>
+<path d="M533 211 L540 200 L547 211 Z" fill="#8a7a5a"/>
+<path d="M613 219 L620 208 L627 219 Z" fill="#8a7a5a"/>
+<circle cx="337.5" cy="203.6" r="2.2" fill="#6f8a5a"/>
+<circle cx="336.5" cy="214.3" r="2.2" fill="#6f8a5a"/>
+<circle cx="303.6" cy="201.2" r="2.2" fill="#6f8a5a"/>
+<circle cx="338.3" cy="205.9" r="2.2" fill="#6f8a5a"/>
+<circle cx="287.4" cy="202.4" r="2.2" fill="#6f8a5a"/>
+<circle cx="338.6" cy="205.8" r="2.2" fill="#6f8a5a"/>
+<circle cx="275.8" cy="205.5" r="2.2" fill="#6f8a5a"/>
+<circle cx="261.0" cy="208.4" r="2.2" fill="#6f8a5a"/>
+<circle cx="289.9" cy="201.9" r="2.2" fill="#6f8a5a"/>
+<circle cx="320.4" cy="212.5" r="2.2" fill="#6f8a5a"/>
+<circle cx="251.2" cy="206.7" r="2.2" fill="#6f8a5a"/>
+<circle cx="274.6" cy="214.7" r="2.2" fill="#6f8a5a"/>
+<circle cx="320.4" cy="200.9" r="2.2" fill="#6f8a5a"/>
+<circle cx="274.1" cy="199.1" r="2.2" fill="#6f8a5a"/>
+<circle cx="339.0" cy="201.9" r="2.2" fill="#6f8a5a"/>
+<circle cx="304.7" cy="205.5" r="2.2" fill="#6f8a5a"/>
+<circle cx="308.0" cy="208.1" r="2.2" fill="#6f8a5a"/>
+<circle cx="316.9" cy="198.4" r="2.2" fill="#6f8a5a"/>
+<path d="M300 210 C360 200 420 214 470 200 C520 188 560 196 640 186" stroke="#7a3e3a" stroke-width="1.6" stroke-dasharray="5 4" fill="none"/>
+<path d="M300 208 v-16" stroke="#3a2a1d" stroke-width="1.6"/><path d="M300 192 l12 4 l-12 4 Z" fill="#7a3e3a"/><ellipse cx="300" cy="208" rx="4" ry="1.6" fill="#3a2a1d"/>
+<path d="M470 198 v-16" stroke="#3a2a1d" stroke-width="1.6"/><path d="M470 182 l12 4 l-12 4 Z" fill="#2f5a34"/><ellipse cx="470" cy="198" rx="4" ry="1.6" fill="#3a2a1d"/>
+<path d="M640 186 v-16" stroke="#3a2a1d" stroke-width="1.6"/><path d="M640 170 l12 4 l-12 4 Z" fill="#2f5e7d"/><ellipse cx="640" cy="186" rx="4" ry="1.6" fill="#3a2a1d"/>
+<path d="M560 214 v-16" stroke="#3a2a1d" stroke-width="1.6"/><path d="M560 198 l12 4 l-12 4 Z" fill="#c9822e"/><ellipse cx="560" cy="214" rx="4" ry="1.6" fill="#3a2a1d"/>
+<path d="M380 186 v-16" stroke="#3a2a1d" stroke-width="1.6"/><path d="M380 170 l12 4 l-12 4 Z" fill="#7a3e3a"/><ellipse cx="380" cy="186" rx="4" ry="1.6" fill="#3a2a1d"/>
+<g transform="translate(760 214)"><circle r="12" fill="#efe3c6" stroke="#8a6a3a" stroke-width="1.5"/><path d="M0 -10 L3 0 L0 10 L-3 0 Z" fill="#7a3e3a"/><path d="M-10 0 L0 -3 L10 0 L0 3 Z" fill="#8a7a5a"/></g>
+<rect x="170" y="140" width="70" height="10" rx="5" fill="#d9c9a2"/><circle cx="172" cy="145" r="5" fill="#c9b78a"/><path d="M190 140 v10" stroke="#7a3e3a" stroke-width="2"/>
+<ellipse class="cglow" cx="110" cy="150" rx="70" ry="50" fill="url(#wlamp)"/><rect x="107" y="130" width="6" height="96" fill="#8a6a3a"/><rect x="98" y="224" width="24" height="5" fill="#8a6a3a"/><rect x="105" y="112" width="10" height="20" fill="#efe3c6"/><path class="cf" d="M110 112 C105 106 108 99 110 95 C112 99 115 106 110 112 Z" fill="#ffc56b"/>
+<ellipse class="cglow" cx="850" cy="150" rx="70" ry="50" fill="url(#wlamp)"/><rect x="847" y="130" width="6" height="96" fill="#8a6a3a"/><rect x="838" y="224" width="24" height="5" fill="#8a6a3a"/><rect x="845" y="112" width="10" height="20" fill="#efe3c6"/><path class="cf" d="M850 112 C845 106 848 99 850 95 C852 99 855 106 850 112 Z" fill="#ffc56b"/>
+</svg>
+    <figcaption class="vista-cap" id="warCap"></figcaption>
+  </figure>
+
   <div class="bar">
     <div class="tools">
-      <button class="tool" id="place">✚ Place a pin</button>
+      <button class="tool" id="place"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-pin"/></svg> Place a pin</button>
       <button class="tool" id="fit">Fit to view</button>
-      <button class="tool" id="swap">🗺 Change map</button>
-      <button class="tool" id="walk">🥾 Route</button>
+      <button class="tool" id="swap"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-atlas"/></svg> Change map</button>
+      <button class="tool" id="walk"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-route"/></svg> Route</button>
     </div>
     <span class="hint" id="hint">Drag to roam · scroll to zoom · tap a pin to read</span>
   </div>
@@ -673,7 +910,7 @@
   </div>
 
   <footer class="foot">
-    <span class="build" title="Which version of this file you are running">build 2026-08-25 · calendar+dm-fix</span>
+    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended</span>
         <span id="tally"></span>
   </footer>
 </div>
@@ -681,29 +918,23 @@
 <div class="veil" id="veil"><div class="leaf" id="leaf"></div></div>
 
 <script type="module">
-  // ---------------------------------------------------------------------
-  // Same firebaseConfig as index.html and codex.html — one project. This
-  // page reads the codex so pins can point at real entries.
-  //
-  // The map image itself is NOT set here — use the "Change map" button in
-  // the page. Whatever you pick is shared with the whole party.
-  // ---------------------------------------------------------------------
- const firebaseConfig = {
-  apiKey: "AIzaSyC2R8YNRj8uquc1tQrXAn61jS7RguuCs8I",
-  authDomain: "dungeons-and-dragons-calendar.firebaseapp.com",
-  projectId: "dungeons-and-dragons-calendar",
-  storageBucket: "dungeons-and-dragons-calendar.firebasestorage.app",
-  messagingSenderId: "40367480079",
-  appId: "1:40367480079:web:a24a908a439219ffa5727a",
-  };
-  
-  // ---------------------------------------------------------------------
-
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc , getDocs}
-    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  // Everything shared (settings, Firebase, signing in, the lock, the DM's
+  // desk) lives in fn-core.js, the same for every page.
+  const core = await import('./fn-core.js?v=202612114').catch(e => {
+    console.error('fn-core.js did not load:', e);
+    document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b0e18;color:#f3e9d4;font:17px Georgia,serif;padding:24px;text-align:center"><div><strong>fn-core.js is missing.</strong><br>Upload it next to the pages, with fn-theme.css and fn-icons.svg (README, Step 2).</div></div>');
+    throw e;
+  });
+  const { firebaseConfig, ROSTER, GOOGLE_CLIENT_ID, SHARED_CALENDAR_ID, FB, fnConfigured, openDb,
+          collection, doc, deleteField, query: fsQuery, where: fsWhere, orderBy: fsOrderBy, limit: fsLimit, arrayUnion, writeBatch,
+          onSnapshot, setDoc, deleteDoc, getDoc, getDocs, getDocsFresh,
+          fnSetupNotice, fnShout, dbTrouble, cmp, fnToday, fnGuard, fnUnguard, fnOkToClose,
+          SEC, DM_NAME, askDMKey, pinIdentity, watchColl, fetchColl, vaultPut, vaultPatch, vaultDelete,
+          vaultOn, hasHiddenText, feedAdd, mountDesk } = core;
 
   const $ = id => document.getElementById(id);
+  // a position on the map, as a percentage: always a number, always on the map
+  const pct = v => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 50; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -741,10 +972,10 @@
   ];
   const SPOT_NAME = Object.fromEntries(SPOTS.map(x => [x.id, x.name]));
 
-  const configured = firebaseConfig.apiKey !== "PASTE_ME";
-  $('notice').classList.toggle('show', !configured);
+  const configured = fnConfigured;
+  fnSetupNotice($('notice'));
   let db = null;
-  if (configured) db = getFirestore(initializeApp(firebaseConfig));
+  if (configured) db = openDb();
 
   let codex = {}, pins = {}, pinLayer = null;
   let route = { stops: [], here: null };    // the path walked, and where the party is
@@ -907,7 +1138,7 @@
 <use href="#volcano" x="316" y="500"/>
 <use href="#volcano" x="172" y="398"/>
 
-<!-- Kyoshi Island + Whale Tail -->
+<!-- Yokoya (the island of later ages) + Whale Tail -->
 <g filter="url(#ragged)">
   <ellipse class="coast" fill="url(#ekLand)" cx="576" cy="700" rx="40" ry="26"/>
   <path class="coast" fill="url(#ekLand)" d="M1310 830 C1350 818 1392 838 1396 872
@@ -961,7 +1192,7 @@
   <text x="1108" y="222">FULL MOON BAY</text>
   <text x="1210" y="544">SI WONG</text>
   <text x="724"  y="496">TAKU</text>
-  <text x="576"  y="742" font-size="14">KYOSHI ISLAND</text>
+  <text x="576"  y="742" font-size="14">YOKOYA</text>
   <text x="1348" y="950" font-size="14">WHALE TAIL ISLE</text>
   <text x="316"  y="520" font-size="14" fill="#7a3f2c">CAPITAL</text>
   <text x="812"  y="46"  font-size="15">NORTHERN WATER TRIBE</text>
@@ -1069,6 +1300,7 @@
   let cam = { x:0, y:0, k:1 };
   function apply(){
     $('plane').style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.k})`;
+    $('plane').style.setProperty('--inv', (1 / cam.k).toFixed(4));   // pins stay one size on screen
     $('aid').textContent = Math.round(cam.k * 100) + '%';
     if (card.classList.contains('show')) hideCard();   // the pin moved out from under it
   }
@@ -1276,7 +1508,7 @@
       staged = e.target.value.trim(); preview();
     });
     leaf.querySelector('#revert').addEventListener('click', () => { staged = ''; preview(); say('Reverted — save to apply.'); });
-    leaf.querySelector('.shut').addEventListener('click', shut);
+    leaf.querySelector('.shut').addEventListener('click', dismiss);
 
     leaf.querySelector('#save').addEventListener('click', async () => {
       if (!db) return say('Firebase isn\'t configured.', true);
@@ -1325,7 +1557,7 @@
       const nation = (e && e.nation) || p.nation || 'none';
       const name = p.label || (e && e.name) || 'Unnamed';
       return `<button class="pin${(e?.secret || p.secret) ? ' secret' : ''}" data-id="${esc(p.id)}"
-        data-nation="${esc(nation)}" style="left:${p.x}%; top:${p.y}%">
+        data-nation="${esc(nation)}" style="left:${pct(p.x)}%; top:${pct(p.y)}%">
         <span class="mk2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${
           (SPOTS.find(x => x.id === (p.spot || 'wild')) || SPOTS[SPOTS.length-1]).d
         }"/></svg></span><span class="label">${esc(name)}</span>
@@ -1352,7 +1584,7 @@
       }
       hint.innerHTML = anyPins
         ? `<p>Nothing matches those filters.</p><p>Clear a filter above to see the rest.</p>`
-        : `<p>Nothing charted yet.</p><p>Tap <strong>✚ Place a pin</strong>, then tap the map where something happened.</p>`;
+        : `<p>Nothing charted yet.</p><p>Tap <strong>Place a pin</strong>, then tap the map where something happened.</p>`;
     } else if (hint) hint.remove();
 
     drawTrail();
@@ -1384,14 +1616,17 @@
     path.setAttribute('d', d);
     trailLayer.appendChild(path);
 
+    // each stop's number rides at the pin's shoulder, the same size at any zoom
     stops.forEach((p, i) => {
       const [x, y] = px(p);
+      const g = document.createElementNS(NS, 'g');
+      g.setAttribute('class','legg'); g.style.setProperty('--x', x + 'px'); g.style.setProperty('--y', y + 'px');
       const c = document.createElementNS(NS, 'circle');
-      c.setAttribute('class','leg'); c.setAttribute('cx',x); c.setAttribute('cy',y-24); c.setAttribute('r',9);
+      c.setAttribute('class','leg'); c.setAttribute('cx',13); c.setAttribute('cy',-27); c.setAttribute('r',8.5);
       const t = document.createElementNS(NS, 'text');
-      t.setAttribute('class','legno'); t.setAttribute('x',x); t.setAttribute('y',y-20.5);
+      t.setAttribute('class','legno'); t.setAttribute('x',13); t.setAttribute('y',-23.5);
       t.textContent = String(i + 1);
-      trailLayer.appendChild(c); trailLayer.appendChild(t);
+      g.appendChild(c); g.appendChild(t); trailLayer.appendChild(g);
     });
   }
 
@@ -1402,7 +1637,7 @@
     const seen = new Set(knownPins().map(k => k.id));
     if (!p || !seen.has(id)){ hereLayer.innerHTML = ''; return; }
     hereLayer.innerHTML =
-      `<div class="here" style="left:${p.x}%; top:${p.y}%"><i></i><i></i><b></b></div>`;
+      `<div class="here" style="left:${pct(p.x)}%; top:${pct(p.y)}%"><i></i><i></i><b></b></div>`;
   }
 
   // ---- hover card ----
@@ -1474,19 +1709,19 @@
         <em style="color:var(--scroll-dim)">· ${esc(NATION_NAME[(e && e.nation) || p.nation || 'none'])}</em></div>
       ${e?.gist ? `<p class="gist">${esc(e.gist)}</p>` : ''}
       ${p.note ? `<p class="gist" style="color:var(--scroll-dim);font-style:italic">${esc(p.note)}</p>` : ''}
-      ${e ? `<a class="open-full" href="codex.html">📖 Read the full entry in the Codex →</a>` : ''}
+      ${e ? `<a class="open-full" href="codex.html"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg> Read the full entry in the Codex →</a>` : ''}
       <div class="commit" style="justify-content:space-between">
         <button class="drop" id="edit">Amend this pin</button>
         <button class="drop" id="pull">Remove pin</button>
       </div>`;
-    leaf.querySelector('.shut').addEventListener('click', shut);
+    leaf.querySelector('.shut').addEventListener('click', dismiss);
     leaf.querySelector('#edit').addEventListener('click', () => openPinForm(id));
     leaf.querySelector('#pull').addEventListener('click', async () => {
       if (!confirm('Remove this pin from the map?')) return;
       const own = e && e.fromPin === id;      // this pin created that entry
-      await deleteDoc(doc(db, 'atlas', id));
+      await vaultDelete('atlas', id);
       if (own && confirm(`Also remove “${e.name}” from the Codex?`))
-        await deleteDoc(doc(db, 'codex', p.entry));
+        await vaultDelete('codex', p.entry);
       shut();
     });
     $('veil').classList.add('open');
@@ -1536,9 +1771,9 @@
     function drawPicks(){
       const q = leaf.querySelector('#filt').value.toLowerCase().trim();
       const list = Object.entries(codex).map(([k,v]) => ({ id:k, ...v }))
-        .filter(v => !(v.secret && !dmEyes))
-        .filter(v => !q || v.name.toLowerCase().includes(q))
-        .sort((a,b) => a.name.localeCompare(b.name)).slice(0, 60);
+        .filter(v => canRead(v))                  // not hidden ones, not someone else's private ones
+        .filter(v => !q || String(v.name||'').toLowerCase().includes(q))
+        .sort((a,b) => cmp(a.name, b.name)).slice(0, 60);
       leaf.querySelector('#picks').innerHTML = list.length
         ? `<button type="button" class="pick${!chosen?' on':''}" data-pick=""><span>— no entry —</span></button>` +
           list.map(v => `<button type="button" class="pick${chosen===v.id?' on':''}" data-pick="${esc(v.id)}">
@@ -1551,7 +1786,8 @@
     }
     drawPicks();
     leaf.querySelector('#filt').addEventListener('input', drawPicks);
-    leaf.querySelector('.shut').addEventListener('click', shut);
+    fnGuard(leaf);   // typing here makes closing by hand ask first
+    leaf.querySelector('.shut').addEventListener('click', dismiss);
     leaf.querySelector('#save').addEventListener('click', async () => {
       const w = leaf.querySelector('#w');
       if (!db){ w.textContent = 'Firebase isn\'t configured.'; w.classList.add('bad'); return; }
@@ -1575,7 +1811,7 @@
         const makeEntry = !id && !chosen && leaf.querySelector('#mk')?.value;
         if (makeEntry){
           entryId = 'p' + key;
-          await setDoc(doc(db, 'codex', entryId), {
+          await vaultPut('codex', entryId, {
             name: label, kind: 'place', nation,
             gist: note, detail: '',
             secret: hidden, fromPin: key,
@@ -1589,11 +1825,12 @@
           note, by: me || 'someone', at: new Date().toISOString(),
           secret: hidden,
         };
-        await setDoc(doc(db, 'atlas', key), payload, { merge:true });
+        await vaultPatch('atlas', key, payload);
+        if (!id && !hidden) feedAdd('pin', `New on the map: ${label}`, 'map.html');
 
         // an entry born from this pin follows the pin's visibility
         if (entryId && !makeEntry && codex[entryId]?.fromPin === key)
-          await setDoc(doc(db, 'codex', entryId), { secret: hidden }, { merge:true });
+          await vaultPatch('codex', entryId, { secret: hidden });
 
         shut();
       } catch (err){ console.error(err); w.textContent = 'Failed — see console.'; w.classList.add('bad'); }
@@ -1601,10 +1838,16 @@
     $('veil').classList.add('open');
   }
 
-  function shut(){ $('veil').classList.remove('open'); }
-  $('veil').addEventListener('click', ev => { if (ev.target.id === 'veil') shut(); });
+  function shut(){ fnUnguard($('leaf')); $('veil').classList.remove('open'); }
+  // closing by hand (Escape, outside, ×) asks first if a form has unsaved writing in it
+  function dismiss(){ if (fnOkToClose($('leaf'))) shut(); }
+  $('veil').addEventListener('click', ev => { if (ev.target.id === 'veil') dismiss(); });
   document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape'){ shut(); setDropping(false); setWalking(false); }
+    if (ev.key === 'Escape'){
+      if ($('lockveil')?.classList.contains('open')) return;   // the DM's key box is on top: it closes first
+      if ($('veil').classList.contains('open') && !fnOkToClose($('leaf'))) return;
+      shut(); setDropping(false); setWalking(false);
+    }
   });
 
 
@@ -1645,209 +1888,7 @@
     preview = on;
     if (on) sessionStorage.setItem('fn-preview','yes');
     else sessionStorage.removeItem('fn-preview');
-  
-  // =====================================================================
-  // The DM's desk, available on every page. It pulls what it needs when
-  // opened rather than holding listeners, so carrying it around costs
-  // nothing until you actually use it.
-  // =====================================================================
-  const DESK = { codex:{}, atlas:{}, quests:{}, downtime:{}, prep:{},
-                 official:null, lastReveal:null, loaded:false };
-
-  async function deskFetch(){
-    const [c,a,q,d,p,meta] = await Promise.all([
-      getDocs(collection(db,'codex')),  getDocs(collection(db,'atlas')),
-      getDocs(collection(db,'quests')), getDocs(collection(db,'downtime')),
-      getDocs(collection(db,'prep')),   getDocs(collection(db,'meta')),
-    ]);
-    const grab = (snap, into) => { const o={}; snap.forEach(x => o[x.id]=x.data()); DESK[into]=o; };
-    grab(c,'codex'); grab(a,'atlas'); grab(q,'quests'); grab(d,'downtime'); grab(p,'prep');
-    meta.forEach(x => {
-      if (x.id === 'official')   DESK.official   = x.data();
-      if (x.id === 'lastReveal') DESK.lastReveal = x.data();
-    });
-    DESK.loaded = true;
-  }
-
-  const prepKey = () => DESK.official?.date || 'open';
-
-  function deskQueue(){
-    const out = [];
-    Object.entries(DESK.codex).forEach(([id,e]) => {
-      if (e.secret) out.push({ t:'Entry', h:'#4a90b8', label:e.name,
-        patch:{secret:false}, back:{secret:true}, coll:'codex', id });
-      const marks = String(e.detail||'').match(/\|\|[^|]{1,600}\|\|/g) || [];
-      const shown = new Set(e.shown || []);
-      marks.forEach((raw,n) => {
-        if (shown.has(n)) return;
-        const body = raw.replace(/\|/g,'');
-        out.push({ t:'Passage', h:'#7fd4c1',
-          label:`${e.name} — “${body.slice(0,36)}${body.length>36?'…':''}”`,
-          patch:{ shown:[...shown, n].sort((x,y)=>x-y) }, back:{ shown:[...shown] },
-          coll:'codex', id });
-      });
-    });
-    Object.entries(DESK.atlas).forEach(([id,p]) => {
-      if (p.secret) out.push({ t:'Pin', h:'#5f8f42', label:p.label || 'a place',
-        patch:{secret:false}, back:{secret:true}, coll:'atlas', id });
-    });
-    Object.entries(DESK.quests).forEach(([id,x]) => {
-      if (x.secret) out.push({ t:'Quest', h:'#e0a340', label:x.title,
-        patch:{secret:false}, back:{secret:true}, coll:'quests', id });
-    });
-    return out;
-  }
-
-  function deskDraw(){
-    const q = deskQueue();
-    const flags = Object.entries(DESK.codex).filter(([,e]) => e.flagged).map(([,e]) => e.name)
-      .concat(Object.entries(DESK.quests).filter(([,x]) => x.flagged).map(([,x]) => x.title));
-    const lr = DESK.lastReveal;
-
-    $('deskpanel').innerHTML = `
-      <h2>✦ The DM's desk <button id="deskX" aria-label="Close">×</button></h2>
-
-      <div class="dsec">
-        <h3>Jot it down</h3>
-        <p class="hint2">Goes straight onto your prep for the next session. Enter to save.</p>
-        <input type="text" id="deskJot" maxlength="240" placeholder="Kuzon flinched when the scroll came up…">
-        <div class="rowd"><button class="go3" id="deskJotGo">Add</button>
-          <span class="note2" id="deskJotSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Prep <span class="note2">${DESK.official?.date ? esc(prettyish(DESK.official.date)) : 'no session set'}</span></h3>
-        <textarea id="deskPrep" maxlength="4000">${esc(DESK.prep[prepKey()]?.notes || '')}</textarea>
-        <div class="rowd"><button class="go3" id="deskPrepGo">Save</button>
-          <span class="note2" id="deskPrepSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Waiting to be revealed <span class="note2">${q.length || ''}</span></h3>
-        ${q.length ? q.map((r,i) => `<div class="qline">
-            <span class="tag2" style="--h5:${r.h}">${esc(r.t)}</span>
-            <span class="txt2">${esc(r.label)}</span>
-            <button class="rev" data-r="${i}">Reveal</button>
-          </div>`).join('')
-          : '<p class="note2" style="color:#86d16e">Nothing hidden — they know what you know.</p>'}
-        <div class="undo ${lr?.label ? 'show' : ''}" id="deskUndo">
-          Last revealed: <strong>${esc(lr?.label || '')}</strong>
-          <br><button id="deskUndoGo">Put it back</button>
-        </div>
-      </div>
-
-      <div class="dsec">
-        <h3>Flagged for next time <span class="note2">${flags.length || ''}</span></h3>
-        ${flags.length
-          ? '<p class="note2">' + flags.map(esc).join(' · ') + '</p>'
-          : '<p class="hint2">Nothing flagged. Use ⚑ on an entry or quest to bring it here.</p>'}
-      </div>
-
-      <div class="dsec">
-        <h3>A word to the party</h3>
-        <input type="text" id="deskNotice" maxlength="220" value="${esc(notice?.text || '')}"
-               placeholder="Session moved to 8pm.">
-        <div class="rowd"><button class="go3" id="deskNoticeGo">Post</button>
-          <button class="lite" id="deskNoticeOff">Take down</button>
-          <span class="note2" id="deskNoticeSaid"></span></div>
-      </div>`;
-
-    const P = $('deskpanel');
-    P.querySelector('#deskX').addEventListener('click', deskShut);
-
-    const jot = async () => {
-      const box = P.querySelector('#deskJot'); const line = box.value.trim();
-      if (!line || !db) return;
-      const key = prepKey();
-      const was = DESK.prep[key]?.notes || '';
-      const stamp = new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
-      const next = (was ? was.replace(/\s*$/,'') + '\n' : '') + `• ${line}  (${stamp})`;
-      await setDoc(doc(db,'prep',key), { notes:next, by: (typeof me!=='undefined' && me) || 'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes:next };
-      box.value = '';
-      P.querySelector('#deskPrep').value = next;
-      P.querySelector('#deskJotSaid').textContent = 'Added to prep';
-      setTimeout(()=>{ const el=P.querySelector('#deskJotSaid'); if(el) el.textContent=''; }, 1800);
-    };
-    P.querySelector('#deskJotGo').addEventListener('click', jot);
-    P.querySelector('#deskJot').addEventListener('keydown', e => { if (e.key==='Enter') jot(); });
-
-    P.querySelector('#deskPrepGo').addEventListener('click', async () => {
-      if (!db) return;
-      const key = prepKey(), notes = P.querySelector('#deskPrep').value;
-      await setDoc(doc(db,'prep',key), { notes, by:(typeof me!=='undefined' && me)||'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes };
-      P.querySelector('#deskPrepSaid').textContent = 'Saved';
-    });
-
-    P.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => {
-      const r = q[Number(b.dataset.r)];
-      b.disabled = true; b.textContent = '…';
-      try {
-        await setDoc(doc(db, r.coll, r.id), r.patch, { merge:true });
-        // remember enough to put it back, wherever the DM happens to be
-        await setDoc(doc(db,'meta','lastReveal'),
-          { coll:r.coll, id:r.id, back:r.back, label:r.label, at:new Date().toISOString() });
-        // a pin that made its own entry takes the entry with it
-        const pin = r.coll === 'atlas' ? DESK.atlas[r.id] : null;
-        if (pin?.entry && DESK.codex[pin.entry]?.fromPin === r.id)
-          await setDoc(doc(db,'codex',pin.entry), { secret:false }, { merge:true });
-        await deskFetch(); deskDraw();
-        drawPins();
-      } catch(e){ console.error(e); b.disabled=false; b.textContent='Reveal'; }
-    }));
-
-    P.querySelector('#deskUndoGo')?.addEventListener('click', async () => {
-      if (!db || !DESK.lastReveal) return;
-      const { coll, id, back } = DESK.lastReveal;
-      await setDoc(doc(db, coll, id), back, { merge:true });
-      await setDoc(doc(db,'meta','lastReveal'), { label:'', at:new Date().toISOString() });
-      await deskFetch(); deskDraw();
-      drawPins();
-    });
-
-    P.querySelector('#deskNoticeGo').addEventListener('click', async () => {
-      if (!db) return;
-      const text = P.querySelector('#deskNotice').value.trim();
-      await setDoc(doc(db,'meta','notice'),
-        { text, by:(typeof me!=='undefined' && me)||'the DM', at:new Date().toISOString() });
-      P.querySelector('#deskNoticeSaid').textContent = text ? 'Posted' : 'Cleared';
-    });
-    P.querySelector('#deskNoticeOff').addEventListener('click', async () => {
-      if (!db) return;
-      await setDoc(doc(db,'meta','notice'), { text:'', at:new Date().toISOString() });
-      P.querySelector('#deskNotice').value = '';
-      P.querySelector('#deskNoticeSaid').textContent = 'Taken down';
-    });
-  }
-
-  const prettyish = d => { const [y,m,dd]=String(d).split('-').map(Number);
-    return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); };
-
-  async function deskOpen(){
-    if (!db) return;
-    $('deskover').classList.add('open');
-    $('deskpanel').innerHTML = '<h2>✦ The DM\'s desk</h2><p class="note2">Fetching…</p>';
-    try { await deskFetch(); deskDraw(); }
-    catch(e){ console.error(e); $('deskpanel').innerHTML =
-      '<h2>✦ The DM\'s desk</h2><p class="note2">Couldn\'t reach the ledger — see the console.</p>'; }
-  }
-  function deskShut(){ $('deskover').classList.remove('open'); }
-
-  $('deskBtn').addEventListener('click', deskOpen);
-  $('deskover').addEventListener('click', e => { if (e.target.id === 'deskover') deskShut(); });
-  document.addEventListener('keydown', e => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-    if (e.key === 'Escape') deskShut();
-    if (!typing && (e.key === 'd' || e.key === 'D') && dmReal && !preview){
-      e.preventDefault();
-      $('deskover').classList.contains('open') ? deskShut() : deskOpen();
-    }
-  });
-
-  paintGate();
+    paintGate();
     drawPins();
   }
   $('pvOff').addEventListener('click', () => setPreview(false));
@@ -1904,9 +1945,8 @@
         <input id="lq" maxlength="120" value="What was our first campaign called?"></div>
       <div class="fld"><label for="la">Its answer</label><input id="la" maxlength="120" autocomplete="off"></div>
       <div class="row3"><button class="go" id="lgo">Set password</button><span class="say2" id="lw"></span></div>
-      <div class="warn2"><strong>What this does and doesn't do.</strong> It stops someone casually
-        switching to the DM view. It does not encrypt your notes — anyone comfortable with browser
-        dev tools could still read them. Good for keeping surprises; not for anything that matters.</div>`,
+      <div class="warn2"><strong>A curtain, not a vault.</strong> It keeps the DM view to you and
+        your surprises off the table. Anything truly private is still best kept somewhere else.</div>`,
     c => {
       c.querySelector('#lgo').addEventListener('click', async () => {
         const w = c.querySelector('#lw'); w.classList.remove('bad');
@@ -1985,10 +2025,17 @@
   $('dmgate').addEventListener('click', () => {
     if (dmEyes) return dmRevoke();
     if (!db) return alert('Not connected to Firebase yet.');
+    // locked campaign: Firebase itself checks the DM key
+    if (SEC.mode === 'locked') return SEC.dm ? dmGrant() : askDMKey(lockCard, lockBad);
     dmAuth?.hash ? lockUnlock() : lockSetup();
   });
   $('lockveil').addEventListener('click', e => { if (e.target.id === 'lockveil') lockShut(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') lockShut(); });
+  // The DM's desk lives in fn-core.js: the same on every page, and it
+  // knows where the DM's secrets are kept.
+  const desk = mountDesk({ $, isOn: () => dmReal && !preview, notice: () => notice,
+    me: () => (typeof me !== 'undefined' && me) || (typeof myName !== 'undefined' && myName) || '' });
+
   paintGate();
 
   // ---- live ----
@@ -2002,7 +2049,7 @@
       const next = snap.exists() ? (snap.data().src || '') : '';
       if (next !== mapSrc){ mapSrc = next; renderMap(); }
     }, err => console.error(err));
-    onSnapshot(collection(db, 'codex'), snap => {
+    watchColl('codex', snap => {
       codex = {}; snap.forEach(d => { codex[d.id] = d.data(); }); drawPins();
     }, err => console.error(err));
     onSnapshot(doc(db, 'meta', 'atlasRoute'), snap => {
@@ -2011,15 +2058,30 @@
       drawPins();
     }, err => console.error(err));
 
-    onSnapshot(collection(db, 'atlas'), snap => {
+    // map.html#<id> opens that pin (only one this reader may see)
+    let linked = false;
+    const openLinked = () => { const id = decodeURIComponent(location.hash.slice(1));
+      if (id && knownPins().some(k => k.id === id)) openPin(id); };
+    window.addEventListener('hashchange', () => { if (fnOkToClose($('leaf'))) openLinked(); });   // not over unsaved writing
+    watchColl('atlas', snap => {
       pins = {}; snap.forEach(d => { pins[d.id] = d.data(); }); drawPins();
+      if (!linked){ linked = true; setTimeout(openLinked, 60); }
     }, err => console.error(err));
   } else {
     $('tally').textContent = 'Not connected';
   }
 
   drawSift();
-  new ResizeObserver(() => fit()).observe($('atlas'));
+  // Refit only when the width changes. On a phone the address bar sliding
+  // away changes the height, and that mustn't throw away where you'd zoomed to.
+  { let lastW = 0;
+    new ResizeObserver(([en]) => {
+      const w = Math.round(en.contentRect.width);
+      if (Math.abs(w - lastW) > 2){ lastW = w; fit(); }
+    }).observe($('atlas')); }
+
+  // signed in to a locked campaign: you are who you signed in as
+  pinIdentity(document.getElementById('nameSelect'), document.getElementById('who'));
 </script>
 </body>
 </html>

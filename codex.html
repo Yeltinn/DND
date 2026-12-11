@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Your group's settings (Firebase, roster, calendar) live in config.js, shared by every page. -->
+<script src="config.js" onerror="window.FN_CONFIG_MISSING=true"></script>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <title>The Codex — Four Nations</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -709,6 +713,7 @@
     .kinds::-webkit-scrollbar{ display:none; }
     .kind{ flex:0 0 auto; }
     .count{ flex-direction:column; align-items:flex-start; gap:6px; }
+    .views button{ padding:4px 8px; letter-spacing:.1em; }
     .chosen .row .who{ flex:0 0 34%; }
     .timeline{ padding-left:20px; }
     .beat::before{ left:-17px; }
@@ -808,9 +813,14 @@
     box-shadow:0 10px 14px -12px rgba(0,0,0,.9);
   }
   .sieve::before{
-    content:''; position:absolute; left:-40px; right:-40px; top:0; bottom:0;
-    background:var(--ink); z-index:-1;
+    /* reaches a little past the column, but never past the screen edge
+       (on a phone, 40px each side made the whole page scroll sideways) */
+    content:''; position:absolute; top:0; bottom:0; z-index:-1; background:var(--ink);
+    left:calc(-1 * min(40px, (100vw - 100%) / 2)); right:calc(-1 * min(40px, (100vw - 100%) / 2));
   }
+  /* once it's stuck to the top, cover the strip above it too, so the list
+     doesn't show through behind the page buttons as it scrolls past */
+  .sieve.stuck::before{ top:-52px; }
 
   .recent{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:16px 0 0; }
   .recent .lab2{ font-family:'Spectral SC',serif; font-size:9px; letter-spacing:.16em;
@@ -837,6 +847,7 @@
   .entry mark, .found mark{ background:rgba(127,212,193,.3); color:var(--scroll); border-radius:2px; padding:0 1px; }
 
   .keys{ font-size:11px; color:var(--scroll-dim); font-style:italic; margin-top:9px; }
+  @media (hover:none), (pointer:coarse){ .keys{ display:none; } }   /* no keyboard on a phone */
   .keys kbd{
     font-family:ui-monospace,monospace; font-size:10px; font-style:normal;
     border:1px solid var(--hair); border-radius:3px; padding:0 4px; margin:0 1px;
@@ -1074,29 +1085,63 @@
     text-transform:uppercase; padding:6px 11px; border-radius:2px;
   }
   @media (max-width:640px){ .deskbtn{ right:auto; left:50%; transform:translateX(-50%); top:52px; } }
+
+  /* ---------- shared: loading bar and database warnings ---------- */
+  html.fn-loading body::after{
+    content:''; position:fixed; z-index:9700; top:0; left:0; right:0; height:2px; pointer-events:none;
+    background:linear-gradient(90deg, transparent, rgba(240,198,118,.95), transparent) no-repeat;
+    background-size:38% 100%; animation:fn-load 1.15s ease-in-out infinite;
+  }
+  @keyframes fn-load{ from{ background-position:-45% 0; } to{ background-position:145% 0; } }
+  #fnShout{
+    position:fixed; z-index:9650; top:58px; left:50%; transform:translateX(-50%);
+    width:min(560px, calc(100vw - 24px)); box-sizing:border-box;
+    background:#1c1613; color:#f3e7d3; border:1px solid rgba(255,255,255,.14);
+    border-left:4px solid #d9534f; border-radius:6px; padding:12px 42px 12px 15px;
+    font:15px/1.45 'Spectral', Georgia, serif; box-shadow:0 14px 34px rgba(0,0,0,.6);
+    animation:fn-drop .25s ease both;
+  }
+  #fnShout.soft{ border-left-color:#e0a340; }
+  #fnShout button{ position:absolute; top:5px; right:8px; width:30px; height:30px; background:none;
+    border:0; color:inherit; font-size:21px; line-height:1; cursor:pointer; opacity:.7; }
+  #fnShout button:hover{ opacity:1; }
+  @keyframes fn-drop{ from{ opacity:0; transform:translate(-50%,-8px); } to{ opacity:1; transform:translate(-50%,0); } }
+  @media (prefers-reduced-motion:reduce){
+    html.fn-loading body::after{ animation:none; background-position:50% 0; }
+    *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important;
+      transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0e18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="fn-theme.css?v=202612114">
+<script>/* the scenes follow the clock: dawn, day, dusk or night (fn-core.js keeps it current) */(function(){try{var d=new Date(),q=(location.search.match(/[?&]tod=(dawn|day|dusk|night)/)||[])[1]||localStorage.getItem('fn-tod')||'';if(!/^(dawn|day|dusk|night)$/.test(q)){var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||''),s=/^(Australia|Antarctica|Pacific\/(Auckland|Chatham|Fiji)|America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima)|Africa\/(Johannesburg|Maputo|Harare|Windhoek))/.test(tz)?-1:1,y=d.getFullYear(),o=Math.max(new Date(y,0,1).getTimezoneOffset(),new Date(y,6,1).getTimezoneOffset()),n=(Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,0,0))/864e5,l=12+2.4*Math.cos(2*Math.PI*(n-172)/365)*s,m=12.1+(d.getTimezoneOffset()<o?1:0),u=m-l/2,w=m+l/2,h=d.getHours()+d.getMinutes()/60;q=h>=u-.6&&h<u+.9?'dawn':h>=u+.9&&h<w-.9?'day':h>=w-.9&&h<w+.7?'dusk':'night'}document.documentElement.setAttribute('data-tod',q)}catch(e){}})();</script>
+<link rel="modulepreload" href="fn-core.js?v=202612114">
 </head>
 <body>
 <button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
 <div class="deskover" id="deskover"><div class="deskpanel" id="deskpanel"></div></div>
 <div class="pvbar" id="pvbar">
-  <span>👁 Previewing as a player — hidden things are hidden</span>
+  <span><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> Previewing as a player — hidden things are hidden</span>
   <button id="pvOff">Back to DM view</button>
 </div>
-<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does">👁 <span class="txt">Preview</span></button>
+<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> <span class="txt">Preview</span></button>
 <button class="dmgate" id="dmgate" title="DM view"><span class="pip2"></span><span class="txt">✦ DM's eyes</span></button>
 <div class="lockveil" id="lockveil"><div class="lockcard" id="lockcard"></div></div>
 <nav class="pagenav" id="pagenav" aria-label="Pages">
   <button class="tab" id="pnTab" aria-haspopup="true" aria-expanded="false">
-    <span class="em">📖</span><span class="nm">The Codex</span><span class="ar">▾</span>
+    <span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg></span><span class="nm">The Codex</span><span class="ar">▾</span>
   </button>
   <div class="menu" id="pnMenu" role="menu">
-    <a href="dashboard.html" class=""><span class="em">⌂</span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
-    <a href="index.html" class=""><span class="em">🗓</span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
-    <a href="codex.html" class="here"><span class="em">📖</span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
-    <a href="map.html" class=""><span class="em">🗺</span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
-    <a href="quests.html" class=""><span class="em">📌</span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
-    <a href="downtime.html" class=""><span class="em">⏳</span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
+    <a href="dashboard.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-hearth"/></svg></span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
+    <a href="index.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-log"/></svg></span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
+    <a href="codex.html" class="here"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg></span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
+    <a href="map.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-atlas"/></svg></span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
+    <a href="quests.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-board"/></svg></span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
+    <a href="downtime.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-downtime"/></svg></span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
   </div>
 </nav>
 <script>
@@ -1157,18 +1202,779 @@
   </header>
 
   <div class="notice" id="notice">
-    Firebase isn't configured yet. Paste the same <code>firebaseConfig</code> you used in the
-    Session Log into the script block near the top of this file — the codex shares that project,
-    so no new setup is needed.
+    <strong>Firebase isn't set up yet.</strong> Paste your project's settings into
+    <code>config.js</code>, the one settings file every page shares (README, Step 2).
   </div>
 
   <nav class="rail" id="rail" aria-label="Filter by nation"></nav>
 
   <div class="notice-bar" id="noticeBar"></div>
 
+  <figure class="vista" id="shelf" aria-label="The library">
+    <svg class="scene lib" viewBox="0 0 960 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+      <linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1529"/><stop offset="1" stop-color="#14264a"/></linearGradient>
+      <linearGradient id="lbeam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".30"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="lcandle" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc56b" stop-opacity=".55"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
+      <linearGradient id="lpool" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f4f78"/><stop offset="1" stop-color="#123557"/></linearGradient>
+    </defs>
+<rect width="960" height="250" fill="url(#lbg)"/>
+<rect x="-10" y="18" width="160" height="186" fill="#0f1c33"/>
+<rect x="-6.0" y="27.1" width="7" height="20.9" fill="#5d3f5e"/>
+<rect x="1.8" y="32.5" width="5" height="15.5" fill="#6f8a99"/>
+<rect x="1.8" y="35.5" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="7.6" y="32.9" width="6" height="15.1" fill="#2f5e7d"/>
+<rect x="7.6" y="35.9" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="14.4" y="28.8" width="7" height="19.2" fill="#7a3e3a"/>
+<rect x="22.2" y="33.5" width="4" height="14.5" fill="#8a6a3a"/>
+<rect x="27.0" y="30.5" width="6" height="17.5" fill="#36597a"/>
+<rect x="27.0" y="33.5" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="33.8" y="28.7" width="4" height="19.3" fill="#4b4f7a"/>
+<rect x="38.6" y="28.3" width="4" height="19.7" fill="#8a6a3a"/>
+<rect x="38.6" y="31.3" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="43.4" y="27.9" width="8" height="20.1" fill="#4b4f7a"/>
+<rect x="52.2" y="32.3" width="4" height="15.7" fill="#2f5e7d"/>
+<rect x="57.0" y="30.6" width="7" height="17.4" fill="#8a6a3a"/>
+<rect x="57.0" y="33.6" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="71.8" y="27.9" width="7" height="20.1" fill="#8a6a3a"/>
+<rect x="71.8" y="30.9" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="79.6" y="27.6" width="7" height="20.4" fill="#36597a"/>
+<rect x="87.4" y="30.6" width="5" height="17.4" fill="#9a7f55"/>
+<rect x="87.4" y="33.6" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="93.2" y="27.1" width="6" height="20.9" fill="#6f8a99"/>
+<rect x="100.0" y="32.5" width="5" height="15.5" fill="#6f8a99"/>
+<rect x="100.0" y="35.5" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="105.8" y="32.3" width="5" height="15.7" fill="#6f8a99"/>
+<rect x="105.8" y="35.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="111.6" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="131.6" y="31.0" width="6" height="17.0" fill="#6f8a99"/>
+<rect x="138.4" y="32.5" width="7" height="15.5" fill="#8a6a3a"/>
+<rect x="138.4" y="35.5" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="-10" y="48" width="160" height="4" fill="#3a2a1d"/>
+<rect x="-6.0" y="62.7" width="5" height="15.3" fill="#36597a"/>
+<rect x="-0.2" y="70.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="19.8" y="56.3" width="8" height="21.7" fill="#9a7f55"/>
+<rect x="28.6" y="60.1" width="8" height="17.9" fill="#3f7f8f"/>
+<rect x="28.6" y="63.1" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="37.4" y="59.1" width="8" height="18.9" fill="#8a6a3a"/>
+<rect x="37.4" y="62.1" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="56.2" y="70.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="76.2" y="56.9" width="5" height="21.1" fill="#36597a"/>
+<rect x="76.2" y="59.9" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="82.0" y="56.6" width="4" height="21.4" fill="#2e6b5e"/>
+<rect x="93.8" y="70.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="124.8" y="70.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="-10" y="78" width="160" height="4" fill="#3a2a1d"/>
+<rect x="-6.0" y="86.8" width="7" height="21.2" fill="#9a7f55"/>
+<rect x="-6.0" y="89.8" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="1.8" y="89.4" width="7" height="18.6" fill="#9a7f55"/>
+<rect x="1.8" y="92.4" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="9.6" y="93.4" width="4" height="14.6" fill="#4b4f7a"/>
+<rect x="14.4" y="86.5" width="7" height="21.5" fill="#5d3f5e"/>
+<rect x="22.2" y="89.9" width="4" height="18.1" fill="#4b4f7a"/>
+<rect x="22.2" y="92.9" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="27.0" y="86.3" width="5" height="21.7" fill="#6f8a99"/>
+<rect x="27.0" y="89.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="32.8" y="91.1" width="4" height="16.9" fill="#6f8a99"/>
+<rect x="32.8" y="94.1" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="37.6" y="88.7" width="6" height="19.3" fill="#8a6a3a"/>
+<rect x="44.4" y="88.9" width="5" height="19.1" fill="#8a6a3a"/>
+<rect x="44.4" y="91.9" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="50.2" y="86.6" width="8" height="21.4" fill="#7a3e3a"/>
+<rect x="59.0" y="88.3" width="4" height="19.7" fill="#4b4f7a"/>
+<rect x="59.0" y="91.3" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="63.8" y="91.8" width="7" height="16.2" fill="#9a7f55"/>
+<rect x="71.6" y="88.3" width="6" height="19.7" fill="#6f8a99"/>
+<rect x="71.6" y="91.3" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="78.4" y="91.8" width="4" height="16.2" fill="#4b4f7a"/>
+<rect x="78.4" y="94.8" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="83.2" y="93.8" width="8" height="14.2" fill="#5d3f5e"/>
+<rect x="92.0" y="92.1" width="6" height="15.9" fill="#2f5e7d"/>
+<rect x="92.0" y="95.1" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="98.8" y="89.0" width="4" height="19.0" fill="#2e6b5e"/>
+<rect x="103.6" y="87.4" width="5" height="20.6" fill="#2f5e7d"/>
+<rect x="109.4" y="92.6" width="4" height="15.4" fill="#2e6b5e"/>
+<rect x="114.2" y="89.1" width="8" height="18.9" fill="#9a7f55"/>
+<rect x="123.0" y="93.3" width="5" height="14.7" fill="#9a7f55"/>
+<rect x="123.0" y="96.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="128.8" y="91.0" width="4" height="17.0" fill="#36597a"/>
+<rect x="133.6" y="91.4" width="7" height="16.6" fill="#3f7f8f"/>
+<rect x="141.4" y="92.3" width="4" height="15.7" fill="#3f7f8f"/>
+<rect x="-10" y="108" width="160" height="4" fill="#3a2a1d"/>
+<rect x="-6.0" y="121.9" width="6" height="16.1" fill="#2f5e7d"/>
+<rect x="-6.0" y="124.9" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="0.8" y="121.3" width="7" height="16.7" fill="#4b4f7a"/>
+<rect x="0.8" y="124.3" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="15.6" y="121.3" width="8" height="16.7" fill="#7a3e3a"/>
+<rect x="24.4" y="117.3" width="8" height="20.7" fill="#5d3f5e"/>
+<rect x="33.2" y="120.5" width="5" height="17.5" fill="#36597a"/>
+<rect x="39.0" y="121.9" width="8" height="16.1" fill="#6f8a99"/>
+<rect x="47.8" y="119.8" width="8" height="18.2" fill="#8a6a3a"/>
+<rect x="47.8" y="122.8" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="63.6" y="119.9" width="4" height="18.1" fill="#6f8a99"/>
+<rect x="63.6" y="122.9" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="68.4" y="123.5" width="5" height="14.5" fill="#9a7f55"/>
+<rect x="74.2" y="121.8" width="7" height="16.2" fill="#7a3e3a"/>
+<rect x="82.0" y="119.8" width="7" height="18.2" fill="#9a7f55"/>
+<rect x="89.8" y="118.4" width="5" height="19.6" fill="#2f5e7d"/>
+<rect x="89.8" y="121.4" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="95.6" y="121.4" width="6" height="16.6" fill="#6f8a99"/>
+<rect x="95.6" y="124.4" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="102.4" y="123.0" width="8" height="15.0" fill="#4b4f7a"/>
+<rect x="111.2" y="123.8" width="7" height="14.2" fill="#36597a"/>
+<rect x="119.0" y="118.9" width="8" height="19.1" fill="#36597a"/>
+<rect x="127.8" y="116.7" width="5" height="21.3" fill="#2e6b5e"/>
+<rect x="127.8" y="119.7" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="133.6" y="116.9" width="6" height="21.1" fill="#8a6a3a"/>
+<rect x="133.6" y="119.9" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="140.4" y="130.0" width="3.6" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="-10" y="138" width="160" height="4" fill="#3a2a1d"/>
+<rect x="-6.0" y="149.7" width="7" height="18.3" fill="#8a6a3a"/>
+<rect x="1.8" y="153.2" width="4" height="14.8" fill="#2e6b5e"/>
+<rect x="6.6" y="148.4" width="4" height="19.6" fill="#2e6b5e"/>
+<rect x="11.4" y="160.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="31.4" y="149.1" width="8" height="18.9" fill="#5d3f5e"/>
+<rect x="31.4" y="152.1" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="40.2" y="152.6" width="5" height="15.4" fill="#4b4f7a"/>
+<rect x="40.2" y="155.6" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="46.0" y="152.9" width="4" height="15.1" fill="#3f7f8f"/>
+<rect x="46.0" y="155.9" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="50.8" y="150.6" width="7" height="17.4" fill="#8a6a3a"/>
+<rect x="50.8" y="153.6" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="58.6" y="147.2" width="4" height="20.8" fill="#5d3f5e"/>
+<rect x="58.6" y="150.2" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="63.4" y="149.2" width="5" height="18.8" fill="#2f5e7d"/>
+<rect x="63.4" y="152.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="69.2" y="149.4" width="7" height="18.6" fill="#6f8a99"/>
+<rect x="77.0" y="151.8" width="6" height="16.2" fill="#7a3e3a"/>
+<rect x="77.0" y="154.8" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="83.8" y="147.0" width="6" height="21.0" fill="#9a7f55"/>
+<rect x="83.8" y="150.0" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="90.6" y="160.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="110.6" y="146.1" width="6" height="21.9" fill="#2f5e7d"/>
+<rect x="117.4" y="151.3" width="6" height="16.7" fill="#6f8a99"/>
+<rect x="117.4" y="154.3" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="124.2" y="146.0" width="8" height="22.0" fill="#3f7f8f"/>
+<rect x="133.0" y="153.1" width="4" height="14.9" fill="#8a6a3a"/>
+<rect x="133.0" y="156.1" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="137.8" y="160.0" width="6.2" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="-10" y="168" width="160" height="4" fill="#3a2a1d"/>
+<rect x="-6.0" y="181.8" width="6" height="16.2" fill="#36597a"/>
+<rect x="0.8" y="177.2" width="8" height="20.8" fill="#5d3f5e"/>
+<rect x="0.8" y="180.2" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="9.6" y="178.7" width="8" height="19.3" fill="#9a7f55"/>
+<rect x="9.6" y="181.7" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="18.4" y="176.2" width="7" height="21.8" fill="#36597a"/>
+<rect x="18.4" y="179.2" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="26.2" y="180.6" width="7" height="17.4" fill="#6f8a99"/>
+<rect x="34.0" y="178.8" width="7" height="19.2" fill="#4b4f7a"/>
+<rect x="41.8" y="183.9" width="4" height="14.1" fill="#2f5e7d"/>
+<rect x="41.8" y="186.9" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="46.6" y="190.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="66.6" y="183.4" width="6" height="14.6" fill="#9a7f55"/>
+<rect x="66.6" y="186.4" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="73.4" y="183.6" width="5" height="14.4" fill="#5d3f5e"/>
+<rect x="79.2" y="179.2" width="5" height="18.8" fill="#6f8a99"/>
+<rect x="79.2" y="182.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="85.0" y="181.1" width="4" height="16.9" fill="#2e6b5e"/>
+<rect x="89.8" y="179.2" width="7" height="18.8" fill="#9a7f55"/>
+<rect x="97.6" y="176.4" width="5" height="21.6" fill="#8a6a3a"/>
+<rect x="103.4" y="177.7" width="6" height="20.3" fill="#2e6b5e"/>
+<rect x="110.2" y="178.4" width="8" height="19.6" fill="#4b4f7a"/>
+<rect x="110.2" y="181.4" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="119.0" y="180.0" width="5" height="18.0" fill="#8a6a3a"/>
+<rect x="119.0" y="183.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="124.8" y="183.9" width="4" height="14.1" fill="#2f5e7d"/>
+<rect x="124.8" y="186.9" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="129.6" y="181.8" width="8" height="16.2" fill="#7a3e3a"/>
+<rect x="138.4" y="180.1" width="6" height="17.9" fill="#2e6b5e"/>
+<rect x="-10" y="198" width="160" height="4" fill="#3a2a1d"/>
+<rect x="-14" y="12" width="168" height="8" fill="#4a3424"/>
+<rect x="-14" y="18" width="6" height="186" fill="#3a2a1d"/><rect x="148" y="18" width="6" height="186" fill="#3a2a1d"/>
+<rect x="162" y="18" width="168" height="186" fill="#0f1c33"/>
+<rect x="166.0" y="27.6" width="4" height="20.4" fill="#6f8a99"/>
+<rect x="170.8" y="30.6" width="7" height="17.4" fill="#7a3e3a"/>
+<rect x="178.6" y="31.4" width="8" height="16.6" fill="#7a3e3a"/>
+<rect x="178.6" y="34.4" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="187.4" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="207.4" y="29.5" width="8" height="18.5" fill="#5d3f5e"/>
+<rect x="216.2" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="236.2" y="30.0" width="6" height="18.0" fill="#2e6b5e"/>
+<rect x="236.2" y="33.0" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="243.0" y="28.7" width="6" height="19.3" fill="#3f7f8f"/>
+<rect x="243.0" y="31.7" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="249.8" y="26.7" width="8" height="21.3" fill="#4b4f7a"/>
+<rect x="258.6" y="30.3" width="6" height="17.7" fill="#36597a"/>
+<rect x="258.6" y="33.3" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="265.4" y="33.8" width="6" height="14.2" fill="#6f8a99"/>
+<rect x="265.4" y="36.8" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="272.2" y="31.1" width="8" height="16.9" fill="#7a3e3a"/>
+<rect x="281.0" y="33.3" width="5" height="14.7" fill="#4b4f7a"/>
+<rect x="281.0" y="36.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="286.8" y="29.6" width="4" height="18.4" fill="#2f5e7d"/>
+<rect x="291.6" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="311.6" y="40.0" width="12.4" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="162" y="48" width="168" height="4" fill="#3a2a1d"/>
+<rect x="166.0" y="63.2" width="5" height="14.8" fill="#9a7f55"/>
+<rect x="166.0" y="66.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="171.8" y="61.3" width="8" height="16.7" fill="#2e6b5e"/>
+<rect x="180.6" y="60.1" width="5" height="17.9" fill="#3f7f8f"/>
+<rect x="186.4" y="57.9" width="7" height="20.1" fill="#2e6b5e"/>
+<rect x="194.2" y="56.9" width="4" height="21.1" fill="#2f5e7d"/>
+<rect x="199.0" y="60.6" width="4" height="17.4" fill="#7a3e3a"/>
+<rect x="199.0" y="63.6" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="203.8" y="58.5" width="7" height="19.5" fill="#9a7f55"/>
+<rect x="203.8" y="61.5" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="211.6" y="60.2" width="4" height="17.8" fill="#4b4f7a"/>
+<rect x="216.4" y="56.7" width="5" height="21.3" fill="#2f5e7d"/>
+<rect x="222.2" y="61.5" width="4" height="16.5" fill="#2e6b5e"/>
+<rect x="222.2" y="64.5" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="227.0" y="59.2" width="7" height="18.8" fill="#7a3e3a"/>
+<rect x="227.0" y="62.2" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="234.8" y="59.0" width="6" height="19.0" fill="#36597a"/>
+<rect x="234.8" y="62.0" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="241.6" y="56.7" width="7" height="21.3" fill="#36597a"/>
+<rect x="241.6" y="59.7" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="249.4" y="60.8" width="5" height="17.2" fill="#7a3e3a"/>
+<rect x="249.4" y="63.8" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="255.2" y="57.6" width="8" height="20.4" fill="#2f5e7d"/>
+<rect x="255.2" y="60.6" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="264.0" y="57.0" width="4" height="21.0" fill="#5d3f5e"/>
+<rect x="268.8" y="57.0" width="8" height="21.0" fill="#2e6b5e"/>
+<rect x="277.6" y="63.0" width="8" height="15.0" fill="#6f8a99"/>
+<rect x="286.4" y="59.4" width="5" height="18.6" fill="#8a6a3a"/>
+<rect x="292.2" y="70.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="312.2" y="58.5" width="7" height="19.5" fill="#6f8a99"/>
+<rect x="320.0" y="57.7" width="4" height="20.3" fill="#3f7f8f"/>
+<rect x="320.0" y="60.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="162" y="78" width="168" height="4" fill="#3a2a1d"/>
+<rect x="166.0" y="89.7" width="4" height="18.3" fill="#7a3e3a"/>
+<rect x="179.8" y="86.0" width="6" height="22.0" fill="#3f7f8f"/>
+<rect x="186.6" y="88.7" width="4" height="19.3" fill="#3f7f8f"/>
+<rect x="186.6" y="91.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="191.4" y="88.3" width="7" height="19.7" fill="#4b4f7a"/>
+<rect x="191.4" y="91.3" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="199.2" y="87.2" width="4" height="20.8" fill="#8a6a3a"/>
+<rect x="199.2" y="90.2" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="204.0" y="86.5" width="7" height="21.5" fill="#2e6b5e"/>
+<rect x="211.8" y="91.9" width="4" height="16.1" fill="#3f7f8f"/>
+<rect x="216.6" y="90.2" width="8" height="17.8" fill="#5d3f5e"/>
+<rect x="216.6" y="93.2" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="225.4" y="89.0" width="5" height="19.0" fill="#7a3e3a"/>
+<rect x="225.4" y="92.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="231.2" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="251.2" y="90.5" width="4" height="17.5" fill="#2e6b5e"/>
+<rect x="251.2" y="93.5" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="256.0" y="92.9" width="8" height="15.1" fill="#7a3e3a"/>
+<rect x="256.0" y="95.9" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="264.8" y="86.6" width="6" height="21.4" fill="#9a7f55"/>
+<rect x="264.8" y="89.6" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="271.6" y="88.7" width="5" height="19.3" fill="#2f5e7d"/>
+<rect x="271.6" y="91.7" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="277.4" y="88.8" width="6" height="19.2" fill="#9a7f55"/>
+<rect x="277.4" y="91.8" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="284.2" y="87.4" width="6" height="20.6" fill="#7a3e3a"/>
+<rect x="291.0" y="89.6" width="6" height="18.4" fill="#36597a"/>
+<rect x="297.8" y="86.1" width="5" height="21.9" fill="#8a6a3a"/>
+<rect x="297.8" y="89.1" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="303.6" y="87.8" width="5" height="20.2" fill="#5d3f5e"/>
+<rect x="309.4" y="93.3" width="6" height="14.7" fill="#4b4f7a"/>
+<rect x="309.4" y="96.3" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="316.2" y="92.1" width="5" height="15.9" fill="#36597a"/>
+<rect x="322.0" y="92.7" width="6" height="15.3" fill="#2e6b5e"/>
+<rect x="322.0" y="95.7" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="162" y="108" width="168" height="4" fill="#3a2a1d"/>
+<rect x="166.0" y="121.7" width="4" height="16.3" fill="#8a6a3a"/>
+<rect x="166.0" y="124.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="170.8" y="122.5" width="5" height="15.5" fill="#3f7f8f"/>
+<rect x="170.8" y="125.5" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="176.6" y="121.5" width="5" height="16.5" fill="#9a7f55"/>
+<rect x="182.4" y="122.7" width="4" height="15.3" fill="#2f5e7d"/>
+<rect x="182.4" y="125.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="187.2" y="120.8" width="8" height="17.2" fill="#7a3e3a"/>
+<rect x="196.0" y="123.6" width="6" height="14.4" fill="#7a3e3a"/>
+<rect x="196.0" y="126.6" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="202.8" y="120.2" width="4" height="17.8" fill="#6f8a99"/>
+<rect x="207.6" y="118.0" width="7" height="20.0" fill="#5d3f5e"/>
+<rect x="215.4" y="117.4" width="7" height="20.6" fill="#3f7f8f"/>
+<rect x="223.2" y="119.8" width="8" height="18.2" fill="#2f5e7d"/>
+<rect x="223.2" y="122.8" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="232.0" y="116.8" width="8" height="21.2" fill="#6f8a99"/>
+<rect x="240.8" y="117.0" width="8" height="21.0" fill="#5d3f5e"/>
+<rect x="249.6" y="120.2" width="4" height="17.8" fill="#8a6a3a"/>
+<rect x="254.4" y="117.0" width="5" height="21.0" fill="#2e6b5e"/>
+<rect x="254.4" y="120.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="260.2" y="122.2" width="5" height="15.8" fill="#6f8a99"/>
+<rect x="260.2" y="125.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="266.0" y="117.7" width="8" height="20.3" fill="#36597a"/>
+<rect x="266.0" y="120.7" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="274.8" y="122.0" width="6" height="16.0" fill="#2e6b5e"/>
+<rect x="274.8" y="125.0" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="281.6" y="117.5" width="7" height="20.5" fill="#2e6b5e"/>
+<rect x="281.6" y="120.5" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="289.4" y="123.8" width="6" height="14.2" fill="#4b4f7a"/>
+<rect x="289.4" y="126.8" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="296.2" y="117.0" width="7" height="21.0" fill="#2f5e7d"/>
+<rect x="313.0" y="122.4" width="8" height="15.6" fill="#8a6a3a"/>
+<rect x="321.8" y="121.6" width="4" height="16.4" fill="#4b4f7a"/>
+<rect x="162" y="138" width="168" height="4" fill="#3a2a1d"/>
+<rect x="166.0" y="151.3" width="5" height="16.7" fill="#5d3f5e"/>
+<rect x="166.0" y="154.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="171.8" y="153.0" width="6" height="15.0" fill="#4b4f7a"/>
+<rect x="171.8" y="156.0" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="178.6" y="147.7" width="6" height="20.3" fill="#36597a"/>
+<rect x="185.4" y="146.2" width="5" height="21.8" fill="#7a3e3a"/>
+<rect x="185.4" y="149.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="198.2" y="153.4" width="8" height="14.6" fill="#2f5e7d"/>
+<rect x="198.2" y="156.4" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="207.0" y="150.6" width="6" height="17.4" fill="#7a3e3a"/>
+<rect x="213.8" y="152.6" width="5" height="15.4" fill="#2f5e7d"/>
+<rect x="219.6" y="149.0" width="4" height="19.0" fill="#6f8a99"/>
+<rect x="234.4" y="151.4" width="6" height="16.6" fill="#2f5e7d"/>
+<rect x="241.2" y="148.0" width="8" height="20.0" fill="#6f8a99"/>
+<rect x="241.2" y="151.0" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="250.0" y="150.5" width="8" height="17.5" fill="#36597a"/>
+<rect x="258.8" y="151.9" width="5" height="16.1" fill="#6f8a99"/>
+<rect x="258.8" y="154.9" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="264.6" y="149.2" width="5" height="18.8" fill="#6f8a99"/>
+<rect x="279.4" y="147.6" width="7" height="20.4" fill="#4b4f7a"/>
+<rect x="279.4" y="150.6" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="287.2" y="146.7" width="4" height="21.3" fill="#36597a"/>
+<rect x="292.0" y="152.8" width="8" height="15.2" fill="#2f5e7d"/>
+<rect x="300.8" y="160.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="320.8" y="152.6" width="8" height="15.4" fill="#7a3e3a"/>
+<rect x="162" y="168" width="168" height="4" fill="#3a2a1d"/>
+<rect x="177.0" y="180.3" width="7" height="17.7" fill="#2f5e7d"/>
+<rect x="184.8" y="176.1" width="8" height="21.9" fill="#5d3f5e"/>
+<rect x="193.6" y="190.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="213.6" y="181.6" width="8" height="16.4" fill="#3f7f8f"/>
+<rect x="222.4" y="182.2" width="8" height="15.8" fill="#36597a"/>
+<rect x="222.4" y="185.2" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="231.2" y="176.5" width="4" height="21.5" fill="#2e6b5e"/>
+<rect x="236.0" y="183.7" width="5" height="14.3" fill="#2f5e7d"/>
+<rect x="241.8" y="176.6" width="8" height="21.4" fill="#9a7f55"/>
+<rect x="241.8" y="179.6" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="250.6" y="177.7" width="7" height="20.3" fill="#2e6b5e"/>
+<rect x="258.4" y="180.2" width="5" height="17.8" fill="#6f8a99"/>
+<rect x="258.4" y="183.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="264.2" y="180.1" width="7" height="17.9" fill="#7a3e3a"/>
+<rect x="264.2" y="183.1" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="282.0" y="181.1" width="6" height="16.9" fill="#2f5e7d"/>
+<rect x="288.8" y="180.9" width="8" height="17.1" fill="#8a6a3a"/>
+<rect x="288.8" y="183.9" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="297.6" y="178.2" width="5" height="19.8" fill="#7a3e3a"/>
+<rect x="303.4" y="183.8" width="4" height="14.2" fill="#9a7f55"/>
+<rect x="308.2" y="181.4" width="7" height="16.6" fill="#36597a"/>
+<rect x="308.2" y="184.4" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="162" y="198" width="168" height="4" fill="#3a2a1d"/>
+<rect x="158" y="12" width="176" height="8" fill="#4a3424"/>
+<rect x="158" y="18" width="6" height="186" fill="#3a2a1d"/><rect x="328" y="18" width="6" height="186" fill="#3a2a1d"/>
+<rect x="630" y="18" width="168" height="186" fill="#0f1c33"/>
+<rect x="634.0" y="29.9" width="5" height="18.1" fill="#8a6a3a"/>
+<rect x="634.0" y="32.9" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="639.8" y="28.4" width="8" height="19.6" fill="#36597a"/>
+<rect x="648.6" y="32.8" width="7" height="15.2" fill="#4b4f7a"/>
+<rect x="648.6" y="35.8" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="656.4" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="676.4" y="31.2" width="6" height="16.8" fill="#2f5e7d"/>
+<rect x="683.2" y="29.5" width="7" height="18.5" fill="#4b4f7a"/>
+<rect x="683.2" y="32.5" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="691.0" y="29.5" width="5" height="18.5" fill="#3f7f8f"/>
+<rect x="696.8" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="716.8" y="33.5" width="7" height="14.5" fill="#2e6b5e"/>
+<rect x="724.6" y="32.7" width="5" height="15.3" fill="#5d3f5e"/>
+<rect x="724.6" y="35.7" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="730.4" y="29.8" width="5" height="18.2" fill="#9a7f55"/>
+<rect x="730.4" y="32.8" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="736.2" y="28.4" width="6" height="19.6" fill="#2f5e7d"/>
+<rect x="736.2" y="31.4" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="743.0" y="26.7" width="4" height="21.3" fill="#9a7f55"/>
+<rect x="747.8" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="767.8" y="31.4" width="6" height="16.6" fill="#4b4f7a"/>
+<rect x="774.6" y="28.9" width="5" height="19.1" fill="#2e6b5e"/>
+<rect x="774.6" y="31.9" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="780.4" y="28.3" width="8" height="19.7" fill="#3f7f8f"/>
+<rect x="630" y="48" width="168" height="4" fill="#3a2a1d"/>
+<rect x="634.0" y="57.4" width="4" height="20.6" fill="#9a7f55"/>
+<rect x="634.0" y="60.4" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="638.8" y="58.5" width="5" height="19.5" fill="#5d3f5e"/>
+<rect x="644.6" y="59.2" width="5" height="18.8" fill="#4b4f7a"/>
+<rect x="644.6" y="62.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="650.4" y="56.6" width="4" height="21.4" fill="#2f5e7d"/>
+<rect x="650.4" y="59.6" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="655.2" y="63.4" width="8" height="14.6" fill="#2e6b5e"/>
+<rect x="655.2" y="66.4" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="664.0" y="61.5" width="4" height="16.5" fill="#9a7f55"/>
+<rect x="668.8" y="62.7" width="5" height="15.3" fill="#5d3f5e"/>
+<rect x="668.8" y="65.7" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="674.6" y="61.7" width="7" height="16.3" fill="#36597a"/>
+<rect x="682.4" y="61.4" width="6" height="16.6" fill="#36597a"/>
+<rect x="689.2" y="70.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="709.2" y="59.9" width="7" height="18.1" fill="#2f5e7d"/>
+<rect x="717.0" y="63.6" width="7" height="14.4" fill="#36597a"/>
+<rect x="724.8" y="58.3" width="6" height="19.7" fill="#2e6b5e"/>
+<rect x="731.6" y="57.3" width="5" height="20.7" fill="#6f8a99"/>
+<rect x="737.4" y="59.0" width="5" height="19.0" fill="#7a3e3a"/>
+<rect x="737.4" y="62.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="743.2" y="62.2" width="6" height="15.8" fill="#2f5e7d"/>
+<rect x="750.0" y="61.9" width="5" height="16.1" fill="#4b4f7a"/>
+<rect x="750.0" y="64.9" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="755.8" y="63.6" width="5" height="14.4" fill="#3f7f8f"/>
+<rect x="755.8" y="66.6" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="761.6" y="58.2" width="6" height="19.8" fill="#3f7f8f"/>
+<rect x="768.4" y="57.2" width="8" height="20.8" fill="#3f7f8f"/>
+<rect x="777.2" y="62.2" width="6" height="15.8" fill="#9a7f55"/>
+<rect x="784.0" y="58.6" width="7" height="19.4" fill="#4b4f7a"/>
+<rect x="784.0" y="61.6" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="791.8" y="57.3" width="5" height="20.7" fill="#4b4f7a"/>
+<rect x="791.8" y="60.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="630" y="78" width="168" height="4" fill="#3a2a1d"/>
+<rect x="642.0" y="89.4" width="8" height="18.6" fill="#9a7f55"/>
+<rect x="642.0" y="92.4" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="650.8" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="670.8" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="690.8" y="90.1" width="6" height="17.9" fill="#8a6a3a"/>
+<rect x="690.8" y="93.1" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="697.6" y="90.7" width="4" height="17.3" fill="#9a7f55"/>
+<rect x="697.6" y="93.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="702.4" y="88.7" width="8" height="19.3" fill="#4b4f7a"/>
+<rect x="702.4" y="91.7" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="711.2" y="86.0" width="5" height="22.0" fill="#2f5e7d"/>
+<rect x="711.2" y="89.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="717.0" y="89.7" width="5" height="18.3" fill="#4b4f7a"/>
+<rect x="722.8" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="742.8" y="93.9" width="6" height="14.1" fill="#8a6a3a"/>
+<rect x="749.6" y="91.5" width="7" height="16.5" fill="#3f7f8f"/>
+<rect x="749.6" y="94.5" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="757.4" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="777.4" y="92.2" width="5" height="15.8" fill="#2e6b5e"/>
+<rect x="777.4" y="95.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="783.2" y="89.0" width="6" height="19.0" fill="#4b4f7a"/>
+<rect x="790.0" y="89.2" width="6" height="18.8" fill="#8a6a3a"/>
+<rect x="790.0" y="92.2" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="630" y="108" width="168" height="4" fill="#3a2a1d"/>
+<rect x="634.0" y="119.6" width="5" height="18.4" fill="#7a3e3a"/>
+<rect x="634.0" y="122.6" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="639.8" y="121.2" width="6" height="16.8" fill="#2f5e7d"/>
+<rect x="639.8" y="124.2" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="646.6" y="130.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="666.6" y="121.4" width="5" height="16.6" fill="#3f7f8f"/>
+<rect x="666.6" y="124.4" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="672.4" y="116.3" width="7" height="21.7" fill="#9a7f55"/>
+<rect x="680.2" y="123.4" width="6" height="14.6" fill="#2e6b5e"/>
+<rect x="687.0" y="116.1" width="8" height="21.9" fill="#9a7f55"/>
+<rect x="687.0" y="119.1" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="695.8" y="119.1" width="8" height="18.9" fill="#9a7f55"/>
+<rect x="704.6" y="123.0" width="4" height="15.0" fill="#5d3f5e"/>
+<rect x="704.6" y="126.0" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="709.4" y="120.0" width="7" height="18.0" fill="#36597a"/>
+<rect x="717.2" y="119.8" width="4" height="18.2" fill="#4b4f7a"/>
+<rect x="722.0" y="122.8" width="6" height="15.2" fill="#4b4f7a"/>
+<rect x="722.0" y="125.8" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="728.8" y="116.1" width="7" height="21.9" fill="#7a3e3a"/>
+<rect x="736.6" y="122.1" width="4" height="15.9" fill="#7a3e3a"/>
+<rect x="741.4" y="122.0" width="8" height="16.0" fill="#7a3e3a"/>
+<rect x="750.2" y="119.9" width="6" height="18.1" fill="#8a6a3a"/>
+<rect x="757.0" y="130.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="777.0" y="130.0" width="15.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="630" y="138" width="168" height="4" fill="#3a2a1d"/>
+<rect x="634.0" y="147.2" width="7" height="20.8" fill="#36597a"/>
+<rect x="634.0" y="150.2" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="641.8" y="160.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="661.8" y="160.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="689.8" y="150.3" width="8" height="17.7" fill="#3f7f8f"/>
+<rect x="689.8" y="153.3" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="698.6" y="147.0" width="6" height="21.0" fill="#8a6a3a"/>
+<rect x="705.4" y="153.9" width="7" height="14.1" fill="#2e6b5e"/>
+<rect x="713.2" y="152.3" width="8" height="15.7" fill="#7a3e3a"/>
+<rect x="722.0" y="153.0" width="4" height="15.0" fill="#2e6b5e"/>
+<rect x="722.0" y="156.0" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="734.8" y="148.1" width="5" height="19.9" fill="#4b4f7a"/>
+<rect x="734.8" y="151.1" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="740.6" y="149.0" width="4" height="19.0" fill="#6f8a99"/>
+<rect x="740.6" y="152.0" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="745.4" y="153.0" width="8" height="15.0" fill="#36597a"/>
+<rect x="745.4" y="156.0" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="754.2" y="153.1" width="8" height="14.9" fill="#4b4f7a"/>
+<rect x="754.2" y="156.1" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="763.0" y="152.2" width="7" height="15.8" fill="#8a6a3a"/>
+<rect x="770.8" y="148.9" width="7" height="19.1" fill="#2e6b5e"/>
+<rect x="770.8" y="151.9" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="778.6" y="151.7" width="6" height="16.3" fill="#6f8a99"/>
+<rect x="778.6" y="154.7" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="785.4" y="149.3" width="5" height="18.7" fill="#9a7f55"/>
+<rect x="785.4" y="152.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="791.2" y="153.2" width="8" height="14.8" fill="#5d3f5e"/>
+<rect x="791.2" y="156.2" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="630" y="168" width="168" height="4" fill="#3a2a1d"/>
+<rect x="643.0" y="178.6" width="8" height="19.4" fill="#2f5e7d"/>
+<rect x="643.0" y="181.6" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="651.8" y="181.1" width="4" height="16.9" fill="#2e6b5e"/>
+<rect x="656.6" y="176.2" width="4" height="21.8" fill="#9a7f55"/>
+<rect x="656.6" y="179.2" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="661.4" y="178.4" width="8" height="19.6" fill="#3f7f8f"/>
+<rect x="670.2" y="179.9" width="5" height="18.1" fill="#5d3f5e"/>
+<rect x="670.2" y="182.9" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="676.0" y="183.2" width="7" height="14.8" fill="#2f5e7d"/>
+<rect x="683.8" y="177.7" width="8" height="20.3" fill="#5d3f5e"/>
+<rect x="683.8" y="180.7" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="692.6" y="182.8" width="7" height="15.2" fill="#2e6b5e"/>
+<rect x="700.4" y="183.1" width="4" height="14.9" fill="#36597a"/>
+<rect x="700.4" y="186.1" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="705.2" y="190.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="725.2" y="183.0" width="5" height="15.0" fill="#36597a"/>
+<rect x="725.2" y="186.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="731.0" y="182.0" width="5" height="16.0" fill="#2f5e7d"/>
+<rect x="736.8" y="179.5" width="5" height="18.5" fill="#3f7f8f"/>
+<rect x="742.6" y="176.2" width="5" height="21.8" fill="#9a7f55"/>
+<rect x="755.4" y="177.6" width="5" height="20.4" fill="#9a7f55"/>
+<rect x="761.2" y="180.8" width="4" height="17.2" fill="#36597a"/>
+<rect x="766.0" y="180.9" width="4" height="17.1" fill="#8a6a3a"/>
+<rect x="766.0" y="183.9" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="770.8" y="181.4" width="7" height="16.6" fill="#36597a"/>
+<rect x="778.6" y="176.6" width="8" height="21.4" fill="#4b4f7a"/>
+<rect x="787.4" y="181.1" width="5" height="16.9" fill="#5d3f5e"/>
+<rect x="630" y="198" width="168" height="4" fill="#3a2a1d"/>
+<rect x="626" y="12" width="176" height="8" fill="#4a3424"/>
+<rect x="626" y="18" width="6" height="186" fill="#3a2a1d"/><rect x="796" y="18" width="6" height="186" fill="#3a2a1d"/>
+<rect x="810" y="18" width="160" height="186" fill="#0f1c33"/>
+<rect x="823.0" y="33.5" width="8" height="14.5" fill="#36597a"/>
+<rect x="838.8" y="30.1" width="6" height="17.9" fill="#36597a"/>
+<rect x="838.8" y="33.1" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="845.6" y="29.3" width="7" height="18.7" fill="#6f8a99"/>
+<rect x="845.6" y="32.3" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="853.4" y="28.4" width="8" height="19.6" fill="#8a6a3a"/>
+<rect x="862.2" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="882.2" y="32.3" width="4" height="15.7" fill="#9a7f55"/>
+<rect x="882.2" y="35.3" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="887.0" y="31.7" width="4" height="16.3" fill="#3f7f8f"/>
+<rect x="887.0" y="34.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="891.8" y="31.4" width="6" height="16.6" fill="#7a3e3a"/>
+<rect x="898.6" y="26.0" width="4" height="22.0" fill="#9a7f55"/>
+<rect x="920.4" y="30.7" width="7" height="17.3" fill="#3f7f8f"/>
+<rect x="920.4" y="33.7" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="928.2" y="31.0" width="5" height="17.0" fill="#9a7f55"/>
+<rect x="928.2" y="34.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="934.0" y="27.3" width="4" height="20.7" fill="#2e6b5e"/>
+<rect x="938.8" y="40.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="958.8" y="33.2" width="5" height="14.8" fill="#7a3e3a"/>
+<rect x="958.8" y="36.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="810" y="48" width="160" height="4" fill="#3a2a1d"/>
+<rect x="823.0" y="56.6" width="7" height="21.4" fill="#5d3f5e"/>
+<rect x="830.8" y="59.9" width="7" height="18.1" fill="#36597a"/>
+<rect x="830.8" y="62.9" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="849.6" y="58.8" width="5" height="19.2" fill="#36597a"/>
+<rect x="849.6" y="61.8" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="855.4" y="57.3" width="8" height="20.7" fill="#6f8a99"/>
+<rect x="864.2" y="61.4" width="7" height="16.6" fill="#8a6a3a"/>
+<rect x="864.2" y="64.4" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="872.0" y="59.4" width="7" height="18.6" fill="#3f7f8f"/>
+<rect x="872.0" y="62.4" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="879.8" y="70.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="899.8" y="56.2" width="5" height="21.8" fill="#5d3f5e"/>
+<rect x="899.8" y="59.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="905.6" y="58.0" width="5" height="20.0" fill="#4b4f7a"/>
+<rect x="905.6" y="61.0" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="911.4" y="59.5" width="6" height="18.5" fill="#2e6b5e"/>
+<rect x="911.4" y="62.5" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="918.2" y="57.6" width="6" height="20.4" fill="#7a3e3a"/>
+<rect x="918.2" y="60.6" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="925.0" y="58.1" width="8" height="19.9" fill="#7a3e3a"/>
+<rect x="933.8" y="58.5" width="6" height="19.5" fill="#4b4f7a"/>
+<rect x="940.6" y="63.1" width="6" height="14.9" fill="#7a3e3a"/>
+<rect x="940.6" y="66.1" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="947.4" y="61.7" width="6" height="16.3" fill="#4b4f7a"/>
+<rect x="947.4" y="64.7" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="954.2" y="57.7" width="6" height="20.3" fill="#7a3e3a"/>
+<rect x="954.2" y="60.7" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="961.0" y="57.2" width="8" height="20.8" fill="#36597a"/>
+<rect x="961.0" y="60.2" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="810" y="78" width="160" height="4" fill="#3a2a1d"/>
+<rect x="814.0" y="87.8" width="8" height="20.2" fill="#2f5e7d"/>
+<rect x="822.8" y="92.1" width="8" height="15.9" fill="#2e6b5e"/>
+<rect x="822.8" y="95.1" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="831.6" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="851.6" y="93.1" width="8" height="14.9" fill="#3f7f8f"/>
+<rect x="851.6" y="96.1" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="860.4" y="86.3" width="8" height="21.7" fill="#2e6b5e"/>
+<rect x="869.2" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="889.2" y="92.9" width="8" height="15.1" fill="#36597a"/>
+<rect x="889.2" y="95.9" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="898.0" y="93.3" width="5" height="14.7" fill="#6f8a99"/>
+<rect x="898.0" y="96.3" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="903.8" y="90.7" width="4" height="17.3" fill="#3f7f8f"/>
+<rect x="903.8" y="93.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="908.6" y="93.3" width="8" height="14.7" fill="#4b4f7a"/>
+<rect x="917.4" y="86.2" width="5" height="21.8" fill="#7a3e3a"/>
+<rect x="923.2" y="89.1" width="4" height="18.9" fill="#6f8a99"/>
+<rect x="928.0" y="100.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="948.0" y="87.0" width="6" height="21.0" fill="#2f5e7d"/>
+<rect x="948.0" y="90.0" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="954.8" y="88.5" width="5" height="19.5" fill="#6f8a99"/>
+<rect x="810" y="108" width="160" height="4" fill="#3a2a1d"/>
+<rect x="814.0" y="116.2" width="5" height="21.8" fill="#9a7f55"/>
+<rect x="814.0" y="119.2" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="819.8" y="130.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="839.8" y="119.8" width="6" height="18.2" fill="#2e6b5e"/>
+<rect x="839.8" y="122.8" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="846.6" y="122.6" width="7" height="15.4" fill="#4b4f7a"/>
+<rect x="846.6" y="125.6" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="854.4" y="122.5" width="6" height="15.5" fill="#6f8a99"/>
+<rect x="870.2" y="122.1" width="6" height="15.9" fill="#2e6b5e"/>
+<rect x="870.2" y="125.1" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="877.0" y="117.7" width="4" height="20.3" fill="#3f7f8f"/>
+<rect x="881.8" y="122.3" width="7" height="15.7" fill="#7a3e3a"/>
+<rect x="881.8" y="125.3" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="889.6" y="116.1" width="4" height="21.9" fill="#7a3e3a"/>
+<rect x="894.4" y="121.3" width="5" height="16.7" fill="#9a7f55"/>
+<rect x="900.2" y="130.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="927.2" y="122.9" width="5" height="15.1" fill="#5d3f5e"/>
+<rect x="933.0" y="122.9" width="6" height="15.1" fill="#2e6b5e"/>
+<rect x="933.0" y="125.9" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="939.8" y="118.4" width="5" height="19.6" fill="#5d3f5e"/>
+<rect x="945.6" y="122.8" width="6" height="15.2" fill="#7a3e3a"/>
+<rect x="952.4" y="121.5" width="4" height="16.5" fill="#3f7f8f"/>
+<rect x="957.2" y="120.5" width="8" height="17.5" fill="#4b4f7a"/>
+<rect x="957.2" y="123.5" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="810" y="138" width="160" height="4" fill="#3a2a1d"/>
+<rect x="814.0" y="153.9" width="5" height="14.1" fill="#36597a"/>
+<rect x="819.8" y="153.2" width="8" height="14.8" fill="#6f8a99"/>
+<rect x="828.6" y="150.3" width="7" height="17.7" fill="#5d3f5e"/>
+<rect x="828.6" y="153.3" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="847.4" y="153.6" width="5" height="14.4" fill="#8a6a3a"/>
+<rect x="847.4" y="156.6" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="853.2" y="147.6" width="7" height="20.4" fill="#3f7f8f"/>
+<rect x="853.2" y="150.6" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="861.0" y="152.7" width="4" height="15.3" fill="#2e6b5e"/>
+<rect x="865.8" y="148.5" width="6" height="19.5" fill="#2e6b5e"/>
+<rect x="865.8" y="151.5" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="872.6" y="149.4" width="8" height="18.6" fill="#36597a"/>
+<rect x="872.6" y="152.4" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="881.4" y="152.1" width="7" height="15.9" fill="#7a3e3a"/>
+<rect x="889.2" y="147.9" width="6" height="20.1" fill="#2e6b5e"/>
+<rect x="896.0" y="148.4" width="5" height="19.6" fill="#3f7f8f"/>
+<rect x="896.0" y="151.4" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="901.8" y="149.5" width="7" height="18.5" fill="#36597a"/>
+<rect x="909.6" y="150.8" width="7" height="17.2" fill="#6f8a99"/>
+<rect x="909.6" y="153.8" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="927.4" y="160.0" width="18.0" height="6" rx="3" fill="#d9c9a2"/>
+<rect x="947.4" y="147.6" width="6" height="20.4" fill="#9a7f55"/>
+<rect x="947.4" y="150.6" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="954.2" y="153.2" width="8" height="14.8" fill="#2f5e7d"/>
+<rect x="954.2" y="156.2" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="963.0" y="152.8" width="7" height="15.2" fill="#36597a"/>
+<rect x="810" y="168" width="160" height="4" fill="#3a2a1d"/>
+<rect x="814.0" y="178.5" width="5" height="19.5" fill="#4b4f7a"/>
+<rect x="819.8" y="177.6" width="5" height="20.4" fill="#4b4f7a"/>
+<rect x="819.8" y="180.6" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="825.6" y="181.6" width="7" height="16.4" fill="#2f5e7d"/>
+<rect x="833.4" y="177.7" width="7" height="20.3" fill="#9a7f55"/>
+<rect x="841.2" y="176.2" width="4" height="21.8" fill="#4b4f7a"/>
+<rect x="846.0" y="182.0" width="6" height="16.0" fill="#4b4f7a"/>
+<rect x="852.8" y="178.0" width="5" height="20.0" fill="#9a7f55"/>
+<rect x="858.6" y="179.4" width="4" height="18.6" fill="#5d3f5e"/>
+<rect x="863.4" y="183.8" width="4" height="14.2" fill="#8a6a3a"/>
+<rect x="868.2" y="178.4" width="4" height="19.6" fill="#2e6b5e"/>
+<rect x="873.0" y="178.8" width="4" height="19.2" fill="#3f7f8f"/>
+<rect x="877.8" y="181.7" width="4" height="16.3" fill="#6f8a99"/>
+<rect x="877.8" y="184.7" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="882.6" y="181.3" width="4" height="16.7" fill="#36597a"/>
+<rect x="882.6" y="184.3" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="887.4" y="177.1" width="4" height="20.9" fill="#5d3f5e"/>
+<rect x="892.2" y="182.4" width="6" height="15.6" fill="#8a6a3a"/>
+<rect x="892.2" y="185.4" width="6" height="1.5" fill="#000" opacity=".25"/>
+<rect x="899.0" y="183.6" width="6" height="14.4" fill="#36597a"/>
+<rect x="905.8" y="180.7" width="8" height="17.3" fill="#8a6a3a"/>
+<rect x="914.6" y="183.0" width="4" height="15.0" fill="#9a7f55"/>
+<rect x="919.4" y="176.8" width="8" height="21.2" fill="#36597a"/>
+<rect x="919.4" y="179.8" width="8" height="1.5" fill="#000" opacity=".25"/>
+<rect x="928.2" y="182.5" width="4" height="15.5" fill="#2f5e7d"/>
+<rect x="928.2" y="185.5" width="4" height="1.5" fill="#000" opacity=".25"/>
+<rect x="933.0" y="177.7" width="6" height="20.3" fill="#2e6b5e"/>
+<rect x="939.8" y="178.4" width="4" height="19.6" fill="#9a7f55"/>
+<rect x="944.6" y="176.4" width="5" height="21.6" fill="#2f5e7d"/>
+<rect x="944.6" y="179.4" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="950.4" y="178.4" width="7" height="19.6" fill="#7a3e3a"/>
+<rect x="950.4" y="181.4" width="7" height="1.5" fill="#000" opacity=".25"/>
+<rect x="958.2" y="180.8" width="5" height="17.2" fill="#6f8a99"/>
+<rect x="958.2" y="183.8" width="5" height="1.5" fill="#000" opacity=".25"/>
+<rect x="810" y="198" width="160" height="4" fill="#3a2a1d"/>
+<rect x="806" y="12" width="168" height="8" fill="#4a3424"/>
+<rect x="806" y="18" width="6" height="186" fill="#3a2a1d"/><rect x="968" y="18" width="6" height="186" fill="#3a2a1d"/>
+<circle cx="480" cy="92" r="92" fill="#1c3a63"/><circle class="lwin" cx="480" cy="92" r="84" fill="#2c5a8a"/>
+<g class="tod-stars"><circle cx="440" cy="40" r="1.3" fill="#e8f0ff"/><circle cx="462" cy="70" r="1" fill="#e8f0ff"/><circle cx="420" cy="62" r="1.1" fill="#e8f0ff"/><circle cx="545" cy="112" r="1" fill="#e8f0ff"/><circle cx="430" cy="118" r="1.2" fill="#e8f0ff"/><circle cx="505" cy="34" r=".9" fill="#e8f0ff"/></g>
+<g class="tod-sun"><circle cx="512" cy="64" r="30" fill="#ffe7a8" opacity=".35"/><circle cx="512" cy="64" r="16" fill="#fff2c8"/></g>
+<g class="tod-moon"><circle cx="522" cy="62" r="20" fill="#eef3fb"/><circle class="lwin" cx="530" cy="58" r="17" fill="#2c5a8a"/></g>
+<path d="M396 92 h168 M480 8 v168" stroke="#173052" stroke-width="5"/><circle cx="480" cy="92" r="84" fill="none" stroke="#3b2a1d" stroke-width="9"/>
+<circle cx="564.0" cy="92.0" r="3.2" fill="#8a6a3a"/>
+<circle cx="555.7" cy="128.4" r="3.2" fill="#8a6a3a"/>
+<circle cx="532.4" cy="157.7" r="3.2" fill="#8a6a3a"/>
+<circle cx="498.7" cy="173.9" r="3.2" fill="#8a6a3a"/>
+<circle cx="461.3" cy="173.9" r="3.2" fill="#8a6a3a"/>
+<circle cx="427.6" cy="157.7" r="3.2" fill="#8a6a3a"/>
+<circle cx="404.3" cy="128.4" r="3.2" fill="#8a6a3a"/>
+<circle cx="396.0" cy="92.0" r="3.2" fill="#8a6a3a"/>
+<circle cx="404.3" cy="55.6" r="3.2" fill="#8a6a3a"/>
+<circle cx="427.6" cy="26.3" r="3.2" fill="#8a6a3a"/>
+<circle cx="461.3" cy="10.1" r="3.2" fill="#8a6a3a"/>
+<circle cx="498.7" cy="10.1" r="3.2" fill="#8a6a3a"/>
+<circle cx="532.4" cy="26.3" r="3.2" fill="#8a6a3a"/>
+<circle cx="555.7" cy="55.6" r="3.2" fill="#8a6a3a"/>
+<rect x="340" y="10" width="20" height="200" fill="#3a2a1d"/><rect x="343" y="10" width="5" height="200" fill="#56402c"/>
+<rect x="600" y="10" width="20" height="200" fill="#3a2a1d"/><rect x="603" y="10" width="5" height="200" fill="#56402c"/>
+<path d="M-10 204 H970 V250 H-10 Z" fill="#101b30"/>
+<ellipse cx="480" cy="232" rx="210" ry="20" fill="url(#lpool)"/><ellipse cx="480" cy="232" rx="210" ry="20" fill="none" stroke="#3d6c96" stroke-width="2"/>
+<g class="ripple"><ellipse cx="522" cy="234" rx="16" ry="3.2" fill="#dfeaf8" opacity=".55"/></g>
+<path class="rip2" d="M380 236 q20 -3 40 0 M560 228 q18 -3 36 0" stroke="#7fa8cf" stroke-width="1.4" fill="none" opacity=".6"/>
+<g class="beams"><path d="M430 40 L380 232 L470 232 L478 40 Z" fill="url(#lbeam)"/><path d="M500 40 L506 232 L600 232 L540 40 Z" fill="url(#lbeam)"/></g>
+<circle class="mote" cx="490.0" cy="62.5" r="0.8" fill="#e8f2ff" style="animation-delay:4.5s"/>
+<circle class="mote" cx="538.8" cy="152.9" r="0.8" fill="#e8f2ff" style="animation-delay:5.7s"/>
+<circle class="mote" cx="561.9" cy="133.0" r="1.3" fill="#e8f2ff" style="animation-delay:5.2s"/>
+<circle class="mote" cx="576.0" cy="155.7" r="1" fill="#e8f2ff" style="animation-delay:1.8s"/>
+<circle class="mote" cx="442.0" cy="189.9" r="1.3" fill="#e8f2ff" style="animation-delay:3.5s"/>
+<circle class="mote" cx="540.4" cy="190.5" r="0.8" fill="#e8f2ff" style="animation-delay:1.5s"/>
+<circle class="mote" cx="550.3" cy="166.2" r="1" fill="#e8f2ff" style="animation-delay:1.2s"/>
+<circle class="mote" cx="525.9" cy="90.7" r="1" fill="#e8f2ff" style="animation-delay:1.9s"/>
+<circle class="mote" cx="518.5" cy="121.7" r="1" fill="#e8f2ff" style="animation-delay:3.7s"/>
+<circle class="mote" cx="416.9" cy="170.3" r="1.3" fill="#e8f2ff" style="animation-delay:5.3s"/>
+<circle class="mote" cx="486.4" cy="116.4" r="1.3" fill="#e8f2ff" style="animation-delay:5.9s"/>
+<circle class="mote" cx="549.3" cy="120.2" r="1.3" fill="#e8f2ff" style="animation-delay:0.4s"/>
+<circle class="mote" cx="443.1" cy="94.3" r="1.3" fill="#e8f2ff" style="animation-delay:5.7s"/>
+<circle class="mote" cx="524.6" cy="160.3" r="1" fill="#e8f2ff" style="animation-delay:1.3s"/>
+<path d="M210 206 L236 40 M230 206 L256 40" stroke="#6b4a2c" stroke-width="3"/>
+<path d="M210.0 206.0 L230.0 206.0" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M212.9 187.6 L232.9 187.6" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M215.8 169.1 L235.8 169.1" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M218.7 150.7 L238.7 150.7" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M221.6 132.2 L241.6 132.2" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M224.4 113.8 L244.4 113.8" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M227.3 95.3 L247.3 95.3" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M230.2 76.9 L250.2 76.9" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M233.1 58.4 L253.1 58.4" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M700 206 L726 40 M720 206 L746 40" stroke="#6b4a2c" stroke-width="3"/>
+<path d="M700.0 206.0 L720.0 206.0" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M702.9 187.6 L722.9 187.6" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M705.8 169.1 L725.8 169.1" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M708.7 150.7 L728.7 150.7" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M711.6 132.2 L731.6 132.2" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M714.4 113.8 L734.4 113.8" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M717.3 95.3 L737.3 95.3" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M720.2 76.9 L740.2 76.9" stroke="#6b4a2c" stroke-width="2.2"/>
+<path d="M723.1 58.4 L743.1 58.4" stroke="#6b4a2c" stroke-width="2.2"/>
+<rect x="68" y="10" width="44" height="4" rx="2" fill="#8a6a3a"/><rect x="70" y="14" width="40" height="70" fill="#2f5e7d"/><rect x="76" y="22" width="28" height="54" fill="none" stroke="#d9c9a2" stroke-opacity=".5" stroke-width="1.2"/><path d="M82 34 h16 M82 44 h16 M84 54 h12 M82 64 h16" stroke="#d9c9a2" stroke-opacity=".55" stroke-width="2"/><rect x="68" y="84" width="44" height="4" rx="2" fill="#8a6a3a"/>
+<rect x="878" y="10" width="44" height="4" rx="2" fill="#8a6a3a"/><rect x="880" y="14" width="40" height="70" fill="#7a3e3a"/><rect x="886" y="22" width="28" height="54" fill="none" stroke="#d9c9a2" stroke-opacity=".5" stroke-width="1.2"/><path d="M892 34 h16 M892 44 h16 M894 54 h12 M892 64 h16" stroke="#d9c9a2" stroke-opacity=".55" stroke-width="2"/><rect x="878" y="84" width="44" height="4" rx="2" fill="#8a6a3a"/>
+<ellipse cx="250" cy="216" rx="120" ry="30" fill="url(#lcandle)" class="cglow"/>
+<path d="M150 214 h190 l-8 10 h-174 Z" fill="#5a3a22"/><rect x="160" y="224" width="10" height="26" fill="#4a2f1b"/><rect x="320" y="224" width="10" height="26" fill="#4a2f1b"/>
+<path d="M184 212 q36 -10 72 0 q36 -10 72 0 v4 h-144 Z" fill="#e9dcbc"/><path d="M256 202 v13" stroke="#b9a77d" stroke-width="1.4"/><path d="M196 207 h46 M196 210 h40 M268 207 h46 M268 210 h38" stroke="#8a7a5a" stroke-width="1"/><rect x="180" y="210" width="8" height="8" rx="4" fill="#c9a76a"/><rect x="324" y="210" width="8" height="8" rx="4" fill="#c9a76a"/>
+<rect x="300" y="198" width="30" height="7" fill="#7a3e3a"/><rect x="302" y="191" width="26" height="7" fill="#2f5e7d"/><rect x="304" y="185" width="22" height="6" fill="#8a6a3a"/>
+<rect x="166" y="196" width="10" height="17" fill="#efe3c6"/><rect x="163" y="212" width="16" height="3" fill="#8a6a3a"/><path class="cf" d="M171 196 C166 190 169 184 171 180 C173 184 176 190 171 196 Z" fill="#ffc56b"/>
+</svg>
+    <figcaption class="vista-cap" id="shelfCap"></figcaption>
+  </figure>
+
   <div class="sieve">
     <div class="seek">
-      <span class="mark" aria-hidden="true">⌕</span>
+      <span class="mark" aria-hidden="true"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-search"/></svg></span>
       <input id="seek" type="search" placeholder="Search names, places, anything written down…" aria-label="Search the codex">
     </div>
     <div class="kinds" id="kinds"></div>
@@ -1182,7 +1988,7 @@
   <div class="count">
     <span id="count"></span>
     <span id="tagnow"></span>
-    <span style="display:flex; gap:14px; align-items:center;">
+    <span style="display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; max-width:100%;">
       <span class="views" id="views">
         <button data-view="scroll" class="on">Scroll</button>
         <button data-view="web">Web</button>
@@ -1200,6 +2006,7 @@
     </span>
   </div>
 
+  <div id="lorePack"></div>
   <main class="entries" id="entries"></main>
   <main class="timeline" id="timeline" hidden></main>
 
@@ -1211,7 +2018,7 @@
   </div>
 
   <footer class="foot">
-    <span class="build" title="Which version of this file you are running">build 2026-08-25 · calendar+dm-fix</span>
+    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended</span>
         <span><span class="pulse" id="pulse"></span><span id="link">Bound to the party ledger</span></span>
   </footer>
 </div>
@@ -1223,27 +2030,19 @@
 </div>
 
 <script type="module">
-  // ---------------------------------------------------------------------
-  // Paste the SAME firebaseConfig you used in the Session Log's index.html.
-  // The codex lives in the same project, in its own `codex` collection —
-  // it never touches your calendar data.
-  // ---------------------------------------------------------------------
- const firebaseConfig = {
-  apiKey: "AIzaSyC2R8YNRj8uquc1tQrXAn61jS7RguuCs8I",
-  authDomain: "dungeons-and-dragons-calendar.firebaseapp.com",
-  projectId: "dungeons-and-dragons-calendar",
-  storageBucket: "dungeons-and-dragons-calendar.firebasestorage.app",
-  messagingSenderId: "40367480079",
-  appId: "1:40367480079:web:a24a908a439219ffa5727a",
-  };
-
-  // Same party list as the Session Log.
-  const ROSTER = ["Ren", "Altaan", "Juzou", "Yanchu", "Me Homaa"];
-  // ---------------------------------------------------------------------
-
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc , getDocs}
-    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  // Everything shared (settings, Firebase, signing in, the lock, the DM's
+  // desk) lives in fn-core.js, the same for every page.
+  const core = await import('./fn-core.js?v=202612114').catch(e => {
+    console.error('fn-core.js did not load:', e);
+    document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b0e18;color:#f3e9d4;font:17px Georgia,serif;padding:24px;text-align:center"><div><strong>fn-core.js is missing.</strong><br>Upload it next to the pages, with fn-theme.css and fn-icons.svg (README, Step 2).</div></div>');
+    throw e;
+  });
+  const { firebaseConfig, ROSTER, GOOGLE_CLIENT_ID, SHARED_CALENDAR_ID, FB, fnConfigured, openDb,
+          collection, doc, deleteField, query: fsQuery, where: fsWhere, orderBy: fsOrderBy, limit: fsLimit, arrayUnion, writeBatch,
+          onSnapshot, setDoc, deleteDoc, getDoc, getDocs, getDocsFresh,
+          fnSetupNotice, fnShout, dbTrouble, cmp, fnToday, fnOfferDM, fnGuard, fnUnguard, fnOkToClose, fnDirty,
+          SEC, DM_NAME, askDMKey, pinIdentity, watchColl, fetchColl, vaultPut, vaultPatch, vaultDelete,
+          vaultOn, hasHiddenText, feedAdd, mountDesk } = core;
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -1303,11 +2102,20 @@
   const DISP_NAME = Object.fromEntries(DISPOSITIONS.map(d => [d.id, d.name]));
   const DISP_HEX = { unknown:'#8d8a80', ally:'#5f8f42', neutral:'#c9b87a', hostile:'#c04529', deceased:'#6b6660' };
 
-  const configured = firebaseConfig.apiKey !== "PASTE_ME";
-  $('notice').classList.toggle('show', !configured);
+  const configured = fnConfigured;
+  fnSetupNotice($('notice'));
 
   let db = null;
-  if (configured) db = getFirestore(initializeApp(firebaseConfig));
+  if (configured) db = openDb();
+
+  // The filter bar sticks to the top on a long list; mark it while it does.
+  { const sv = document.querySelector('.sieve');
+    if (sv && 'IntersectionObserver' in window){
+      const mark = document.createElement('div'); mark.style.cssText = 'height:1px;margin-bottom:-1px';
+      sv.before(mark);
+      new IntersectionObserver(([en]) => sv.classList.toggle('stuck', !en.isIntersecting && en.boundingClientRect.top < 60),
+        { rootMargin: '-53px 0px 0px 0px' }).observe(mark);
+    } }
 
   let codex = {};                 // { id: entry }
   let shownNow = [];              // whatever the list is showing, in order
@@ -1328,12 +2136,9 @@
   });
   const dmName = localStorage.getItem('session-log-dm-name');
   const isDM = localStorage.getItem('session-log-is-dm') === 'true';
-  if (isDM) {
-    const o = document.createElement('option');
-    o.value = dmName || 'the DM';
-    o.textContent = (dmName || 'the DM') + ' (DM)';
-    $('who').appendChild(o);
-    if (!me) me = o.value;
+  if (isDM || dmReal) {   // a device holding the DM key counts, wherever DM view was unlocked
+    const o = fnOfferDM($('who'));
+    if (o && !me) me = o.value;
   }
   if (me) $('who').value = me;
   $('who').addEventListener('change', () => {
@@ -1388,17 +2193,18 @@
   const NATION_ORDER = ['water','earth','fire','air','spirit','none'];
 
   function applySort(list){
-    const byName = (a, b) => a.name.localeCompare(b.name);
+    const byName = (a, b) => cmp(a.name, b.name);
     switch(sort){
       case 'za':     return list.sort((a, b) => byName(b, a));
-      case 'new':    return list.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
-      case 'old':    return list.sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+      case 'new':    return list.sort((a, b) => cmp(b.at, a.at));
+      case 'old':    return list.sort((a, b) => cmp(a.at, b.at));
       case 'kind':   return list.sort((a, b) =>
                        KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || byName(a, b));
       case 'nation': return list.sort((a, b) =>
                        NATION_ORDER.indexOf(a.nation || 'none') - NATION_ORDER.indexOf(b.nation || 'none') || byName(a, b));
       case 'bonds':  return list.sort((a, b) => {
-                       const w = e => (e.links?.length || 0) + inbound(e.id).length;
+                       const w = e => (e.links || []).filter(k => codex[k] && canRead(codex[k])).length
+                                    + inbound(e.id).filter(b => canRead(b)).length;
                        return w(b) - w(a) || byName(a, b);
                      });
       default:       return list.sort(byName);
@@ -1451,7 +2257,7 @@
   }
 
   function rank(e, raw, toks){
-    const nm = e.name.toLowerCase(), body = hay(e), all = nm + ' ' + body;
+    const nm = String(e.name||'').toLowerCase(), body = hay(e), all = nm + ' ' + body;
     if (nm === raw) return 120;
     if (nm.startsWith(raw)) return 100;
     if (nm.includes(raw)) return 85;
@@ -1486,7 +2292,11 @@
   }
 
   function render(){
-    const all = Object.entries(codex).map(([id, e]) => ({ id, ...e }));
+    paintLorePack();
+    try { paintShelf(); } catch (e){}
+    // Only what this reader may see — the tallies and "x of y" must not hint
+    // at hidden or private entries by their count.
+    const all = Object.entries(codex).map(([id, e]) => ({ id, ...e })).filter(e => canRead(e));
 
     NATIONS.forEach(n => {
       const el = document.querySelector(`[data-tally="${n.id}"]`);
@@ -1502,7 +2312,7 @@
     if (query){
       shown = shown.map(e => ({ ...e, sc: rank(e, query, toks) })).filter(e => e.sc > 0);
       loose = shown.length > 0 && shown.every(e => e.sc <= 20);
-      shown.sort((a,b) => b.sc - a.sc || a.name.localeCompare(b.name));
+      shown.sort((a,b) => b.sc - a.sc || cmp(a.name, b.name));
     } else {
       shown = applySort(shown);
     }
@@ -1610,8 +2420,8 @@
   // into an "unplaced" group at the end so nothing quietly disappears.
   function renderTimeline(shown){
     const placed = shown.filter(e => Number.isFinite(e.seq)).sort((a, b) =>
-      a.seq - b.seq || a.name.localeCompare(b.name));
-    const loose = shown.filter(e => !Number.isFinite(e.seq)).sort((a, b) => a.name.localeCompare(b.name));
+      a.seq - b.seq || cmp(a.name, b.name));
+    const loose = shown.filter(e => !Number.isFinite(e.seq)).sort((a, b) => cmp(a.name, b.name));
 
     const beat = e => `
       <button class="entry beat${e.rumour ? ' rumour' : ''}${e.secret ? ' veiled' : ''}${e.disp === 'deceased' ? ' gone' : ''}"
@@ -1656,7 +2466,7 @@
   function drawRecent(){
     const box = $('recent');
     const list = recentIds.map(id => codex[id] ? { id, ...codex[id] } : null)
-      .filter(e => e && !(e.secret && !dmEyes)).slice(0, 6);
+      .filter(e => e && canRead(e)).slice(0, 6);
     if (!list.length){ box.innerHTML = ''; return; }
     box.innerHTML = '<span class="lab2">Just looked at</span>' + list.map(e =>
       `<button data-id="${esc(e.id)}" data-n="${esc(e.nation || 'none')}">${esc(e.name)}</button>`).join('');
@@ -1673,7 +2483,7 @@
     const open = $('veil').classList.contains('open');
 
     if (open && openId){
-      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft'){
+      if (!typing && (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft')){   // not while writing a note
         ev.preventDefault(); stepEntry(ev.key === 'ArrowRight' ? 1 : -1);
       }
       return;
@@ -1710,7 +2520,12 @@
                  title="${out ? 'The party can read this — click to take it back' : 'Hidden from the party — click to reveal'}"
                  >${body}<span class="mk">${out ? '\u25ce' : '\u2726'}</span></span>`;
       }
-      return out ? body : `<span class="redact" aria-label="not yet known">${body}</span>`;
+      if (out) return body;
+      // Not yet revealed: the words themselves never reach a player's page
+      // (find-in-page, copy and screen readers would all find hidden text).
+      // A blank bar about as long as the passage stands in for them.
+      const len = Math.max(4, Math.min(48, body.replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, 'x').length));
+      return `<span class="redact" role="img" aria-label="not yet known">${'\u2007'.repeat(len)}</span>`;
     });
   }
 
@@ -1718,13 +2533,15 @@
     const byName = {};
     Object.entries(codex).forEach(([id, e]) => {
       if (!canRead(e)) return;                         // don't leak anything through a link
-      byName[e.name.toLowerCase()] = { id, ...e };
+      byName[String(e.name||'').toLowerCase()] = { id, ...e };
       (e.aliases || []).forEach(a => {                 // [[Blue Spirit]] finds Zuko
         const k = a.trim().toLowerCase();
         if (k && !byName[k]) byName[k] = { id, ...e };
       });
     });
-    return esc(text).replace(/\[\[([^\]]{1,70})\]\]/g, (_, raw) => {
+    const unesc = s => s.replace(/&(amp|lt|gt|quot|#39);/g, (m, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" }[k]));
+    return esc(text).replace(/\[\[([^\]]{1,70})\]\]/g, (_, escaped) => {
+      const raw = unesc(escaped);
       const hit = byName[raw.trim().toLowerCase()];
       return hit
         ? `<button class="ilink" data-goto="${esc(hit.id)}" data-nation="${esc(hit.nation || 'none')}">${esc(raw)}</button>`
@@ -1754,12 +2571,14 @@
   function openEntry(id, viaTrail){
     const e = codex[id];
     if (!e) return;
+    if (!canRead(e)) return;      // nothing may open an entry this reader can't see
     openId = id;
     remember(id);
     if (!viaTrail) trail = [];
 
-    const out = (e.links || []).map(k => codex[k] ? { id: k, ...codex[k] } : null).filter(Boolean);
-    const back = inbound(id);
+    // connections to entries this reader can't see stay invisible, both ways
+    const out = (e.links || []).map(k => codex[k] ? { id: k, ...codex[k] } : null).filter(o => o && canRead(o));
+    const back = inbound(id).filter(b => canRead(b));
 
     const leaf = $('leaf');
     leaf.dataset.nation = e.nation || 'none';
@@ -1817,7 +2636,7 @@
           ${pinsFor(id).length
             ? pinsFor(id).map(pn => `
                 <div class="pinrow">
-                  <span>📍 ${esc(pn.label || 'Pin on the atlas')} —
+                  <span><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-pin"/></svg> ${esc(pn.label || 'Pin on the atlas')} —
                     <span class="state">${pn.secret ? 'hidden from the party' : 'visible on the map'}</span></span>
                   <button data-pin="${esc(pn.id)}" data-to="${pn.secret ? '0' : '1'}">
                     ${pn.secret ? 'Reveal on the map' : 'Hide on the map'}</button>
@@ -1873,7 +2692,8 @@
         </span>
       </div>
     `;
-    leaf.querySelector('.shut').addEventListener('click', shut);
+    fnGuard(leaf);   // typing here makes closing by hand ask first
+    leaf.querySelector('.shut').addEventListener('click', dismiss);
     leaf.querySelectorAll('[data-step]').forEach(b =>
       b.addEventListener('click', () => stepEntry(Number(b.dataset.step))));
     leaf.querySelector('[data-act="edit"]').addEventListener('click', () => openForm(id));
@@ -1883,16 +2703,16 @@
       b.addEventListener('click', async () => {
         if (!db) return;
         const hide = b.dataset.to === '1';
-        await setDoc(doc(db, 'atlas', b.dataset.pin), { secret: hide }, { merge: true });
+        await vaultPatch('atlas', b.dataset.pin, { secret: hide });
         // If this entry was created by that pin, the two move together.
         if (e.fromPin === b.dataset.pin)
-          await setDoc(doc(db, 'codex', id), { secret: hide }, { merge: true });
+          await vaultPatch('codex', id, { secret: hide });
       }));
 
     const revealBtn = leaf.querySelector('.reveal');
     if (revealBtn) revealBtn.addEventListener('click', async () => {
       if (!db) return;
-      await setDoc(doc(db, 'codex', id), { secret: false }, { merge: true });
+      await vaultPatch('codex', id, { secret: false });
       openEntry(id, true);
     });
 
@@ -1901,8 +2721,9 @@
       if (!db || !me) return;
       $('jotword').textContent = 'Pinning…';
       try {
-        await setDoc(doc(db, 'codex', id), { notes: { [me]: $('jot').value.trim() } }, { merge: true });
+        await vaultPatch('codex', id, { notes: { [me]: $('jot').value.trim() } });
         $('jotword').textContent = 'Pinned ✓';
+        fnGuard(leaf);   // saved: closing no longer needs to ask
       } catch (err) { console.error(err); $('jotword').textContent = 'Failed — see console'; }
     });
 
@@ -1934,8 +2755,7 @@
       el.addEventListener('click', async () => {
         if (!db || !me) return;
         const opening = el.dataset.tell === 'open';
-        await setDoc(doc(db, 'codex', id),
-          opening ? { private: '', toldBy: me } : { private: me }, { merge: true });
+        await vaultPatch('codex', id, opening ? { private: '', toldBy: me } : { private: me });
         openEntry(id, true);
       }));
 
@@ -1945,7 +2765,7 @@
         const n = Number(el.dataset.veil);
         const now = new Set(codex[id]?.shown || []);
         now.has(n) ? now.delete(n) : now.add(n);
-        await setDoc(doc(db, 'codex', id), { shown: [...now].sort((a,b) => a-b) }, { merge: true });
+        await vaultPatch('codex', id, { shown: [...now].sort((a,b) => a-b) });
         openEntry(id, true);
       }));
 
@@ -1958,6 +2778,7 @@
   function openForm(id, prefill){
     const e = id ? codex[id] : null;
     const leaf = $('leaf');
+    openId = null;   // the panel holds a form now, not an entry: live updates and the arrow keys leave it alone
     leaf.dataset.nation = e ? (e.nation || 'none') : 'none';
     leaf.innerHTML = `
       <button class="shut" aria-label="Close">×</button>
@@ -2149,11 +2970,11 @@
         from = open;
         const q = typed.toLowerCase().trim();
         matches = Object.entries(codex)
-          .filter(([k,en]) => k !== id && !(en.secret && !dmEyes))   // never link an entry to itself
+          .filter(([k,en]) => k !== id && canRead(en))   // never itself, never something hidden from this reader
           .map(([k,en]) => ({ id:k, ...en }))
-          .filter(en => !q || en.name.toLowerCase().includes(q) ||
+          .filter(en => !q || String(en.name||'').toLowerCase().includes(q) ||
                         (en.aliases||[]).some(a => a.toLowerCase().includes(q)))
-          .sort((a,b) => a.name.localeCompare(b.name))
+          .sort((a,b) => cmp(a.name, b.name))
           .slice(0, 8);
         cursor = 0;
         if (!matches.length && !q) return close();
@@ -2192,7 +3013,7 @@
           ev.preventDefault();
           const b = btns[cursor];
           take(b.dataset.new ? ta.value.slice(from+2, ta.selectionStart).trim() : matches[Number(b.dataset.i)].name);
-        } else if (ev.key === 'Escape'){ ev.preventDefault(); close(); }
+        } else if (ev.key === 'Escape'){ ev.preventDefault(); ev.stopPropagation(); close(); }   // just the suggestions, not the form
       });
     })();
 
@@ -2203,7 +3024,8 @@
 
     function drawChosen(){
       const box = $('f-chosen');
-      box.innerHTML = [...chosen].map(k => codex[k] ? `
+      // links to hidden entries stay in place when a player edits, just unseen
+      box.innerHTML = [...chosen].map(k => (codex[k] && canRead(codex[k])) ? `
         <div class="row" data-k="${esc(k)}">
           <span class="who">${esc(codex[k].name)}</span>
           <input maxlength="28" placeholder="how are they connected?" value="${esc(rels[k] || '')}">
@@ -2221,10 +3043,10 @@
     function drawPicks(){
       const q = $('f-pick').value.toLowerCase().trim();
       const others = Object.entries(codex)
-        .filter(([k]) => k !== id)
+        .filter(([k, v]) => k !== id && canRead(v))           // never offer what this reader can't see
         .map(([k, v]) => ({ id: k, ...v }))
-        .filter(v => !q || v.name.toLowerCase().includes(q))
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .filter(v => !q || String(v.name||'').toLowerCase().includes(q))
+        .sort((a, b) => cmp(a.name, b.name));
 
       $('f-picklist').innerHTML = others.length
         ? others.map(v => `<button type="button" class="pick${chosen.has(v.id) ? ' on' : ''}" data-pick="${esc(v.id)}">
@@ -2246,7 +3068,8 @@
     drawChosen();
     $('f-pick').addEventListener('input', drawPicks);
 
-    leaf.querySelector('.shut').addEventListener('click', shut);
+    fnGuard(leaf);   // typing here makes closing by hand ask first
+    leaf.querySelector('.shut').addEventListener('click', dismiss);
     $('f-save').addEventListener('click', () => save(id, [...chosen], rels));
     $('veil').classList.add('open');
     $('f-name').focus();
@@ -2297,7 +3120,8 @@
     say('Writing…');
     try {
       const key = id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
-      await setDoc(doc(db, 'codex', key), entry, { merge: true });
+      await vaultPatch('codex', key, entry);
+      if (!id && !entry.secret && !entry.private) feedAdd('entry', `${me || 'Someone'} added ${entry.name || 'an entry'} to the codex`, 'codex.html#' + key);
       shut();
     } catch (err) {
       console.error(err);
@@ -2313,8 +3137,8 @@
       // holding a connection to something that no longer exists.
       const pointers = inbound(id);
       await Promise.all(pointers.map(p =>
-        setDoc(doc(db, 'codex', p.id), { links: p.links.filter(k => k !== id) }, { merge: true })));
-      await deleteDoc(doc(db, 'codex', id));
+        vaultPatch('codex', p.id, { links: p.links.filter(k => k !== id) })));
+      await vaultDelete('codex', id);
       trail = [];
       shut();
     }
@@ -2328,7 +3152,9 @@
     w.classList.toggle('bad', !!bad);
   }
 
-  function shut(){ $('veil').classList.remove('open'); openId = null; clearHash(); }
+  function shut(){ fnUnguard($('leaf')); $('veil').classList.remove('open'); openId = null; clearHash(); }
+  // closing by hand (Escape, outside, ×) asks first if a form has unsaved writing in it
+  function dismiss(){ if (fnOkToClose($('leaf'))) shut(); }
 
   // Deep links — codex.html#<entryId> opens that entry straight away, which
   // is what the Atlas pins and any shared link point at.
@@ -2338,12 +3164,13 @@
   function openFromHash(){
     const id = decodeURIComponent(location.hash.slice(1));
     if (!id) return;
-    if (codex[id] && !(codex[id].secret && !dmEyes)) openEntry(id);
+    if (codex[id] && canRead(codex[id])) openEntry(id);
     else clearHash();
   }
-  window.addEventListener('hashchange', openFromHash);
-  $('veil').addEventListener('click', e => { if (e.target.id === 'veil') shut(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') shut(); });
+  window.addEventListener('hashchange', () => { if (fnOkToClose($('leaf'))) openFromHash(); });   // not over unsaved writing
+  $('veil').addEventListener('click', e => { if (e.target.id === 'veil') dismiss(); });
+  // Escape closes whatever is on top: the DM's key box first, then the panel
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('veil').classList.contains('open') && !$('lockveil')?.classList.contains('open')) dismiss(); });
   $('inscribe').addEventListener('click', () => openForm(null));
 
   // =====================================================================
@@ -2376,7 +3203,7 @@
   let nodes = [], edges = [], seats = new Map();   // seats: id -> {x,y}, kept across rebuilds
   let pinnedLayout = null;      // an arrangement the party chose to keep
   let cam = { x: 0, y: 0, k: 1 };
-  let hot = null, held = null, raf = null, heat = 0;
+  let hot = null, held = null, raf = null, heat = 0, calm = 0;   // calm: frames in a row with nothing moving
   let pointer = { down:false, moved:0, sx:0, sy:0, lx:0, ly:0, panning:false };
   let pinch = null;
 
@@ -2402,9 +3229,14 @@
     webTrimmed = 0;
     if (visible.length > WEB_CAP){
       const pull = {};
-      visible.forEach(v => { pull[v.id] = (v.links || []).length; });
-      visible.forEach(v => (v.links || []).forEach(k => { if (k in pull) pull[k]++; }));
-      visible.sort((a, b) => (pull[b.id] - pull[a.id]) || a.name.localeCompare(b.name));
+      // only count links to entries this reader can actually see, or a hidden
+      // one would quietly inflate a visible entry's place in the ordering
+      visible.forEach(v => { pull[v.id] = 0; });
+      visible.forEach(v => (v.links || []).forEach(k => {
+        if (!(k in pull)) return;
+        pull[v.id]++; pull[k]++;
+      }));
+      visible.sort((a, b) => (pull[b.id] - pull[a.id]) || cmp(a.name, b.name));
       webTrimmed = visible.length - WEB_CAP;
       visible = visible.slice(0, WEB_CAP);
     }
@@ -2441,7 +3273,8 @@
   }
 
   function settle(){
-    if (!nodes.length) return;
+    if (!nodes.length) return 0;
+    let most = 0;   // the furthest any bubble moved this frame
     const box = cv.getBoundingClientRect();
     const damp = 0.84, step = heat;
 
@@ -2475,11 +3308,13 @@
       n.vy -= n.y * gravity * step;
       if (n === held) { n.vx = n.vy = 0; return; }
       n.vx *= damp; n.vy *= damp;
-      n.x += Math.max(-18, Math.min(18, n.vx));
-      n.y += Math.max(-18, Math.min(18, n.vy));
+      const mx = Math.max(-18, Math.min(18, n.vx)), my = Math.max(-18, Math.min(18, n.vy));
+      n.x += mx; n.y += my;
+      most = Math.max(most, Math.abs(mx) + Math.abs(my));
     });
 
     heat = Math.max(heat * 0.985, 0.06);
+    return most;
   }
 
   function toWorld(px, py){
@@ -2597,7 +3432,7 @@
         cx.fillStyle = '#e8dcbe';
         cx.font = `${Math.max(9, 11/cam.k)}px Spectral, Georgia, serif`;
         cx.textAlign = 'center'; cx.textBaseline = 'top';
-        const label = n.e.name.length > 22 ? n.e.name.slice(0, 21) + '…' : n.e.name;
+        const nm0 = String(n.e.name || 'Unnamed'); const label = nm0.length > 22 ? nm0.slice(0, 21) + '…' : nm0;
         cx.fillText(label, n.x, n.y + n.r + 5/cam.k);
       }
     });
@@ -2608,11 +3443,15 @@
 
   function tick(){
     if (view !== 'web'){ raf = null; return; }
-    settle(); paint();
+    const most = settle(); paint();
     nodes.forEach(n => seats.set(n.id, { x: n.x, y: n.y }));
+    // once the bubbles have come to rest and no one is holding one, stop drawing until
+    // something changes (a touch, a zoom, new entries): spin() starts it again
+    calm = (most < 0.08 || heat <= 0.0601) && !pointer.down && !pinch ? calm + 1 : 0;
+    if (calm > (most < 0.08 ? 20 : 360)){ raf = null; calm = 0; return; }
     raf = requestAnimationFrame(tick);
   }
-  function spin(){ if (view === 'web' && !raf) raf = requestAnimationFrame(tick); }
+  function spin(){ calm = 0; if (view === 'web' && !raf) raf = requestAnimationFrame(tick); }
 
   // ---- interaction ----
   cv.addEventListener('pointerdown', ev => {
@@ -2752,209 +3591,7 @@
     preview = on;
     if (on) sessionStorage.setItem('fn-preview','yes');
     else sessionStorage.removeItem('fn-preview');
-  
-  // =====================================================================
-  // The DM's desk, available on every page. It pulls what it needs when
-  // opened rather than holding listeners, so carrying it around costs
-  // nothing until you actually use it.
-  // =====================================================================
-  const DESK = { codex:{}, atlas:{}, quests:{}, downtime:{}, prep:{},
-                 official:null, lastReveal:null, loaded:false };
-
-  async function deskFetch(){
-    const [c,a,q,d,p,meta] = await Promise.all([
-      getDocs(collection(db,'codex')),  getDocs(collection(db,'atlas')),
-      getDocs(collection(db,'quests')), getDocs(collection(db,'downtime')),
-      getDocs(collection(db,'prep')),   getDocs(collection(db,'meta')),
-    ]);
-    const grab = (snap, into) => { const o={}; snap.forEach(x => o[x.id]=x.data()); DESK[into]=o; };
-    grab(c,'codex'); grab(a,'atlas'); grab(q,'quests'); grab(d,'downtime'); grab(p,'prep');
-    meta.forEach(x => {
-      if (x.id === 'official')   DESK.official   = x.data();
-      if (x.id === 'lastReveal') DESK.lastReveal = x.data();
-    });
-    DESK.loaded = true;
-  }
-
-  const prepKey = () => DESK.official?.date || 'open';
-
-  function deskQueue(){
-    const out = [];
-    Object.entries(DESK.codex).forEach(([id,e]) => {
-      if (e.secret) out.push({ t:'Entry', h:'#4a90b8', label:e.name,
-        patch:{secret:false}, back:{secret:true}, coll:'codex', id });
-      const marks = String(e.detail||'').match(/\|\|[^|]{1,600}\|\|/g) || [];
-      const shown = new Set(e.shown || []);
-      marks.forEach((raw,n) => {
-        if (shown.has(n)) return;
-        const body = raw.replace(/\|/g,'');
-        out.push({ t:'Passage', h:'#7fd4c1',
-          label:`${e.name} — “${body.slice(0,36)}${body.length>36?'…':''}”`,
-          patch:{ shown:[...shown, n].sort((x,y)=>x-y) }, back:{ shown:[...shown] },
-          coll:'codex', id });
-      });
-    });
-    Object.entries(DESK.atlas).forEach(([id,p]) => {
-      if (p.secret) out.push({ t:'Pin', h:'#5f8f42', label:p.label || 'a place',
-        patch:{secret:false}, back:{secret:true}, coll:'atlas', id });
-    });
-    Object.entries(DESK.quests).forEach(([id,x]) => {
-      if (x.secret) out.push({ t:'Quest', h:'#e0a340', label:x.title,
-        patch:{secret:false}, back:{secret:true}, coll:'quests', id });
-    });
-    return out;
-  }
-
-  function deskDraw(){
-    const q = deskQueue();
-    const flags = Object.entries(DESK.codex).filter(([,e]) => e.flagged).map(([,e]) => e.name)
-      .concat(Object.entries(DESK.quests).filter(([,x]) => x.flagged).map(([,x]) => x.title));
-    const lr = DESK.lastReveal;
-
-    $('deskpanel').innerHTML = `
-      <h2>✦ The DM's desk <button id="deskX" aria-label="Close">×</button></h2>
-
-      <div class="dsec">
-        <h3>Jot it down</h3>
-        <p class="hint2">Goes straight onto your prep for the next session. Enter to save.</p>
-        <input type="text" id="deskJot" maxlength="240" placeholder="Kuzon flinched when the scroll came up…">
-        <div class="rowd"><button class="go3" id="deskJotGo">Add</button>
-          <span class="note2" id="deskJotSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Prep <span class="note2">${DESK.official?.date ? esc(prettyish(DESK.official.date)) : 'no session set'}</span></h3>
-        <textarea id="deskPrep" maxlength="4000">${esc(DESK.prep[prepKey()]?.notes || '')}</textarea>
-        <div class="rowd"><button class="go3" id="deskPrepGo">Save</button>
-          <span class="note2" id="deskPrepSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Waiting to be revealed <span class="note2">${q.length || ''}</span></h3>
-        ${q.length ? q.map((r,i) => `<div class="qline">
-            <span class="tag2" style="--h5:${r.h}">${esc(r.t)}</span>
-            <span class="txt2">${esc(r.label)}</span>
-            <button class="rev" data-r="${i}">Reveal</button>
-          </div>`).join('')
-          : '<p class="note2" style="color:#86d16e">Nothing hidden — they know what you know.</p>'}
-        <div class="undo ${lr?.label ? 'show' : ''}" id="deskUndo">
-          Last revealed: <strong>${esc(lr?.label || '')}</strong>
-          <br><button id="deskUndoGo">Put it back</button>
-        </div>
-      </div>
-
-      <div class="dsec">
-        <h3>Flagged for next time <span class="note2">${flags.length || ''}</span></h3>
-        ${flags.length
-          ? '<p class="note2">' + flags.map(esc).join(' · ') + '</p>'
-          : '<p class="hint2">Nothing flagged. Use ⚑ on an entry or quest to bring it here.</p>'}
-      </div>
-
-      <div class="dsec">
-        <h3>A word to the party</h3>
-        <input type="text" id="deskNotice" maxlength="220" value="${esc(notice?.text || '')}"
-               placeholder="Session moved to 8pm.">
-        <div class="rowd"><button class="go3" id="deskNoticeGo">Post</button>
-          <button class="lite" id="deskNoticeOff">Take down</button>
-          <span class="note2" id="deskNoticeSaid"></span></div>
-      </div>`;
-
-    const P = $('deskpanel');
-    P.querySelector('#deskX').addEventListener('click', deskShut);
-
-    const jot = async () => {
-      const box = P.querySelector('#deskJot'); const line = box.value.trim();
-      if (!line || !db) return;
-      const key = prepKey();
-      const was = DESK.prep[key]?.notes || '';
-      const stamp = new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
-      const next = (was ? was.replace(/\s*$/,'') + '\n' : '') + `• ${line}  (${stamp})`;
-      await setDoc(doc(db,'prep',key), { notes:next, by: (typeof me!=='undefined' && me) || 'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes:next };
-      box.value = '';
-      P.querySelector('#deskPrep').value = next;
-      P.querySelector('#deskJotSaid').textContent = 'Added to prep';
-      setTimeout(()=>{ const el=P.querySelector('#deskJotSaid'); if(el) el.textContent=''; }, 1800);
-    };
-    P.querySelector('#deskJotGo').addEventListener('click', jot);
-    P.querySelector('#deskJot').addEventListener('keydown', e => { if (e.key==='Enter') jot(); });
-
-    P.querySelector('#deskPrepGo').addEventListener('click', async () => {
-      if (!db) return;
-      const key = prepKey(), notes = P.querySelector('#deskPrep').value;
-      await setDoc(doc(db,'prep',key), { notes, by:(typeof me!=='undefined' && me)||'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes };
-      P.querySelector('#deskPrepSaid').textContent = 'Saved';
-    });
-
-    P.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => {
-      const r = q[Number(b.dataset.r)];
-      b.disabled = true; b.textContent = '…';
-      try {
-        await setDoc(doc(db, r.coll, r.id), r.patch, { merge:true });
-        // remember enough to put it back, wherever the DM happens to be
-        await setDoc(doc(db,'meta','lastReveal'),
-          { coll:r.coll, id:r.id, back:r.back, label:r.label, at:new Date().toISOString() });
-        // a pin that made its own entry takes the entry with it
-        const pin = r.coll === 'atlas' ? DESK.atlas[r.id] : null;
-        if (pin?.entry && DESK.codex[pin.entry]?.fromPin === r.id)
-          await setDoc(doc(db,'codex',pin.entry), { secret:false }, { merge:true });
-        await deskFetch(); deskDraw();
-        render();
-      } catch(e){ console.error(e); b.disabled=false; b.textContent='Reveal'; }
-    }));
-
-    P.querySelector('#deskUndoGo')?.addEventListener('click', async () => {
-      if (!db || !DESK.lastReveal) return;
-      const { coll, id, back } = DESK.lastReveal;
-      await setDoc(doc(db, coll, id), back, { merge:true });
-      await setDoc(doc(db,'meta','lastReveal'), { label:'', at:new Date().toISOString() });
-      await deskFetch(); deskDraw();
-      render();
-    });
-
-    P.querySelector('#deskNoticeGo').addEventListener('click', async () => {
-      if (!db) return;
-      const text = P.querySelector('#deskNotice').value.trim();
-      await setDoc(doc(db,'meta','notice'),
-        { text, by:(typeof me!=='undefined' && me)||'the DM', at:new Date().toISOString() });
-      P.querySelector('#deskNoticeSaid').textContent = text ? 'Posted' : 'Cleared';
-    });
-    P.querySelector('#deskNoticeOff').addEventListener('click', async () => {
-      if (!db) return;
-      await setDoc(doc(db,'meta','notice'), { text:'', at:new Date().toISOString() });
-      P.querySelector('#deskNotice').value = '';
-      P.querySelector('#deskNoticeSaid').textContent = 'Taken down';
-    });
-  }
-
-  const prettyish = d => { const [y,m,dd]=String(d).split('-').map(Number);
-    return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); };
-
-  async function deskOpen(){
-    if (!db) return;
-    $('deskover').classList.add('open');
-    $('deskpanel').innerHTML = '<h2>✦ The DM\'s desk</h2><p class="note2">Fetching…</p>';
-    try { await deskFetch(); deskDraw(); }
-    catch(e){ console.error(e); $('deskpanel').innerHTML =
-      '<h2>✦ The DM\'s desk</h2><p class="note2">Couldn\'t reach the ledger — see the console.</p>'; }
-  }
-  function deskShut(){ $('deskover').classList.remove('open'); }
-
-  $('deskBtn').addEventListener('click', deskOpen);
-  $('deskover').addEventListener('click', e => { if (e.target.id === 'deskover') deskShut(); });
-  document.addEventListener('keydown', e => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-    if (e.key === 'Escape') deskShut();
-    if (!typing && (e.key === 'd' || e.key === 'D') && dmReal && !preview){
-      e.preventDefault();
-      $('deskover').classList.contains('open') ? deskShut() : deskOpen();
-    }
-  });
-
-  paintGate();
+    paintGate();
     render();
   }
   $('pvOff').addEventListener('click', () => setPreview(false));
@@ -2989,6 +3626,7 @@
     localStorage.setItem('session-log-is-dm','true');
     sessionStorage.setItem('codex-dm-open','yes');   // older pages read these
     paintGate(); lockShut();
+    { const o = fnOfferDM($('who')); if (o && !me){ me = o.value; $('who').value = me; } }   // write as the DM straight away
     render();
   }
   function dmRevoke(){
@@ -3011,9 +3649,8 @@
         <input id="lq" maxlength="120" value="What was our first campaign called?"></div>
       <div class="fld"><label for="la">Its answer</label><input id="la" maxlength="120" autocomplete="off"></div>
       <div class="row3"><button class="go" id="lgo">Set password</button><span class="say2" id="lw"></span></div>
-      <div class="warn2"><strong>What this does and doesn't do.</strong> It stops someone casually
-        switching to the DM view. It does not encrypt your notes — anyone comfortable with browser
-        dev tools could still read them. Good for keeping surprises; not for anything that matters.</div>`,
+      <div class="warn2"><strong>A curtain, not a vault.</strong> It keeps the DM view to you and
+        your surprises off the table. Anything truly private is still best kept somewhere else.</div>`,
     c => {
       c.querySelector('#lgo').addEventListener('click', async () => {
         const w = c.querySelector('#lw'); w.classList.remove('bad');
@@ -3092,11 +3729,137 @@
   $('dmgate').addEventListener('click', () => {
     if (dmEyes) return dmRevoke();
     if (!db) return alert('Not connected to Firebase yet.');
+    // locked campaign: Firebase itself checks the DM key
+    if (SEC.mode === 'locked') return SEC.dm ? dmGrant() : askDMKey(lockCard, lockBad);
     dmAuth?.hash ? lockUnlock() : lockSetup();
   });
   $('lockveil').addEventListener('click', e => { if (e.target.id === 'lockveil') lockShut(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') lockShut(); });
+  // The DM's desk lives in fn-core.js: the same on every page, and it
+  // knows where the DM's secrets are kept.
+  const desk = mountDesk({ $, isOn: () => dmReal && !preview, notice: () => notice,
+    me: () => (typeof me !== 'undefined' && me) || (typeof myName !== 'undefined' && myName) || '' });
+
   paintGate();
+
+
+  // =====================================================================
+  // Starter lore: general lore for an age four or five Avatar cycles before
+  // Aang (fn-lore.js), offered on the Lore filter. Each piece chosen becomes an
+  // ordinary entry tagged "starter lore", for the party to edit or strike out.
+  // =====================================================================
+  // (declared so render() can call in before this part of the page has run)
+  var LOREPACK = null;
+  async function loadLore(){
+    if (LOREPACK) return LOREPACK;
+    try { LOREPACK = (await import('./fn-lore.js?v=202612114')).LORE || []; }
+    catch (e){ console.warn('Starter lore unavailable:', e); LOREPACK = []; }
+    return LOREPACK;
+  }
+  function loreIcon(n){
+    const ic = { water:'fi-water', earth:'fi-earth', fire:'fi-fire', air:'fi-air', spirit:'fi-spirit' }[n] || 'fi-codex';
+    return `<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#${ic}"/></svg>`;
+  }
+  function loreLeft(pack){ return pack.filter(t => !codex['lore-' + t.key]); }
+  function loreText(t){ return esc(t).replace(/\[\[([^\]]{1,70})\]\]/g, '<strong>$1</strong>'); }
+
+  async function paintLorePack(){
+    const box = $('lorePack'); if (!box) return;
+    const empty = !Object.keys(codex).length;
+    if (!db || view !== 'scroll' || !(kind === 'lore' || empty) || query){ box.innerHTML = ''; return; }
+    const pack = await loadLore(), left = loreLeft(pack);
+    if (!left.length){ box.innerHTML = ''; return; }
+    const started = left.length < pack.length;
+    box.innerHTML = started
+      ? `<section class="fn-card lorepack compact"><p><strong>Starter lore:</strong> ${left.length} more ${left.length === 1 ? 'piece' : 'pieces'} to choose from.</p>
+          <button class="fn-btn" id="lpOpen">Choose</button></section>`
+      : `<section class="fn-card lorepack">
+          <h2>${loreIcon('none')}<span class="grow">Starter lore</span></h2>
+          <p>${pack.length} pieces of general lore for an age four or five Avatar cycles before Aang: bending, spirits,
+            the nations and their old legends. Pick the ones that suit your campaign. Each goes in as an ordinary entry
+            tagged <em>starter lore</em>, so anyone can edit it or strike it out later.</p>
+          <div class="fn-row"><button class="fn-btn gold" id="lpOpen">Choose lore</button></div>
+        </section>`;
+    box.querySelector('#lpOpen').addEventListener('click', openLorePicker);
+  }
+
+  async function openLorePicker(){
+    const pack = await loadLore(), left = loreLeft(pack);
+    if (!left.length) return;
+    const names = new Set(Object.values(codex).map(e => String(e.name || '').trim().toLowerCase()));
+    let m = document.getElementById('lpModal');
+    if (!m){ m = document.createElement('div'); m.id = 'lpModal'; m.className = 'fn-modal'; m.setAttribute('role', 'dialog');
+      m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'lpTitle'); document.body.appendChild(m); }
+    const opener = document.activeElement;
+    m.innerHTML = `<div class="fn-modal-card">
+      <button class="fn-modal-x" id="lpX" aria-label="Close">×</button>
+      <header><h2 id="lpTitle">Starter lore</h2>
+        <p class="fn-hint">Set four or five Avatar cycles before Aang. Legends and rumours are marked as hearsay, and may be
+          wrong on purpose. Untick anything that doesn't fit your campaign; you can edit or strike out the rest later.</p>
+        <div class="lp-tools"><button type="button" id="lpAll">Select all</button> · <button type="button" id="lpNone">Select none</button></div></header>
+      <div class="fn-modal-body">${[['spirit', 'The Avatar and the spirits'], ['water', 'Water'], ['earth', 'Earth'], ['fire', 'Fire'], ['air', 'Air'], ['none', 'The world at large']].map(([n, title]) => {
+        const items = left.filter(t => (t.nation || 'none') === n);
+        if (!items.length) return '';
+        return `<div class="lp-group">${loreIcon(n)} ${esc(title)}</div><ul class="lp-list">${items.map(t => {
+          const have = names.has(t.name.trim().toLowerCase());
+          return `<li><label><input type="checkbox" data-k="${esc(t.key)}" ${have ? '' : 'checked'}>
+              <span class="lp-n">${esc(t.name)}${t.rumour ? '<span class="lp-tag">hearsay</span>' : ''}${have ? '<span class="lp-tag have">you have one called this</span>' : ''}</span>
+              <span class="lp-g">${esc(t.gist)}</span></label>
+            <details><summary>Read it</summary><div class="lp-d">${loreText(t.detail)}</div></details></li>`;
+        }).join('')}</ul>`;
+      }).join('')}</div>
+      <footer><button class="fn-btn gold" id="lpAdd"></button><button class="fn-btn" id="lpCancel">Cancel</button><span class="fn-say" id="lpSay" role="status"></span></footer>
+    </div>`;
+    const boxes = [...m.querySelectorAll('input[data-k]')];
+    const count = () => { const n = boxes.filter(b => b.checked).length;
+      m.querySelector('#lpAdd').textContent = n ? `Add ${n} ${n === 1 ? 'entry' : 'entries'}` : 'Choose some first';
+      m.querySelector('#lpAdd').disabled = !n; };
+    boxes.forEach(b => b.addEventListener('change', count)); count();
+    m.querySelector('#lpAll').addEventListener('click', () => { boxes.forEach(b => b.checked = true); count(); });
+    m.querySelector('#lpNone').addEventListener('click', () => { boxes.forEach(b => b.checked = false); count(); });
+    const close = () => { m.hidden = true; document.removeEventListener('keydown', onKey, true); opener && opener.focus && opener.focus(); };
+    const onKey = e => { if (e.key === 'Escape'){ e.stopPropagation(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    m.querySelector('#lpX').addEventListener('click', close);
+    m.querySelector('#lpCancel').addEventListener('click', close);
+    m.addEventListener('click', e => { if (e.target === m) close(); });
+    m.querySelector('#lpAdd').addEventListener('click', async () => {
+      const keys = boxes.filter(b => b.checked).map(b => b.dataset.k);
+      const lpSay = m.querySelector('#lpSay');
+      if (!me){ lpSay.className = 'fn-say bad'; lpSay.textContent = 'Choose your name at the top of the page first.'; return; }
+      m.querySelector('#lpAdd').disabled = true;
+      try {
+        const n = await addLore(keys, t => { lpSay.className = 'fn-say'; lpSay.textContent = t; });
+        lpSay.className = 'fn-say good'; lpSay.textContent = `Added ${n}.`;
+        setTimeout(close, 700);
+      } catch (err){
+        console.error(err); lpSay.className = 'fn-say bad'; lpSay.textContent = 'That didn’t all save. Check the connection and try again.';
+        m.querySelector('#lpAdd').disabled = false;
+      }
+    });
+    m.hidden = false;
+    (boxes[0] || m.querySelector('#lpX')).focus();
+  }
+
+  async function addLore(keys, progress = () => {}){
+    const pack = await loadLore();
+    const chosen = pack.filter(t => keys.includes(t.key) && !codex['lore-' + t.key]);
+    const ids = new Set([...Object.keys(codex), ...chosen.map(t => 'lore-' + t.key)]);
+    const at = new Date().toISOString();
+    let done = 0;
+    // a few at a time: quick, without flooding a slow connection
+    for (let i = 0; i < chosen.length; i += 6){
+      await Promise.all(chosen.slice(i, i + 6).map(t => vaultPut('codex', 'lore-' + t.key, {
+        name: t.name, kind: 'lore', nation: t.nation || 'none', disp: 'unknown',
+        aliases: (t.aliases || []).slice(0, 8), tags: [...new Set(['starter lore', ...(t.tags || [])])].slice(0, 10),
+        portrait: '', gist: t.gist, detail: t.detail, rumour: !!t.rumour, when: t.when || '', seq: null,
+        links: (t.links || []).map(k => 'lore-' + k).filter(x => ids.has(x)), rels: {},
+        by: me, at, private: '', starter: t.key,
+      }).then(() => { done++; progress(`Adding… ${done} of ${chosen.length}`); })));
+    }
+    if (done) feedAdd('entry', `${me} added ${done} ${done === 1 ? 'piece' : 'pieces'} of starter lore to the codex`, 'codex.html');
+    return done;
+  }
 
   // ---- live ----
   if (db){
@@ -3105,9 +3868,9 @@
     }, err => console.error(err));
     onSnapshot(doc(db, 'meta', 'dmAuth'), snap => { dmAuth = snap.exists() ? snap.data() : null; });
 
-    onSnapshot(collection(db, 'quests'), snap => {
+    watchColl('quests', snap => {
       quests = {}; snap.forEach(d => { quests[d.id] = d.data(); });
-      if (openId && $('veil').classList.contains('open')) openEntry(openId, true);
+      if (openId && $('veil').classList.contains('open') && !fnDirty($('leaf'))) openEntry(openId, true);   // never over a half-written note
     }, err => console.error(err));
 
     onSnapshot(doc(db, 'meta', 'webLayout'), snap => {
@@ -3115,12 +3878,12 @@
       if (view === 'web'){ weave(); spin(); }
     }, err => console.error(err));
 
-    onSnapshot(collection(db, 'atlas'), snap => {
+    watchColl('atlas', snap => {
       atlas = {}; snap.forEach(d => { atlas[d.id] = d.data(); });
-      if (openId && $('veil').classList.contains('open')) openEntry(openId, true);
+      if (openId && $('veil').classList.contains('open') && !fnDirty($('leaf'))) openEntry(openId, true);   // never over a half-written note
     }, err => console.error(err));
 
-    onSnapshot(collection(db, 'codex'), snap => {
+    watchColl('codex', snap => {
       const first = Object.keys(codex).length === 0;
       codex = {};
       snap.forEach(d => { codex[d.id] = d.data(); });
@@ -3138,6 +3901,29 @@
     $('pulse').classList.add('dark');
     render();
   }
+
+  // A player can't rewrite text that holds passages they haven't been shown
+  // (they'd be writing over words they can't see), so that box goes read-only.
+  { const base = openForm;
+    openForm = function(id){
+      const r = base.apply(this, arguments);
+      const e = id && codex[id], ta = document.getElementById('f-detail');
+      if (ta){
+        const lock = !!(e && !dmEyes && hasHiddenText(e.detail));
+        ta.readOnly = lock; ta.style.opacity = lock ? '.75' : '';
+        ta.title = lock ? 'Only the DM can rewrite this text: it has passages the party hasn’t seen yet.' : '';
+      }
+      return r;
+    }; }
+
+  function paintShelf(){
+    const n = Object.values(codex).filter(e => canRead(e)).length;
+    $('shelfCap').innerHTML = n ? `${n} ${n === 1 ? 'scroll' : 'scrolls'} on the shelves <span class="sub">— what the party knows</span>` : 'The shelves are bare <span class="sub">— write the first entry</span>';
+  }
+  document.addEventListener('fn-ready', paintShelf);   // and on every render (render() calls it)
+
+  // signed in to a locked campaign: you are who you signed in as
+  pinIdentity(document.getElementById('nameSelect'), document.getElementById('who'));
 </script>
 </body>
 </html>

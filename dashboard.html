@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Your group's settings (Firebase, roster, calendar) live in config.js, shared by every page. -->
+<script src="config.js" onerror="window.FN_CONFIG_MISSING=true"></script>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <title>The Hearth — Campaign Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -549,29 +553,91 @@
     text-transform:uppercase; padding:6px 11px; border-radius:2px;
   }
   @media (max-width:640px){ .deskbtn{ right:auto; left:50%; transform:translateX(-50%); top:52px; } }
+
+
+  /* ---------- the scene at the top of the page ---------- */
+  .vista{ position:relative; margin:22px 0 26px; height:250px; border-radius:8px; overflow:hidden;
+    border:1px solid rgba(232,200,140,.22); box-shadow:0 18px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.4); }
+  .vista > svg{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .vista-cap{ position:absolute; left:16px; right:16px; top:12px; margin:0; z-index:3;
+    font-size:12.5px; color:#fff2dd; text-shadow:0 1px 5px rgba(0,0,0,.98); }
+  .vista-cap .sub{ opacity:.86; }
+  @media (max-width:640px){ .vista{ height:178px; margin:16px 0 20px; } .vista-cap{ font-size:11px; left:12px; right:12px; top:9px; } }
+
+.camp .tw{ animation:twinkle 3.6s ease-in-out infinite; }
+@keyframes twinkle{ 0%,100%{ opacity:.25 } 50%{ opacity:1 } }
+.camp .drift{ animation:drift 90s linear infinite alternate; }
+.camp .drift.b{ animation-duration:120s; } .camp .drift.c{ animation-duration:75s; }
+@keyframes drift{ to{ transform:translateX(60px) } }
+.camp .fl{ transform-box:fill-box; transform-origin:50% 100%; animation:flick 1.1s ease-in-out infinite alternate; }
+.camp .f2{ animation-duration:.8s; } .camp .f3{ animation-duration:.6s; } .camp .f4{ animation-duration:.45s; }
+@keyframes flick{ 0%{ transform:scale(1,1) skewX(0) } 35%{ transform:scale(.96,1.07) skewX(-2deg) } 70%{ transform:scale(1.03,.94) skewX(2deg) } 100%{ transform:scale(.98,1.04) skewX(-1deg) } }
+.camp .glow{ animation:glow 2.2s ease-in-out infinite alternate; }
+@keyframes glow{ from{ opacity:.78 } to{ opacity:1 } }
+.camp .spark{ animation:spark 2.8s linear infinite; }
+@keyframes spark{ 0%{ transform:translate(0,0); opacity:0 } 10%{ opacity:1 } 100%{ transform:translate(8px,-70px); opacity:0 } }
+.camp .steam{ animation:steam 3s ease-in-out infinite; }
+@keyframes steam{ 0%{ transform:translateY(4px); opacity:0 } 40%{ opacity:.8 } 100%{ transform:translateY(-10px); opacity:0 } }
+.camp .lamp{ animation:twinkle 5s ease-in-out infinite; }
+.camp .fly{ animation:fly 6s ease-in-out infinite; }
+@keyframes fly{ 0%,100%{ opacity:0; transform:translate(0,0) } 30%{ opacity:1 } 60%{ opacity:.7; transform:translate(10px,-8px) } }
+  /* ---------- shared: loading bar and database warnings ---------- */
+  html.fn-loading body::after{
+    content:''; position:fixed; z-index:9700; top:0; left:0; right:0; height:2px; pointer-events:none;
+    background:linear-gradient(90deg, transparent, rgba(240,198,118,.95), transparent) no-repeat;
+    background-size:38% 100%; animation:fn-load 1.15s ease-in-out infinite;
+  }
+  @keyframes fn-load{ from{ background-position:-45% 0; } to{ background-position:145% 0; } }
+  #fnShout{
+    position:fixed; z-index:9650; top:58px; left:50%; transform:translateX(-50%);
+    width:min(560px, calc(100vw - 24px)); box-sizing:border-box;
+    background:#1c1613; color:#f3e7d3; border:1px solid rgba(255,255,255,.14);
+    border-left:4px solid #d9534f; border-radius:6px; padding:12px 42px 12px 15px;
+    font:15px/1.45 'Spectral', Georgia, serif; box-shadow:0 14px 34px rgba(0,0,0,.6);
+    animation:fn-drop .25s ease both;
+  }
+  #fnShout.soft{ border-left-color:#e0a340; }
+  #fnShout button{ position:absolute; top:5px; right:8px; width:30px; height:30px; background:none;
+    border:0; color:inherit; font-size:21px; line-height:1; cursor:pointer; opacity:.7; }
+  #fnShout button:hover{ opacity:1; }
+  @keyframes fn-drop{ from{ opacity:0; transform:translate(-50%,-8px); } to{ opacity:1; transform:translate(-50%,0); } }
+  @media (prefers-reduced-motion:reduce){
+    html.fn-loading body::after{ animation:none; background-position:50% 0; }
+    *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important;
+      transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  }
+  html.fn-loading .empty, html.fn-loading .none, html.fn-loading .clean{ visibility:hidden; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0e18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="fn-theme.css?v=202612114">
+<script>/* the scenes follow the clock: dawn, day, dusk or night (fn-core.js keeps it current) */(function(){try{var d=new Date(),q=(location.search.match(/[?&]tod=(dawn|day|dusk|night)/)||[])[1]||localStorage.getItem('fn-tod')||'';if(!/^(dawn|day|dusk|night)$/.test(q)){var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||''),s=/^(Australia|Antarctica|Pacific\/(Auckland|Chatham|Fiji)|America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima)|Africa\/(Johannesburg|Maputo|Harare|Windhoek))/.test(tz)?-1:1,y=d.getFullYear(),o=Math.max(new Date(y,0,1).getTimezoneOffset(),new Date(y,6,1).getTimezoneOffset()),n=(Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,0,0))/864e5,l=12+2.4*Math.cos(2*Math.PI*(n-172)/365)*s,m=12.1+(d.getTimezoneOffset()<o?1:0),u=m-l/2,w=m+l/2,h=d.getHours()+d.getMinutes()/60;q=h>=u-.6&&h<u+.9?'dawn':h>=u+.9&&h<w-.9?'day':h>=w-.9&&h<w+.7?'dusk':'night'}document.documentElement.setAttribute('data-tod',q)}catch(e){}})();</script>
+<link rel="modulepreload" href="fn-core.js?v=202612114">
 </head>
 <body>
 <button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
 <div class="deskover" id="deskover"><div class="deskpanel" id="deskpanel"></div></div>
 <div class="pvbar" id="pvbar">
-  <span>👁 Previewing as a player — hidden things are hidden</span>
+  <span><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> Previewing as a player — hidden things are hidden</span>
   <button id="pvOff">Back to DM view</button>
 </div>
-<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does">👁 <span class="txt">Preview</span></button>
+<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> <span class="txt">Preview</span></button>
 <button class="dmgate" id="dmgate" title="DM view"><span class="pip2"></span><span class="txt">✦ DM's eyes</span></button>
 <div class="lockveil" id="lockveil"><div class="lockcard" id="lockcard"></div></div>
 <nav class="pagenav" id="pagenav" aria-label="Pages">
   <button class="tab" id="pnTab" aria-haspopup="true" aria-expanded="false">
-    <span class="em">⌂</span><span class="nm">The Hearth</span><span class="ar">▾</span>
+    <span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-hearth"/></svg></span><span class="nm">The Hearth</span><span class="ar">▾</span>
   </button>
   <div class="menu" id="pnMenu" role="menu">
-    <a href="dashboard.html" class="here"><span class="em">⌂</span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
-    <a href="index.html" class=""><span class="em">🗓</span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
-    <a href="codex.html" class=""><span class="em">📖</span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
-    <a href="map.html" class=""><span class="em">🗺</span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
-    <a href="quests.html" class=""><span class="em">📌</span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
-    <a href="downtime.html" class=""><span class="em">⏳</span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
+    <a href="dashboard.html" class="here"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-hearth"/></svg></span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
+    <a href="index.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-log"/></svg></span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
+    <a href="codex.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg></span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
+    <a href="map.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-atlas"/></svg></span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
+    <a href="quests.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-board"/></svg></span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
+    <a href="downtime.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-downtime"/></svg></span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
   </div>
 </nav>
 <script>
@@ -612,16 +678,269 @@
     </div>
   </header>
 
+  <section class="fn-card welcome" id="welcome" hidden>
+    <h2><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-hearth"/></svg><span class="grow" id="welcomeHi">Welcome to the Four Nations</span></h2>
+    <p>Three places to start:</p>
+    <ul>
+      <li><a href="index.html"><b>Session Log</b></a> — mark the hours you're free. The Best times box shows when everyone can make it.</li>
+      <li><a href="codex.html"><b>The Codex</b></a> — everything the party has learned, with general lore about the world on its Lore filter.</li>
+      <li><a href="downtime.html"><b>Downtime</b></a> — say what your character gets up to between sessions, or ask the DM something privately.</li>
+    </ul>
+    <p class="fn-hint">On a phone, add this page to your home screen and it opens like an app.</p>
+    <div class="fn-row"><button class="fn-btn gold" id="welcomeOk">Got it</button></div>
+  </section>
+
   <div class="notice" id="notice">
-    Firebase isn't configured yet. Paste the same <code>firebaseConfig</code> you used for the other
-    pages into the script block near the top of this file.
+    <strong>Firebase isn't set up yet.</strong> Paste your project's settings into
+    <code>config.js</code>, the one settings file every page shares (README, Step 2).
   </div>
 
   <div class="notice-bar" id="noticeBar"></div>
 
+  <figure class="vista" id="camp">
+    <svg class="scene camp" viewBox="0 0 960 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+  <linearGradient id="hsky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0b1024"/><stop offset=".45" stop-color="#171a3a"/>
+    <stop offset=".72" stop-color="#2a2450"/><stop offset="1" stop-color="#3b2b46"/>
+  </linearGradient>
+  <radialGradient id="hglow" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ffb35c" stop-opacity=".55"/><stop offset=".45" stop-color="#f07a32" stop-opacity=".22"/>
+    <stop offset="1" stop-color="#f07a32" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="hsun" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#ffd890" stop-opacity=".75"/><stop offset=".35" stop-color="#ffb866" stop-opacity=".28"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="hmoon" cx=".5" cy=".5" r=".5">
+    <stop offset="0" stop-color="#f3e7c4" stop-opacity=".22"/><stop offset="1" stop-color="#f3e7c4" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="htentL" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#5a4430"/><stop offset="1" stop-color="#7b5e3c"/>
+  </linearGradient>
+</defs>
+<rect width="960" height="260" fill="url(#hsky)"/>
+<circle class="tw" cx="310.9" cy="29.0" r="1.5" fill="#f4ecd4" opacity="0.38" style="animation-delay:3.3s"/>
+<circle cx="90.4" cy="125.0" r="1.2" fill="#f4ecd4" opacity="0.48" style="animation-delay:0.3s"/>
+<circle cx="401.4" cy="48.1" r="1.2" fill="#f4ecd4" opacity="0.60" style="animation-delay:3.3s"/>
+<circle cx="118.8" cy="44.3" r="1.5" fill="#f4ecd4" opacity="0.70" style="animation-delay:0.2s"/>
+<circle cx="562.1" cy="8.7" r="0.7" fill="#f4ecd4" opacity="0.38" style="animation-delay:3.4s"/>
+<circle cx="278.0" cy="27.7" r="0.6" fill="#f4ecd4" opacity="0.69" style="animation-delay:2.2s"/>
+<circle class="tw" cx="654.7" cy="19.2" r="1.2" fill="#f4ecd4" opacity="0.73" style="animation-delay:1.5s"/>
+<circle cx="525.8" cy="11.3" r="0.6" fill="#f4ecd4" opacity="0.72" style="animation-delay:2.0s"/>
+<circle cx="510.5" cy="170.6" r="1.0" fill="#f4ecd4" opacity="0.70" style="animation-delay:1.8s"/>
+<circle cx="287.8" cy="174.7" r="1.5" fill="#f4ecd4" opacity="0.82" style="animation-delay:0.3s"/>
+<circle cx="288.2" cy="104.8" r="0.8" fill="#f4ecd4" opacity="0.79" style="animation-delay:1.2s"/>
+<circle cx="941.0" cy="22.3" r="1.0" fill="#f4ecd4" opacity="0.45" style="animation-delay:1.4s"/>
+<circle class="tw" cx="895.9" cy="88.1" r="1.5" fill="#f4ecd4" opacity="0.40" style="animation-delay:2.2s"/>
+<circle cx="757.5" cy="180.4" r="0.8" fill="#f4ecd4" opacity="0.77" style="animation-delay:2.4s"/>
+<circle cx="556.7" cy="96.0" r="0.6" fill="#f4ecd4" opacity="0.92" style="animation-delay:1.9s"/>
+<circle cx="637.6" cy="10.9" r="1.5" fill="#f4ecd4" opacity="0.54" style="animation-delay:2.3s"/>
+<circle cx="654.0" cy="93.6" r="1.5" fill="#f4ecd4" opacity="0.58" style="animation-delay:2.7s"/>
+<circle cx="21.7" cy="97.2" r="0.7" fill="#f4ecd4" opacity="0.72" style="animation-delay:2.0s"/>
+<circle class="tw" cx="209.5" cy="58.3" r="1.5" fill="#f4ecd4" opacity="0.50" style="animation-delay:1.6s"/>
+<circle cx="431.2" cy="117.3" r="0.7" fill="#f4ecd4" opacity="0.84" style="animation-delay:3.5s"/>
+<circle cx="267.3" cy="86.7" r="0.8" fill="#f4ecd4" opacity="0.76" style="animation-delay:1.5s"/>
+<circle cx="221.5" cy="15.2" r="0.7" fill="#f4ecd4" opacity="0.49" style="animation-delay:0.9s"/>
+<circle cx="465.6" cy="126.5" r="0.8" fill="#f4ecd4" opacity="0.52" style="animation-delay:0.6s"/>
+<circle class="tw" cx="513.2" cy="131.3" r="0.8" fill="#f4ecd4" opacity="0.92" style="animation-delay:2.8s"/>
+<circle cx="494.9" cy="133.1" r="1.5" fill="#f4ecd4" opacity="0.79" style="animation-delay:1.8s"/>
+<circle cx="836.1" cy="212.3" r="1.5" fill="#f4ecd4" opacity="0.83" style="animation-delay:1.6s"/>
+<circle cx="383.0" cy="19.3" r="1.5" fill="#f4ecd4" opacity="0.59" style="animation-delay:0.8s"/>
+<circle cx="945.3" cy="92.4" r="0.6" fill="#f4ecd4" opacity="0.55" style="animation-delay:0.2s"/>
+<circle cx="0.2" cy="29.1" r="0.6" fill="#f4ecd4" opacity="0.92" style="animation-delay:2.5s"/>
+<circle class="tw" cx="67.5" cy="41.1" r="1.0" fill="#f4ecd4" opacity="0.44" style="animation-delay:1.0s"/>
+<circle cx="333.5" cy="75.2" r="0.6" fill="#f4ecd4" opacity="0.42" style="animation-delay:2.0s"/>
+<circle cx="938.7" cy="101.5" r="0.8" fill="#f4ecd4" opacity="0.40" style="animation-delay:0.4s"/>
+<circle cx="328.9" cy="53.3" r="1.5" fill="#f4ecd4" opacity="0.45" style="animation-delay:0.1s"/>
+<circle cx="912.9" cy="112.4" r="0.7" fill="#f4ecd4" opacity="0.76" style="animation-delay:3.7s"/>
+<circle cx="727.8" cy="60.6" r="1.5" fill="#f4ecd4" opacity="0.87" style="animation-delay:2.8s"/>
+<circle class="tw" cx="250.7" cy="75.8" r="0.7" fill="#f4ecd4" opacity="0.56" style="animation-delay:0.9s"/>
+<circle cx="519.9" cy="106.6" r="1.5" fill="#f4ecd4" opacity="0.48" style="animation-delay:3.2s"/>
+<circle cx="945.5" cy="188.5" r="0.7" fill="#f4ecd4" opacity="0.84" style="animation-delay:3.0s"/>
+<circle cx="217.7" cy="110.0" r="0.8" fill="#f4ecd4" opacity="0.79" style="animation-delay:4.0s"/>
+<circle cx="758.5" cy="99.6" r="0.7" fill="#f4ecd4" opacity="0.77" style="animation-delay:3.8s"/>
+<circle cx="429.3" cy="208.8" r="0.8" fill="#f4ecd4" opacity="0.92" style="animation-delay:1.5s"/>
+<circle class="tw" cx="211.6" cy="45.1" r="0.7" fill="#f4ecd4" opacity="0.55" style="animation-delay:1.9s"/>
+<circle cx="945.8" cy="131.4" r="0.6" fill="#f4ecd4" opacity="0.64" style="animation-delay:2.6s"/>
+<circle cx="634.2" cy="202.2" r="1.5" fill="#f4ecd4" opacity="0.80" style="animation-delay:1.9s"/>
+<circle cx="171.4" cy="173.4" r="0.8" fill="#f4ecd4" opacity="0.40" style="animation-delay:3.8s"/>
+<circle cx="693.0" cy="97.5" r="1.5" fill="#f4ecd4" opacity="0.92" style="animation-delay:2.9s"/>
+<circle class="tw" cx="163.2" cy="24.1" r="0.7" fill="#f4ecd4" opacity="0.70" style="animation-delay:1.9s"/>
+<circle cx="629.6" cy="131.7" r="1.2" fill="#f4ecd4" opacity="0.94" style="animation-delay:2.6s"/>
+<circle cx="336.4" cy="117.1" r="0.7" fill="#f4ecd4" opacity="0.36" style="animation-delay:3.2s"/>
+<circle cx="697.3" cy="19.2" r="1.5" fill="#f4ecd4" opacity="0.91" style="animation-delay:1.7s"/>
+<circle cx="836.9" cy="182.2" r="0.7" fill="#f4ecd4" opacity="0.37" style="animation-delay:0.9s"/>
+<circle cx="481.1" cy="167.4" r="0.8" fill="#f4ecd4" opacity="0.51" style="animation-delay:1.7s"/>
+<circle class="tw" cx="125.8" cy="202.3" r="0.8" fill="#f4ecd4" opacity="0.89" style="animation-delay:2.6s"/>
+<circle cx="782.4" cy="109.8" r="1.2" fill="#f4ecd4" opacity="0.43" style="animation-delay:0.6s"/>
+<circle cx="490.1" cy="193.4" r="0.7" fill="#f4ecd4" opacity="0.72" style="animation-delay:3.1s"/>
+<circle cx="143.8" cy="27.1" r="1.2" fill="#f4ecd4" opacity="0.79" style="animation-delay:2.2s"/>
+<circle cx="312.9" cy="110.1" r="1.2" fill="#f4ecd4" opacity="0.64" style="animation-delay:3.1s"/>
+<circle class="tw" cx="183.7" cy="7.3" r="0.6" fill="#f4ecd4" opacity="0.65" style="animation-delay:2.2s"/>
+<circle cx="729.6" cy="202.9" r="1.0" fill="#f4ecd4" opacity="0.55" style="animation-delay:3.9s"/>
+<circle cx="581.9" cy="39.3" r="0.8" fill="#f4ecd4" opacity="0.62" style="animation-delay:2.1s"/>
+<circle cx="458.9" cy="209.8" r="1.5" fill="#f4ecd4" opacity="0.66" style="animation-delay:3.5s"/>
+<circle cx="890.7" cy="205.3" r="0.7" fill="#f4ecd4" opacity="0.85" style="animation-delay:0.5s"/>
+<circle cx="116.8" cy="92.8" r="0.6" fill="#f4ecd4" opacity="0.75" style="animation-delay:1.7s"/>
+<circle class="tw" cx="204.2" cy="61.6" r="0.6" fill="#f4ecd4" opacity="0.89" style="animation-delay:0.6s"/>
+<circle cx="687.5" cy="143.0" r="0.7" fill="#f4ecd4" opacity="0.50" style="animation-delay:0.5s"/>
+<circle cx="449.0" cy="163.4" r="0.6" fill="#f4ecd4" opacity="0.59" style="animation-delay:1.9s"/>
+<circle cx="950.3" cy="183.7" r="0.7" fill="#f4ecd4" opacity="0.77" style="animation-delay:4.0s"/>
+<circle cx="387.7" cy="88.0" r="0.8" fill="#f4ecd4" opacity="0.54" style="animation-delay:2.9s"/>
+<circle cx="18.7" cy="118.4" r="1.0" fill="#f4ecd4" opacity="0.77" style="animation-delay:1.5s"/>
+<circle class="tw" cx="496.7" cy="60.0" r="0.6" fill="#f4ecd4" opacity="0.42" style="animation-delay:3.7s"/>
+<circle cx="219.4" cy="194.2" r="0.6" fill="#f4ecd4" opacity="0.51" style="animation-delay:0.2s"/>
+<circle cx="747.8" cy="54.6" r="0.7" fill="#f4ecd4" opacity="0.84" style="animation-delay:3.4s"/>
+<circle cx="648.9" cy="210.9" r="1.0" fill="#f4ecd4" opacity="0.44" style="animation-delay:3.7s"/>
+<circle cx="547.8" cy="152.5" r="0.6" fill="#f4ecd4" opacity="0.52" style="animation-delay:3.2s"/>
+<circle cx="176.0" cy="198.7" r="0.8" fill="#f4ecd4" opacity="0.91" style="animation-delay:2.5s"/>
+<circle cx="325.6" cy="118.1" r="0.8" fill="#f4ecd4" opacity="0.72" style="animation-delay:0.2s"/>
+<circle cx="681.2" cy="209.0" r="0.7" fill="#f4ecd4" opacity="0.51" style="animation-delay:0.7s"/>
+<circle cx="895.0" cy="135.7" r="1.2" fill="#f4ecd4" opacity="0.81" style="animation-delay:1.2s"/>
+<circle class="tw" cx="480.1" cy="34.7" r="0.8" fill="#f4ecd4" opacity="0.83" style="animation-delay:4.0s"/>
+<circle cx="35.5" cy="3.0" r="1.2" fill="#f4ecd4" opacity="0.68" style="animation-delay:0.8s"/>
+<circle cx="455.8" cy="208.2" r="0.6" fill="#f4ecd4" opacity="0.74" style="animation-delay:2.6s"/>
+<circle cx="630.2" cy="116.5" r="1.0" fill="#f4ecd4" opacity="0.93" style="animation-delay:1.2s"/>
+<circle cx="206.6" cy="45.7" r="0.7" fill="#f4ecd4" opacity="0.85" style="animation-delay:2.8s"/>
+<circle cx="610.5" cy="84.3" r="0.8" fill="#f4ecd4" opacity="0.94" style="animation-delay:3.3s"/>
+<g class="tod-sun"><circle cx="812" cy="62" r="110" fill="url(#hsun)"/><circle cx="812" cy="62" r="27" fill="#ffe9b8"/></g>
+<g class="tod-moon"><circle cx="812" cy="54" r="70" fill="url(#hmoon)"/>
+<circle cx="812" cy="54" r="25" fill="#f2e6c2"/>
+<path d="M812 29 a25 25 0 0 1 0 50 a19 25 0 0 0 0 -50 Z" fill="#e3d2a6"/>
+<circle cx="803" cy="47" r="4" fill="#e2d0a2"/>
+<circle cx="818" cy="62" r="3" fill="#e2d0a2"/>
+<circle cx="806" cy="66" r="2.2" fill="#e2d0a2"/>
+<circle cx="822" cy="44" r="2.4" fill="#e2d0a2"/></g>
+<g class="drift a" transform="translate(90 58) scale(1.0)"><path d="M0 16 C0 9 8 6 14 9 C16 2 28 0 34 6 C38 -2 54 -2 58 6 C64 2 76 4 78 12 C86 10 96 13 96 16 Z" fill="#26284f"/><path d="M96 16 c8 0 12 -6 8 -10 c-3 -3 -8 -1 -7 3" stroke="#26284f" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M14 16 h70" stroke="#0b1024" stroke-opacity=".22" stroke-width="2"/></g>
+<g class="drift b" transform="translate(560 34) scale(0.8)"><path d="M0 16 C0 9 8 6 14 9 C16 2 28 0 34 6 C38 -2 54 -2 58 6 C64 2 76 4 78 12 C86 10 96 13 96 16 Z" fill="#232549"/><path d="M96 16 c8 0 12 -6 8 -10 c-3 -3 -8 -1 -7 3" stroke="#232549" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M14 16 h70" stroke="#0b1024" stroke-opacity=".22" stroke-width="2"/></g>
+<g class="drift c" transform="translate(330 92) scale(0.7)"><path d="M0 16 C0 9 8 6 14 9 C16 2 28 0 34 6 C38 -2 54 -2 58 6 C64 2 76 4 78 12 C86 10 96 13 96 16 Z" fill="#2c2c55"/><path d="M96 16 c8 0 12 -6 8 -10 c-3 -3 -8 -1 -7 3" stroke="#2c2c55" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M14 16 h70" stroke="#0b1024" stroke-opacity=".22" stroke-width="2"/></g>
+<path d="M-10.0 260.0 L-10.0 139.1 L48.9 133.0 L110.2 121.2 L149.0 149.4 L220.1 138.1 L266.0 104.2 L321.7 111.5 L377.7 120.6 L420.1 120.8 L492.5 125.9 L559.7 119.1 L598.4 115.1 L659.2 136.1 L696.5 110.2 L752.3 116.9 L825.2 117.2 L899.9 131.8 L969.6 129.5 L970.0 260.0 Z" fill="#232a4f" />
+<g fill="#1e2446" transform="translate(268 106) scale(.62) translate(-107 -124)"><rect x="96" y="100" width="22" height="26"/><path d="M88 102 L107 88 L126 102 Z"/><rect x="99" y="80" width="16" height="10"/><path d="M93 82 L107 72 L121 82 Z"/><rect x="105.5" y="66" width="3" height="8"/><rect class="lamp" x="104" y="108" width="6" height="7" fill="#f2b85a"/></g>
+<path d="M-10.0 260.0 L-10.0 160.9 L19.6 156.1 L50.8 166.0 L89.5 140.5 L140.6 145.0 L173.8 151.9 L208.7 162.8 L238.4 161.6 L293.4 143.1 L344.6 144.0 L377.0 158.7 L422.7 146.0 L475.4 141.6 L504.5 149.8 L551.6 152.8 L583.4 153.8 L612.6 140.0 L665.6 151.6 L701.3 140.7 L745.3 141.5 L797.8 152.7 L837.0 150.0 L876.7 163.2 L912.5 143.6 L940.2 166.6 L970.0 260.0 Z" fill="#1b2042" />
+<path d="M-10 140.6014882312781 L1.8993996975725267 163.782136992783 L-3.509418346778623 163.782136992783 L6.226454133053444 182.84178153002037 L-1.3458911290381632 182.84178153002037 L11.635272177404591 192.11404103462235 L-31.63527217740459 192.11404103462235 L-18.654108870961835 182.84178153002037 L-26.226454133053444 182.84178153002037 L-16.490581653221376 163.782136992783 L-21.899399697572527 163.782136992783 Z" fill="#121733"/>
+<path d="M18.077668339680894 159.89469521448314 L26.29000257322155 175.8927489161857 L22.557123376157612 175.8927489161857 L29.276305930872695 189.04670418203003 L24.05027505498319 189.04670418203003 L33.00918512793663 195.44592566271106 L3.1461515514251595 195.44592566271106 L12.1050616243786 189.04670418203003 L6.879030748489093 189.04670418203003 L13.598213303204174 175.8927489161857 L9.865334106140239 175.8927489161857 Z" fill="#121733"/>
+<path d="M42.72131122313294 146.8806528463147 L53.847749955019935 168.5555334928478 L48.790277804162216 168.5555334928478 L57.89372767570612 186.37710202444168 L50.813266664505306 186.37710202444168 L62.951199826563844 195.04705428305493 L22.491422619702043 195.04705428305493 L34.62935578176058 186.37710202444168 L27.54889477055977 186.37710202444168 L36.65234464210367 168.5555334928478 L31.594872491245948 168.5555334928478 Z" fill="#121733"/>
+<path d="M72.25619094119025 143.39503283599066 L84.59048086431801 167.42287034857722 L78.98398544471449 167.42287034857722 L89.07567720000083 187.1790923033706 L81.2265836125559 187.1790923033706 L94.68217261960436 196.7902273084052 L49.83020926277615 196.7902273084052 L63.28579826982461 187.1790923033706 L55.43670468237968 187.1790923033706 L65.52839643766602 167.42287034857722 L59.9219010180625 167.42287034857722 Z" fill="#121733"/>
+<path d="M86.97999082067598 151.94978845698515 L96.57412023594662 170.63965095426562 L92.21315231991451 170.63965095426562 L100.06289456877231 186.00687122980733 L93.95753948632735 186.00687122980733 L104.42386248480442 193.4828162287195 L69.53611915654754 193.4828162287195 L80.00244215502461 186.00687122980733 L73.89708707257965 186.00687122980733 L81.74682932143745 170.63965095426562 L77.38586140540534 170.63965095426562 Z" fill="#121733"/>
+<path d="M101.03795422333386 151.70319810853042 L111.01944867911041 171.14766782757565 L106.48240574466652 171.14766782757565 L114.64908302666552 187.13534292990173 L108.29722291844408 187.13534292990173 L119.18612596110941 194.91313081751983 L82.8897824855583 194.91313081751983 L93.77868552822363 187.13534292990173 L87.42682542000219 187.13534292990173 L95.59350270200119 171.14766782757565 L91.0564597675573 171.14766782757565 Z" fill="#121733"/>
+<path d="M130.79653509242124 159.62376289752797 L138.87333650004103 175.35779161367046 L135.20206313294113 175.35779161367046 L141.81035519372097 188.29465966916538 L136.6705724797811 188.29465966916538 L145.4816285608209 194.58827115562238 L116.11144162402158 194.58827115562238 L124.92249770506137 188.29465966916538 L119.7827149911215 188.29465966916538 L126.39100705190134 175.35779161367046 L122.71973368480143 175.35779161367046 Z" fill="#121733"/>
+<path d="M158.91475223995607 154.62010600285785 L167.95212385732478 172.22537538734235 L163.84422766761173 172.22537538734235 L171.2384408090952 186.70081910347406 L165.48738614349696 186.70081910347406 L175.34633699880828 193.74292685726786 L142.48316748110386 193.74292685726786 L152.34211833641518 186.70081910347406 L146.59106367081694 186.70081910347406 L153.9852768123004 172.22537538734235 L149.87738062258737 172.22537538734235 Z" fill="#121733"/>
+<path d="M178.2800767826724 150.86111606448708 L187.93818872818142 169.67561985443967 L183.54813784385914 169.67561985443967 L191.45022943563922 185.1453229706229 L185.30415819758804 185.1453229706229 L195.8402803199615 192.67112448660396 L160.71987324538333 192.67112448660396 L171.25599536775678 185.1453229706229 L165.1099241297056 185.1453229706229 L173.01201572148568 169.67561985443967 L168.6219648371634 169.67561985443967 Z" fill="#121733"/>
+<path d="M202.77636272200584 138.2507690183764 L215.6510706003274 163.33136878134047 L209.7989306556358 163.33136878134047 L220.3327825560807 183.95319525311092 L212.13978663351241 183.95319525311092 L226.1849225007723 193.98543515829655 L179.36780294323938 193.98543515829655 L193.41293881049927 183.95319525311092 L185.21994288793098 183.95319525311092 L195.7537947883759 163.33136878134047 L189.9016548436843 163.33136878134047 Z" fill="#121733"/>
+<path d="M218.2299898630248 160.50813029357576 L227.01450959675205 177.62083107356395 L223.0215460814215 177.62083107356395 L230.20888040901653 191.69127393710977 L224.6187314875537 191.69127393710977 L234.2018439243471 198.53635424910505 L202.2581358017025 198.53635424910505 L211.8412482384959 191.69127393710977 L206.25109931703307 191.69127393710977 L213.4384336446281 177.62083107356395 L209.44547012929755 177.62083107356395 Z" fill="#121733"/>
+<path d="M241.61880157548853 152.7617394600891 L251.41091228804547 171.837279809226 L246.95995287324686 171.837279809226 L254.97167981988437 187.52161298518303 L248.74033663916632 187.52161298518303 L259.42263923468295 195.15182912483777 L223.8149639162941 195.15182912483777 L234.49726651181075 187.52161298518303 L228.2659233310927 187.52161298518303 L236.2776502777302 171.837279809226 L231.8266908629316 171.837279809226 Z" fill="#121733"/>
+<path d="M265.69351960174623 131.86202065547823 L279.74151688108327 159.22824912171922 L273.3560635722937 159.22824912171922 L284.8498795281149 181.7293703050729 L275.9102448958095 181.7293703050729 L291.2353328369045 192.67586169156928 L240.151706366588 192.67586169156928 L255.47679430768292 181.7293703050729 L246.53715967537755 181.7293703050729 L258.03097563119877 159.22824912171922 L251.6455223224092 159.22824912171922 Z" fill="#121733"/>
+<path d="M293.3454795873053 134.24358434388438 L306.97411756078554 160.79287909741737 L300.77928211829453 160.79287909741737 L311.9299859147784 182.62229922810005 L303.25721629529096 182.62229922810005 L318.1248213572694 193.24201712951324 L268.5661378173412 193.24201712951324 L283.43374287931965 182.62229922810005 L274.7609732598322 182.62229922810005 L285.9116770563161 160.79287909741737 L279.71684161382507 160.79287909741737 Z" fill="#121733"/>
+<path d="M319.89013728010616 163.40761971789212 L326.1668083308339 175.63490098554348 L323.31377603504853 175.63490098554348 L328.4492341674621 185.68844336116794 L324.45498895336266 185.68844336116794 L331.30226646324746 190.5793558682285 L308.47800809696486 190.5793558682285 L315.32528560684966 185.68844336116794 L311.3310403927502 185.68844336116794 L316.4664985251638 175.63490098554348 L313.61346622937845 175.63490098554348 Z" fill="#151a38"/>
+<path d="M345.420973622051 168.55502557908676 L350.36671109779905 178.18957910327129 L348.1186486088227 178.18957910327129 L352.1651610889802 186.11132311204523 L349.01787360441324 186.11132311204523 L354.41322357795656 189.96514452171905 L336.42872366614546 189.96514452171905 L341.8240736396888 186.11132311204523 L338.6767861551218 186.11132311204523 L342.7232986352793 178.18957910327129 L340.47523614630296 178.18957910327129 Z" fill="#151a38"/>
+<path d="M369.32028834068126 159.97022763072889 L375.7647923240852 172.52445616982743 L372.83547233162886 172.52445616982743 L378.10824831805024 182.84682185753064 L374.00720032861136 182.84682185753064 L381.0375683105066 187.86851327317007 L357.60300837085595 187.86851327317007 L364.63337635275116 182.84682185753064 L360.5323283633123 182.84682185753064 L365.80510434973365 172.52445616982743 L362.8757843572773 172.52445616982743 Z" fill="#151a38"/>
+<path d="M394.76046433793164 166.92695083437687 L400.10833065343235 177.34487222820943 L397.67748232820475 177.34487222820943 L402.05300931361444 185.9107187075829 L398.6498216582958 185.9107187075829 L404.48385763884204 190.07788726511592 L385.03707103702124 190.07788726511592 L390.87110701756745 185.9107187075829 L387.46791936224884 185.9107187075829 L391.8434463476585 177.34487222820943 L389.4125980224309 177.34487222820943 Z" fill="#151a38"/>
+<path d="M419.9773169804939 161.1145943742302 L426.65752555466867 174.12798770054465 L423.621067111862 174.12798770054465 L429.08669230891405 184.82788887995878 L424.83565048898464 184.82788887995878 L432.12315075172074 190.03324621048455 L407.8314832092671 190.03324621048455 L415.1189834720032 184.82788887995878 L410.8679416520738 184.82788887995878 L416.3335668491259 174.12798770054465 L413.2971084063192 174.12798770054465 Z" fill="#151a38"/>
+<path d="M446.02319151705245 162.65601229185978 L452.4345652639137 175.14570140912198 L449.52030446988584 175.14570140912198 L454.765973899136 185.41500134998202 L450.68600878749703 185.41500134998202 L457.68023469316387 190.4108769968869 L434.36614834094104 190.4108769968869 L441.3603742466079 185.41500134998202 L437.2804091349689 185.41500134998202 L442.52607856421906 175.14570140912198 L439.6118177701912 175.14570140912198 Z" fill="#151a38"/>
+<path d="M460.28046767376514 163.54322420649538 L466.6504327168549 175.9522470177091 L463.754994060905 175.9522470177091 L468.96678364161477 186.15522132915152 L464.9131695232849 186.15522132915152 L471.86222229756464 191.118830453637 L448.69871304996565 191.118830453637 L455.64776582424537 186.15522132915152 L451.5941517059155 186.15522132915152 L456.8059412866253 175.9522470177091 L453.9105026306754 175.9522470177091 Z" fill="#151a38"/>
+<path d="M485.6594460075835 167.02178865224622 L491.5995365315223 178.59339356901012 L488.8994953842774 178.59339356901012 L493.75956944931824 188.1078242783493 L489.9795118431753 188.1078242783493 L496.45961059656315 192.73646624505488 L474.8592814186038 192.73646624505488 L481.33938017199165 188.1078242783493 L477.55932256584873 188.1078242783493 L482.4193966308896 178.59339356901012 L479.7193554836447 178.59339356901012 Z" fill="#151a38"/>
+<path d="M501.020913253539 161.6057340835785 L506.94500955270956 173.14618141962507 L504.252238507632 173.14618141962507 L509.09922638877157 182.63499367370778 L505.32934692566306 182.63499367370778 L511.79199743384913 187.2511726081264 L490.24982907322885 187.2511726081264 L496.7124795814149 182.63499367370778 L492.9426001183064 182.63499367370778 L497.789587999446 173.14618141962507 L495.0968169543684 173.14618141962507 Z" fill="#151a38"/>
+<path d="M530.3731703985762 165.8430754267618 L535.7824128901213 176.38056079990153 L533.3236663030553 176.38056079990153 L537.749410159774 185.04471544003866 L534.3071649378817 185.04471544003866 L540.20815674684 189.25970958929454 L520.5381840503125 189.25970958929454 L526.4391758592708 185.04471544003866 L522.9969306373785 185.04471544003866 L527.4226744940971 176.38056079990153 L524.9639279070311 176.38056079990153 Z" fill="#151a38"/>
+<path d="M545.1856554530415 162.73571797899447 L550.8168177757922 173.70551471162568 L548.2571985381783 173.70551471162568 L552.8645131658833 182.7251253584558 L549.2810462332238 182.7251253584558 L555.4241324034973 187.1130440515083 L534.9471785025856 187.1130440515083 L541.0902646728591 182.7251253584558 L537.5067977401997 182.7251253584558 L542.1141123679047 173.70551471162568 L539.5544931302908 173.70551471162568 Z" fill="#151a38"/>
+<path d="M563.0986103186514 165.09937507247565 L568.5232716291097 175.666897105836 L566.0575164879923 175.666897105836 L570.4958757420036 184.35574855548785 L567.0438185444392 184.35574855548785 L572.9616308831211 188.58275736883198 L553.2355897541817 188.58275736883198 L559.1534020928635 184.35574855548785 L555.7013448952991 184.35574855548785 L560.1397041493104 175.666897105836 L557.6739490081931 175.666897105836 Z" fill="#151a38"/>
+<path d="M578.2203948564752 163.82073693421057 L584.8672560698878 176.76916786943008 L581.8459555183366 176.76916786943008 L587.2842965111289 187.41565552727724 L583.0544757389572 187.41565552727724 L590.3055970626801 192.59502790136506 L566.1351926502703 192.59502790136506 L573.3863139739932 187.41565552727724 L569.1564932018215 187.41565552727724 L574.5948341946138 176.76916786943008 L571.5735336430625 176.76916786943008 Z" fill="#151a38"/>
+<path d="M593.6914657015188 163.20720599260062 L599.9166234670145 175.33413670460507 L597.08700630088 175.33413670460507 L602.1803171999219 185.30516862336427 L598.2188531673338 185.30516862336427 L605.0099343660563 190.15594090816603 L582.3729970369814 190.15594090816603 L589.1640782357039 185.30516862336427 L585.2026142031158 185.30516862336427 L590.2959251021576 175.33413670460507 L587.4663079360232 175.33413670460507 Z" fill="#151a38"/>
+<path d="M615.2732005080795 163.70170913085343 L621.7766829276011 176.370830727324 L618.8205545550912 176.370830727324 L624.141585625609 186.7876640399776 L620.0030059040952 186.7876640399776 L627.0977139981187 191.85531267856584 L603.4486870180403 191.85531267856584 L610.5433951120639 186.7876640399776 L606.4048153905501 186.7876640399776 L611.7258464610678 176.370830727324 L608.769718088558 176.370830727324 Z" fill="#151a38"/>
+<path d="M633.0297704573887 170.76981488133492 L637.8273710015643 180.11578996739115 L635.6466434814845 180.11578996739115 L639.5719530176281 187.80025837148185 L636.5189344895164 187.80025837148185 L641.7526805377079 191.53864840590435 L624.3068603770696 191.53864840590435 L629.5406064252611 187.80025837148185 L626.4875878971494 187.80025837148185 L630.412897433293 180.11578996739115 L628.2321699132132 180.11578996739115 Z" fill="#151a38"/>
+<path d="M657.4286869374215 161.6156653789652 L663.9304995635483 174.28153413116033 L660.9751301880361 174.28153413116033 L666.2947950639581 184.6956928829652 L662.157277938241 184.6956928829652 L669.2501644394703 189.76204038384327 L645.6072094353727 189.76204038384327 L652.700095936602 184.6956928829652 L648.5625788108849 184.6956928829652 L653.8822436868069 174.28153413116033 L650.9268743112947 174.28153413116033 Z" fill="#151a38"/>
+<path d="M672.6565249147129 157.2387966215194 L682.3689052850077 176.15901812209364 L677.9541869348737 176.15901812209364 L685.9006799651149 191.71564468923245 L679.7200742749272 191.71564468923245 L690.3153983152489 199.28373328946213 L654.9976515141769 199.28373328946213 L665.5929755544986 191.71564468923245 L659.4123698643109 191.71564468923245 L667.3588628945521 176.15901812209364 L662.9441445444181 176.15901812209364 Z" fill="#121733"/>
+<path d="M687.4044847212713 157.51021923849652 L696.5410252505006 175.30867481491742 L692.3880522826692 175.30867481491742 L699.8634036247659 189.94296051108574 L694.0492414698017 189.94296051108574 L704.0163765925975 197.0623427416541 L670.7925928499451 197.0623427416541 L680.7597279727408 189.94296051108574 L674.9455658177767 189.94296051108574 L682.4209171598734 175.30867481491742 L678.2679441920419 175.30867481491742 Z" fill="#121733"/>
+<path d="M710.9997690816115 142.41122139410254 L723.0678933331793 165.92055435170215 L717.5823823097394 165.92055435170215 L727.4563021519311 185.2504503390618 L719.7765867191154 185.2504503390618 L732.9418131753711 194.65418352210165 L689.0577249878519 194.65418352210165 L702.2229514441076 185.2504503390618 L694.5432360112918 185.2504503390618 L704.4171558534836 165.92055435170215 L698.9316448300436 165.92055435170215 Z" fill="#121733"/>
+<path d="M736.085958268711 159.2328577652049 L744.8030547131141 176.2142144750809 L740.8407381474763 176.2142144750809 L747.9729079656242 190.1766633254234 L742.4256647737313 190.1766633254234 L751.935224531262 196.96920600937378 L720.2366920061601 196.96920600937378 L729.7462517636907 190.1766633254234 L724.1990085717978 190.1766633254234 L731.3311783899458 176.2142144750809 L727.3688618243079 176.2142144750809 Z" fill="#121733"/>
+<path d="M757.8046894408747 134.6561321268539 L771.9488777122668 162.20974564255295 L765.5197012252704 162.20974564255295 L777.092218901864 184.8649389776833 L768.091371820069 184.8649389776833 L783.5213953888605 195.8863843839629 L732.0879834928888 195.8863843839629 L747.5180070616804 184.8649389776833 L738.5171599798853 184.8649389776833 L750.0896776564789 162.20974564255295 L743.6605011694825 162.20974564255295 Z" fill="#121733"/>
+<path d="M773.3969945875909 146.03234700308502 L784.4178199449779 167.50148730968291 L779.4083538734384 167.50148730968291 L788.4253928022094 185.15389156177451 L781.4121403020541 185.15389156177451 L793.4348588737489 193.74154768441366 L753.359130301433 193.74154768441366 L765.3818488731278 185.15389156177451 L758.3685963729724 185.15389156177451 L767.3856353017435 167.50148730968291 L762.376169230204 167.50148730968291 Z" fill="#121733"/>
+<path d="M798.7389293301055 147.23921530440307 L809.6063550605745 168.40952516895294 L804.6666160921795 168.40952516895294 L813.5581462352905 185.8162243909162 L806.6425116795375 185.8162243909162 L818.4978852036854 194.28434833673614 L778.9799734565256 194.28434833673614 L790.8353469806735 185.8162243909162 L783.9197124249206 185.8162243909162 L792.8112425680315 168.40952516895294 L787.8715035996365 168.40952516895294 Z" fill="#121733"/>
+<path d="M825.0136454830719 150.57226107694436 L836.4190723270484 172.79062505871693 L831.2347873979681 172.79062505871693 L840.5665002703126 191.05905766595217 L833.3085013696003 191.05905766595217 L845.7507851993929 199.9464032586612 L804.2765057667508 199.9464032586612 L816.7187895965434 191.05905766595217 L809.4607906958311 191.05905766595217 L818.7925035681756 172.79062505871693 L813.6082186390953 172.79062505871693 Z" fill="#121733"/>
+<path d="M844.0004400714142 145.44436936825448 L854.9134494228556 166.70347849443903 L849.9529906267459 166.70347849443903 L858.8818164597434 184.1831904426352 L851.9371741451898 184.1831904426352 L863.8422752558531 192.68683409310904 L824.1586048869754 192.68683409310904 L836.0637059976386 184.1831904426352 L829.1190636830851 184.1831904426352 L838.0478895160826 166.70347849443903 L833.0874307199729 166.70347849443903 Z" fill="#121733"/>
+<path d="M862.6338621432253 144.42639553138724 L873.7646706944901 166.10978881307182 L868.705212262097 166.10978881307182 L877.8122374404045 183.93835662245687 L870.7289956350542 183.93835662245687 L882.8716958727975 192.6117139351307 L842.3960284136531 192.6117139351307 L854.5387286513965 183.93835662245687 L847.4554868460461 183.93835662245687 L856.5625120243536 166.10978881307182 L851.5030535919606 166.10978881307182 Z" fill="#121733"/>
+<path d="M892.5476086729775 155.1199819764034 L902.9037437811297 175.29427114812853 L898.1964096410605 175.29427114812853 L906.669611093185 191.88202002265808 L900.0793432970883 191.88202002265808 L911.3769452332543 199.95173569134815 L873.7182721127007 199.95173569134815 L885.0158740488667 191.88202002265808 L878.42560625277 191.88202002265808 L886.8988077048945 175.29427114812853 L882.1914735648253 175.29427114812853 Z" fill="#121733"/>
+<path d="M921.21248512752 163.35512814972134 L929.5490811557657 179.59525028266754 L925.759719324745 179.59525028266754 L932.5805706205824 192.94823959197885 L927.2754640571533 192.94823959197885 L936.3699324516032 199.44428844515733 L906.0550378034369 199.44428844515733 L915.1495061978868 192.94823959197885 L909.8443996344577 192.94823959197885 L916.6652509302951 179.59525028266754 L912.8758890992743 179.59525028266754 Z" fill="#121733"/>
+<path d="M936.6573346355362 156.6492382996961 L946.2047150452711 175.24803130567315 L941.8649966772098 175.24803130567315 L949.6764897397202 190.5403722216987 L943.6008840244343 190.5403722216987 L954.0162081077815 197.97988942408952 L919.298461163291 197.97988942408952 L929.7137852466382 190.5403722216987 L923.6381795313523 190.5403722216987 L931.4496725938627 175.24803130567315 L927.1099542258014 175.24803130567315 Z" fill="#121733"/>
+<path d="M956.4101918595959 145.14021635291647 L968.3498217702032 168.3992356592944 L962.9227172653817 168.3992356592944 L972.6915053740604 187.523318200094 L965.0935590673104 187.523318200094 L978.1186098788819 196.82692592264516 L934.7017738403099 196.82692592264516 L947.7268246518814 187.523318200094 L940.1288783451314 187.523318200094 L949.8976664538101 168.3992356592944 L944.4705619489886 168.3992356592944 Z" fill="#121733"/>
+<path d="M-10 200 C 200 188, 330 196, 480 192 C 640 188, 760 198, 970 192 L970 260 L-10 260 Z" fill="#1c1824"/>
+<g class="glow"><ellipse cx="480" cy="226" rx="300" ry="62" fill="url(#hglow)"/></g>
+<g class="tent"><path d="M150 226 L222 146 L236 226 Z" fill="url(#htentL)"/><path d="M222 146 L300 226 L236 226 Z" fill="#b8894f"/><path d="M222 146 L258 226 L236 226 Z" fill="#2a1f19"/><path d="M222 146 L246 214 L236 226 Z" fill="#d2a165"/><path d="M150 226 L118 230 M300 226 L330 231 M222 146 L222 138" stroke="#a88a62" stroke-width="1.4"/><circle cx="222" cy="137" r="2.4" fill="#c99a5a"/></g>
+<g class="tent"><path d="M690 226 L752 166 L760 226 Z" fill="#b8894f"/><path d="M752 166 L818 226 L760 226 Z" fill="url(#htentL)"/><path d="M752 166 L742 226 L760 226 Z" fill="#2a1f19"/><path d="M690 226 L664 230 M818 226 L842 230" stroke="#a88a62" stroke-width="1.3"/></g>
+<rect x="300" y="224" width="44" height="12" rx="6" fill="#7d3a30"/><rect x="300" y="224" width="44" height="5" rx="2.5" fill="#a24e3f"/><circle cx="306" cy="230" r="5.5" fill="#6a2f27"/>
+<rect x="700" y="230" width="40" height="11" rx="5.5" fill="#35566a"/><rect x="700" y="230" width="40" height="4.5" rx="2.2" fill="#4a7590"/>
+<path d="M842 232 q2 -20 20 -20 q18 0 20 20 Z" fill="#5b4a32"/><path d="M846 220 h32" stroke="#3a2f20" stroke-width="2"/>
+<path d="M812 236 L846 150" stroke="#8a5a32" stroke-width="3.2" stroke-linecap="round"/><path d="M846 150 l4 -8" stroke="#c99a5a" stroke-width="3" stroke-linecap="round"/>
+<g><rect x="624" y="229" width="66" height="12" rx="6" fill="#5a3820"/><rect x="624" y="229" width="66" height="4" rx="2" fill="#8a5a33"/><ellipse cx="624" cy="235" rx="4.6" ry="6" fill="#c58a52"/></g>
+<g><rect x="360" y="226" width="80" height="13" rx="6.5" fill="#5a3820"/><rect x="360" y="226" width="80" height="4.5" rx="2.2" fill="#8a5a33"/><ellipse cx="440" cy="232.5" rx="5" ry="6.5" fill="#c58a52"/><ellipse cx="440" cy="232.5" rx="2.6" ry="3.6" fill="#9a6a3c"/></g>
+<path d="M532 238 C532 226 548 222 566 222 C588 222 604 228 604 238 Z" fill="#4b4654"/><path d="M540 226 C552 222 576 221 592 226" stroke="#8a7a74" stroke-width="3" fill="none" stroke-linecap="round"/>
+<g class="kettle"><path d="M572 222 C572 209 600 209 600 222 Z" fill="#33323e"/><rect x="570" y="220" width="32" height="4" rx="2" fill="#2a2933"/><path d="M575 215 C579 209 593 209 597 215" stroke="#7d7c8c" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M600 217 l10 -7" stroke="#33323e" stroke-width="3.2" stroke-linecap="round"/><path d="M578 211 C580 202 592 202 594 211" stroke="#55546a" stroke-width="1.8" fill="none"/><circle cx="586" cy="209" r="2.2" fill="#55546a"/></g>
+<g class="steam"><path d="M611 207 c4 -6 -3 -10 1 -16" stroke="#cfc6d8" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/></g>
+<g transform="translate(480 236) scale(1.28) translate(-480 -236)"><g class="fire"><path d="M452 232 L506 222" stroke="#4a2c18" stroke-width="7" stroke-linecap="round"/><path d="M456 222 L508 234" stroke="#5e3a1f" stroke-width="7" stroke-linecap="round"/><circle cx="506" cy="222" r="3.4" fill="#d9894a"/><circle cx="456" cy="222" r="3.4" fill="#d9894a"/><path class="fl f1" d="M480 230 C452 226 452 198 466 184 C466 196 472 198 474 192 C474 176 482 168 490 160 C488 176 498 182 500 192 C504 186 506 182 504 176 C516 194 512 228 480 230 Z" fill="#e0532a"/><path class="fl f2" d="M480 230 C462 228 460 208 470 196 C472 204 476 206 478 200 C478 188 484 182 490 176 C490 188 498 196 498 206 C500 202 502 200 502 196 C508 210 504 228 480 230 Z" fill="#f39431"/><path class="fl f3" d="M480 230 C468 228 468 214 474 206 C476 212 480 212 480 206 C482 198 486 194 488 190 C490 202 496 208 494 218 C494 226 488 230 480 230 Z" fill="#ffd25c"/><path class="fl f4" d="M480 230 C474 229 474 220 478 215 C480 219 484 218 484 214 C488 220 488 229 480 230 Z" fill="#fff3c2"/></g></g>
+<ellipse cx="440" cy="238" rx="8" ry="5" fill="#4d4856"/><ellipse cx="440" cy="236.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<ellipse cx="452" cy="243" rx="8" ry="5" fill="#4d4856"/><ellipse cx="452" cy="241.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<ellipse cx="468" cy="246" rx="8" ry="5" fill="#4d4856"/><ellipse cx="468" cy="244.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<ellipse cx="486" cy="246" rx="8" ry="5" fill="#4d4856"/><ellipse cx="486" cy="244.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<ellipse cx="503" cy="245" rx="8" ry="5" fill="#4d4856"/><ellipse cx="503" cy="243.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<ellipse cx="517" cy="240" rx="8" ry="5" fill="#4d4856"/><ellipse cx="517" cy="238.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<ellipse cx="523" cy="234" rx="8" ry="5" fill="#4d4856"/><ellipse cx="523" cy="232.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<ellipse cx="436" cy="232" rx="8" ry="5" fill="#4d4856"/><ellipse cx="436" cy="230.2" rx="5.5" ry="2.4" fill="#8f7b6e"/>
+<circle class="spark" cx="463.6" cy="183.3" r="1.3" fill="#ffcf6a" style="animation-delay:0.00s;animation-duration:3.3s"/>
+<circle class="spark" cx="475.6" cy="176.5" r="1" fill="#ffcf6a" style="animation-delay:0.42s;animation-duration:3.3s"/>
+<circle class="spark" cx="481.8" cy="184.1" r="1.6" fill="#ffcf6a" style="animation-delay:0.84s;animation-duration:2.4s"/>
+<circle class="spark" cx="471.0" cy="182.3" r="1.3" fill="#ffcf6a" style="animation-delay:1.26s;animation-duration:2.2s"/>
+<circle class="spark" cx="484.0" cy="192.8" r="1" fill="#ffcf6a" style="animation-delay:1.68s;animation-duration:3.3s"/>
+<circle class="spark" cx="466.3" cy="176.2" r="1.6" fill="#ffcf6a" style="animation-delay:2.10s;animation-duration:2.5s"/>
+<circle class="spark" cx="471.9" cy="183.9" r="1.6" fill="#ffcf6a" style="animation-delay:2.52s;animation-duration:2.3s"/>
+<circle class="spark" cx="489.6" cy="191.1" r="1" fill="#ffcf6a" style="animation-delay:2.94s;animation-duration:2.5s"/>
+<circle class="spark" cx="461.7" cy="189.2" r="1.6" fill="#ffcf6a" style="animation-delay:3.36s;animation-duration:3.3s"/>
+<g id="campSeats"></g>
+<path d="M234.3 248.8 l-3.4 -9.6 l2.7 6.7 l2.9 -8.6 l2.8 9.6 Z" fill="#141b24"/>
+<path d="M785.7 255.4 l-1.2 -12.4 l3.1 8.7 l2.4 -11.2 l1.1 12.4 Z" fill="#141b24"/>
+<path d="M707.7 252.1 l-2.1 -11.3 l2.6 7.9 l1.1 -10.1 l2.9 11.3 Z" fill="#141b24"/>
+<path d="M114.8 252.5 l-3.1 -8.4 l3.5 5.9 l3.0 -7.6 l1.5 8.4 Z" fill="#141b24"/>
+<path d="M632.9 249.4 l-2.8 -9.9 l2.3 6.9 l1.3 -8.9 l1.4 9.9 Z" fill="#141b24"/>
+<path d="M877.8 252.9 l-1.3 -7.5 l4.0 5.3 l1.9 -6.8 l1.3 7.5 Z" fill="#141b24"/>
+<path d="M178.6 245.6 l-3.7 -8.4 l2.5 5.9 l1.5 -7.6 l2.1 8.4 Z" fill="#141b24"/>
+<path d="M859.5 257.5 l-2.8 -8.9 l3.0 6.2 l1.8 -8.0 l1.7 8.9 Z" fill="#141b24"/>
+<path d="M50.8 249.0 l-3.6 -12.8 l3.0 8.9 l2.3 -11.5 l2.7 12.8 Z" fill="#141b24"/>
+<path d="M201.6 248.9 l-2.8 -7.7 l2.9 5.4 l2.9 -7.0 l2.7 7.7 Z" fill="#141b24"/>
+<path d="M845.4 244.4 l-1.9 -6.2 l3.8 4.4 l1.9 -5.6 l2.2 6.2 Z" fill="#141b24"/>
+<path d="M-9.8 251.0 l-1.5 -12.5 l3.7 8.7 l2.9 -11.2 l1.5 12.5 Z" fill="#141b24"/>
+<path d="M96.9 246.8 l-2.0 -9.7 l3.9 6.8 l2.4 -8.7 l2.3 9.7 Z" fill="#141b24"/>
+<path d="M739.5 252.2 l-3.9 -9.9 l3.6 6.9 l1.5 -8.9 l2.8 9.9 Z" fill="#141b24"/>
+<path d="M287.7 246.3 l-2.1 -7.8 l3.4 5.4 l1.2 -7.0 l1.1 7.8 Z" fill="#141b24"/>
+<path d="M209.1 254.8 l-3.1 -6.1 l2.9 4.3 l2.9 -5.5 l2.3 6.1 Z" fill="#141b24"/>
+<path d="M856.1 252.6 l-3.3 -7.6 l3.9 5.4 l2.4 -6.9 l1.6 7.6 Z" fill="#141b24"/>
+<path d="M11.4 253.0 l-2.7 -10.7 l2.5 7.5 l2.3 -9.6 l2.9 10.7 Z" fill="#141b24"/>
+<path d="M212.3 244.6 l-2.7 -8.4 l3.4 5.9 l1.4 -7.5 l2.6 8.4 Z" fill="#141b24"/>
+<path d="M714.3 253.1 l-1.1 -7.4 l2.6 5.2 l2.6 -6.7 l1.5 7.4 Z" fill="#141b24"/>
+<path d="M207.0 257.7 l-1.1 -8.1 l3.0 5.6 l1.4 -7.3 l1.4 8.1 Z" fill="#141b24"/>
+<path d="M642.0 261.1 l-2.8 -7.0 l2.4 4.9 l2.9 -6.3 l1.3 7.0 Z" fill="#141b24"/>
+<path d="M40.8 245.1 l-1.3 -8.8 l3.8 6.1 l2.5 -7.9 l3.0 8.8 Z" fill="#141b24"/>
+<path d="M903.0 249.9 l-1.2 -7.3 l3.5 5.1 l1.1 -6.6 l2.3 7.3 Z" fill="#141b24"/>
+<path d="M315.1 247.0 l-3.2 -6.0 l2.7 4.2 l2.9 -5.4 l1.2 6.0 Z" fill="#141b24"/>
+<path d="M935.0 247.7 l-1.5 -8.5 l3.6 5.9 l1.9 -7.6 l1.1 8.5 Z" fill="#141b24"/>
+<path d="M891.1 247.5 l-1.3 -8.5 l2.1 6.0 l1.8 -7.7 l2.6 8.5 Z" fill="#141b24"/>
+<path d="M741.3 244.7 l-3.8 -6.2 l3.8 4.4 l1.5 -5.6 l2.5 6.2 Z" fill="#141b24"/>
+<path d="M870.6 250.1 l-1.1 -7.9 l3.2 5.5 l1.5 -7.1 l2.4 7.9 Z" fill="#141b24"/>
+<path d="M300.2 249.0 l-1.7 -6.0 l3.8 4.2 l2.3 -5.4 l2.9 6.0 Z" fill="#141b24"/>
+<path d="M13.8 248.2 l-1.1 -9.3 l3.9 6.5 l1.8 -8.4 l1.5 9.3 Z" fill="#141b24"/>
+<ellipse cx="96" cy="252" rx="26" ry="9" fill="#2a2633"/><ellipse cx="900" cy="250" rx="20" ry="8" fill="#2a2633"/>
+<circle class="fly" cx="638.3" cy="182.1" r="1.5" fill="#e2f59a" style="animation-delay:4.6s"/>
+<circle class="fly" cx="201.0" cy="202.2" r="1.5" fill="#e2f59a" style="animation-delay:3.7s"/>
+<circle class="fly" cx="764.0" cy="200.2" r="1.5" fill="#e2f59a" style="animation-delay:3.0s"/>
+<circle class="fly" cx="328.5" cy="170.8" r="1.5" fill="#e2f59a" style="animation-delay:1.8s"/>
+<circle class="fly" cx="728.4" cy="155.1" r="1.5" fill="#e2f59a" style="animation-delay:1.0s"/>
+<circle class="fly" cx="702.5" cy="166.1" r="1.5" fill="#e2f59a" style="animation-delay:0.3s"/>
+<circle class="fly" cx="69.8" cy="185.9" r="1.5" fill="#e2f59a" style="animation-delay:1.6s"/>
+<circle class="fly" cx="902.6" cy="207.4" r="1.5" fill="#e2f59a" style="animation-delay:4.9s"/>
+</svg>
+    <figcaption class="vista-cap" id="campCap"></figcaption>
+  </figure>
+
   <div class="hunt">
     <div class="box">
-      <span class="mark" aria-hidden="true">⌕</span>
+      <span class="mark" aria-hidden="true"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-search"/></svg></span>
       <input id="hunt" type="search" placeholder="Search the codex, the atlas, quests, downtime, session notes…">
       <button class="clr" id="huntClr" style="display:none" aria-label="Clear">×</button>
     </div>
@@ -629,15 +948,30 @@
   </div>
 
   <div class="beacon">
-    <div class="lab">Next session</div>
+    <div class="lab" id="beaconLab">Next session</div>
     <div id="beacon"><div class="none">Nothing confirmed yet</div></div>
     <div class="row" id="remind" style="justify-content:center; margin-top:18px; display:none">
-      <button class="btn" id="ics">📅 Add to my calendar</button>
-      <button class="btn" id="nudge">🔔 Remind me here</button>
-      <button class="btn" id="printPrep">🖨 Session prep</button>
+      <button class="btn" id="ics"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-cal"/></svg> Add to my calendar</button>
+      <button class="btn" id="nudge"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-bell"/></svg> Remind me here</button>
+      <button class="btn" id="printPrep"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-print"/></svg> Session prep</button>
       <span class="say" id="rsay"></span>
     </div>
   </div>
+
+  <section class="fn-card recap" id="recapCard" hidden>
+    <h2><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg><span class="grow">Previously, on Four Nations…</span><button class="lnk" id="recapEdit" hidden>Write it</button></h2>
+    <p class="rq" id="recapText"></p><div class="rby" id="recapBy"></div>
+    <details class="fn-more" id="storyBox" hidden><summary id="storySum">The story so far</summary><ol class="story" id="storyList"></ol></details>
+    <div id="recapForm" hidden>
+      <textarea class="fn-in" id="recapIn" maxlength="2400" placeholder="Last time, the party slipped out of the Lower Ring with the scroll…"></textarea>
+      <div class="fn-row"><button class="fn-btn gold" id="recapSave">Save the recap</button><button class="fn-btn" id="recapCancel">Cancel</button><span class="fn-say" id="recapSay"></span></div>
+    </div>
+  </section>
+
+  <section class="fn-card" id="feedCard">
+    <h2><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-feed"/></svg><span class="grow">Since you were last here</span><button class="lnk" id="feedMore" hidden>Show more</button></h2>
+    <ul class="feed" id="feed"><li><span class="tx fn-hint">Nothing yet. New entries, quests, reveals and sessions will show up here.</span></li></ul>
+  </section>
 
   <div class="grid">
     <div class="panel">
@@ -656,14 +990,47 @@
       <h2>Sessions played <a href="index.html">Quest log →</a></h2>
       <div id="played"></div>
     </div>
+    <div class="panel">
+      <h2>On the board <a href="quests.html">Board →</a></h2>
+      <div id="onboard"></div>
+    </div>
+    <div class="panel">
+      <h2>The party <a href="index.html">Session Log →</a></h2>
+      <div id="partyList"></div>
+    </div>
   </div>
 
+  <section class="fn-card" id="clockCard" hidden>
+    <h2><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-clock"/></svg><span class="grow">Clocks ticking</span><a href="quests.html">The Board →</a></h2>
+    <div class="clocks" id="clockList"></div>
+  </section>
+
+  <section class="fn-card" id="purseCard">
+    <h2><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-purse"/></svg><span class="grow">The party's purse</span></h2>
+    <div class="purse-coins" id="coins"></div>
+    <p class="fn-hint" id="splitSay" role="status" style="margin:6px 0 0"></p>
+    <div class="fn-row" style="margin-top:0">
+      <input class="fn-in" id="coinAmt" type="number" min="1" step="1" placeholder="Amount" style="width:110px">
+      <select class="fn-in" id="coinKind" style="width:auto" aria-label="Which coin"><option value="gold">gold</option><option value="silver">silver</option><option value="copper">copper</option></select>
+      <input class="fn-in" id="coinWhy" maxlength="80" placeholder="What for?" style="flex:1; min-width:140px">
+      <button class="fn-btn gold" id="coinIn">+ Add</button><button class="fn-btn" id="coinOut">− Spend</button>
+    </div>
+    <h3 class="fn-hint" style="margin:16px 0 4px; font-style:normal; letter-spacing:.14em; text-transform:uppercase; font-size:11px">What the party carries</h3>
+    <ul class="purse-items" id="items"></ul>
+    <div class="fn-row">
+      <input class="fn-in" id="itemName" maxlength="80" placeholder="A thing worth keeping…" style="flex:2; min-width:160px">
+      <select class="fn-in" id="itemWho" style="width:auto" aria-label="Who carries it"></select>
+      <button class="fn-btn" id="itemAdd">Add</button>
+    </div>
+    <div class="purse-log" id="purseLog"></div>
+  </section>
+
   <div class="ways">
-    <a class="way" href="index.html"><span class="em">🗓</span><span class="nm">Session Log</span><div class="ds">When we play</div></a>
-    <a class="way" href="codex.html"><span class="em">📖</span><span class="nm">The Codex</span><div class="ds">What we know</div></a>
-    <a class="way" href="map.html"><span class="em">🗺</span><span class="nm">The Atlas</span><div class="ds">Where it happened</div></a>
-    <a class="way" href="downtime.html"><span class="em">⏳</span><span class="nm">Downtime</span><div class="ds">Between sessions</div></a>
-    <a class="way" href="quests.html"><span class="em">📌</span><span class="nm">The Board</span><div class="ds">What we're chasing</div></a>
+    <a class="way" href="index.html"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-log"/></svg></span><span class="nm">Session Log</span><div class="ds">When we play</div></a>
+    <a class="way" href="codex.html"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg></span><span class="nm">The Codex</span><div class="ds">What we know</div></a>
+    <a class="way" href="map.html"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-atlas"/></svg></span><span class="nm">The Atlas</span><div class="ds">Where it happened</div></a>
+    <a class="way" href="downtime.html"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-downtime"/></svg></span><span class="nm">Downtime</span><div class="ds">Between sessions</div></a>
+    <a class="way" href="quests.html"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-board"/></svg></span><span class="nm">The Board</span><div class="ds">What we're chasing</div></a>
   </div>
 
   <section class="dmdesk" id="dmdesk">
@@ -712,20 +1079,20 @@
 
   <div class="vault">
     <h2>The vault — backup &amp; restore</h2>
-    <p class="why">Everything the party has written lives in one Firebase project with open rules.
-      A bad click, a rules mistake or a lost password could take it all. Pull a copy down now and
+    <p class="why">Everything the party has written lives in one Firebase project.
+      A bad click or a rules mistake could take it all. Pull a copy down now and
       then — it costs nothing and the file is yours.</p>
     <div class="row">
-      <button class="btn solid" id="dlJson">⬇ Download backup (.json)</button>
-      <button class="btn" id="dlMd">⬇ Readable copy (.md)</button>
-      <button class="btn danger" id="restore">⬆ Restore from a backup</button>
+      <button class="btn solid" id="dlJson"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-download"/></svg> Download backup (.json)</button>
+      <button class="btn" id="dlMd"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-download"/></svg> Readable copy (.md)</button>
+      <button class="btn danger" id="restore"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-upload"/></svg> Restore from a backup</button>
       <input type="file" id="file" accept="application/json,.json" hidden>
       <span class="say" id="say"></span>
     </div>
     <div class="tallies" id="tallies"></div>
     <div class="backup-report" id="backupReport"></div>
     <div class="rulecheck">
-      <button class="btn" id="ruleGo">🔐 Check my Firestore rules</button>
+      <button class="btn" id="ruleGo"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-key"/></svg> Check my Firestore rules</button>
       <div id="ruleOut" style="margin-top:12px"></div>
       <div class="rulefix" id="ruleFix"></div>
     </div>
@@ -735,29 +1102,32 @@
       but anything changed since will be overwritten. Take a fresh backup before restoring an old one.</div>
   </div>
 
+  <section class="fn-card" id="secCard">
+    <h2><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-key"/></svg><span class="grow">Security</span></h2>
+    <div id="secBody"><p class="fn-hint">Checking…</p></div>
+  </section>
+
   <footer class="foot">
-    <span class="build" title="Which version of this file you are running">build 2026-08-25 · calendar+dm-fix</span>
+    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended</span>
 <span id="pulse">Live</span></footer>
 </div>
 
 <script type="module">
-  // ---------------------------------------------------------------------
-  // Same firebaseConfig as every other page.
-  // ---------------------------------------------------------------------
- const firebaseConfig = {
-  apiKey: "AIzaSyC2R8YNRj8uquc1tQrXAn61jS7RguuCs8I",
-  authDomain: "dungeons-and-dragons-calendar.firebaseapp.com",
-  projectId: "dungeons-and-dragons-calendar",
-  storageBucket: "dungeons-and-dragons-calendar.firebasestorage.app",
-  messagingSenderId: "40367480079",
-  appId: "1:40367480079:web:a24a908a439219ffa5727a",
-  };
-  const ROSTER = ["Ren", "Altaan", "Juzou", "Yanchu", "Me Homaa"];
-  // ---------------------------------------------------------------------
-
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getFirestore, collection, doc, getDocs, onSnapshot, setDoc }
-    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  // Everything shared (settings, Firebase, signing in, the lock, the DM's
+  // desk) lives in fn-core.js, the same for every page.
+  const core = await import('./fn-core.js?v=202612114').catch(e => {
+    console.error('fn-core.js did not load:', e);
+    document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b0e18;color:#f3e9d4;font:17px Georgia,serif;padding:24px;text-align:center"><div><strong>fn-core.js is missing.</strong><br>Upload it next to the pages, with fn-theme.css and fn-icons.svg (README, Step 2).</div></div>');
+    throw e;
+  });
+  const { firebaseConfig, ROSTER, GOOGLE_CLIENT_ID, SHARED_CALENDAR_ID, FB, fnConfigured, openDb,
+          collection, doc, deleteField, query: fsQuery, where: fsWhere, orderBy: fsOrderBy, limit: fsLimit, arrayUnion, writeBatch,
+          onSnapshot, setDoc, deleteDoc, getDoc, getDocs, getDocsFresh,
+          fnSetupNotice, fnShout, dbTrouble, cmp, fnToday, fnOfferDM,
+          SEC, DM_NAME, askDMKey, pinIdentity, watchColl, fetchColl, vaultPut, vaultPatch, vaultDelete,
+          vaultOn, hasHiddenText, feedAdd, mountDesk, watchNotes, notesFor } = core;
+  const { keyCode, rulesText, selfTest, migrateToVault, listMembers, removeMember, freeName, leaveHere,
+          allCollections, watchQuiet, readRaw, clockSVG, NATION_HUE: CLOCK_HUE, increment, arrayRemove, BUILD } = core;
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -772,7 +1142,8 @@
   let notice  = null;
 
   // Every collection the four pages use. Backups cover all of them.
-  const VAULT = ['polls','meta','history','characters','recurring','codex','atlas','downtime','quests','templates','prep'];
+  // every collection the app uses, from the core, so backups never fall behind
+  const VAULT = allCollections();
 
   const NATION_NAME = { water:'Water Tribe', earth:'Earth Kingdom', fire:'Fire Nation',
     air:'Air Nomads', spirit:'Spirit World', none:'Unaligned' };
@@ -780,13 +1151,15 @@
     relic:'Relic', creature:'Creature', lore:'Lore' };
   const SLOTS = ['','8–10 AM','10 AM–12 PM','12–2 PM','2–4 PM','4–6 PM','6–8 PM','8–10 PM','10 PM–12 AM'];
 
-  const configured = firebaseConfig.apiKey !== "PASTE_ME";
-  $('notice').classList.toggle('show', !configured);
+  const configured = fnConfigured;
+  fnSetupNotice($('notice'));
   let db = null;
-  if (configured) db = getFirestore(initializeApp(firebaseConfig));
+  if (configured) db = openDb();
 
   let official = null, codex = {}, atlas = {}, route = {stops:[],here:null},
-      history = {}, downtime = {}, polls = {}, quests = {};
+      history = {}, downtime = {}, polls = {}, quests = {}, characters = {};
+  let NOTES = {};   // a locked campaign's session notes: by date, then name
+  let partyVotes = {};   // questions put to the party (the Board)
   let me = localStorage.getItem('session-log-name') || '';
 
   // ---- identity ----
@@ -797,9 +1170,14 @@
   if (me) $('who').value = me;
   $('who').addEventListener('change', () => { me=$('who').value; localStorage.setItem('session-log-name',me); paint(); });
 
-  const pretty = d => { const [y,m,dd]=d.split('-').map(Number);
+  const pretty = d => { const [y,m,dd]=String(d||'').split('-').map(Number);
     return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}); };
 
+  function ago2(dateStr){
+    const [y,m,d] = String(dateStr).split('-').map(Number);
+    const days = Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) - new Date(y, m-1, d)) / 86400000);
+    return days <= 0 ? 'today' : days === 1 ? 'yesterday' : days < 14 ? `${days} days ago` : `${Math.round(days / 7)} weeks ago`;
+  }
   function countdown(dateStr){
     const [y,m,d] = dateStr.split('-').map(Number);
     const then = new Date(y, m-1, d);
@@ -811,29 +1189,76 @@
     return `in ${days} days`;
   }
 
+
+  // ---- the camp: whoever's coming sits round the fire on session day ----
+  const SKIN = ['#f1c9a5','#e0ac7e','#c68c5d','#a96f45','#8a5634','#f6d7b8'];
+  const HAIR = ['#2b1d14','#4a2f1d','#1b1b1f','#6b4426','#8a8378','#3a2a1e'];
+  const ROBE_BY_CLASS = { Waterbender:'#2f6f9a', Earthbender:'#4f7a3a', Firebender:'#a3402e', Airbender:'#c9822e',
+    Metalbender:'#5d6b74', Lavabender:'#8a3a1e', Lightningbender:'#4b4f8f', Bloodbender:'#6a1f2a', Spiritbender:'#5a7f86',
+    Healer:'#3f8a86', 'The Avatar':'#7a5a9a', Fighter:'#6e4a2e', Rogue:'#3a3d46', Wizard:'#3d4f8a', Cleric:'#b0a27a',
+    Ranger:'#3f5a3a', Paladin:'#b08a3a', Bard:'#8a3f6a', Druid:'#5a6a2a', Monk:'#b5652a', Sorcerer:'#7a2f4a',
+    Warlock:'#3a2a4a', Barbarian:'#7a3a2a', Artificer:'#6a5a3a' };
+  function seedOf(name){ let h = 2166136261; for (const ch of String(name)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; }
+  function seated(name, robe, x, y, s = .82){
+    const h = seedOf(name), skin = SKIN[h % 6], hair = HAIR[(h >>> 3) % 6], top = (h >>> 9) % 3;
+    const hp = ['M11 13 C11 5 29 5 29 13 C26 9 14 9 11 13 Z',
+                'M10 14 C10 4 30 4 30 14 C28 8 26 12 20 11 C15 10 13 9 10 14 Z',
+                'M11 13 C11 4 29 4 29 13 C29 9 25 7 20 7 C15 7 11 9 11 13 Z M28 12 c4 2 5 8 3 12 c-2 -6 -3 -8 -5 -9 Z'][top];
+    return `<svg x="${(x - 20*s).toFixed(1)}" y="${(y - 46*s).toFixed(1)}" width="${(40*s).toFixed(1)}" height="${(46*s).toFixed(1)}" viewBox="0 0 40 46"><title>${esc(name)}</title>
+      <path d="M6 46 C6 33 12 27 20 27 C28 27 34 33 34 46 Z" fill="${robe}"/>
+      <path d="M20 27 L15 46 M20 27 L25 46" stroke="rgba(0,0,0,.22)" stroke-width="1.4" fill="none"/>
+      <ellipse cx="20" cy="17" rx="9" ry="10" fill="${skin}"/><path d="${hp}" fill="${hair}"/>
+      <circle cx="16.6" cy="18" r="1.25" fill="#2b241c"/><circle cx="23.4" cy="18" r="1.25" fill="#2b241c"/>
+      <path d="M17.6 22.4 q2.4 2 4.8 0" stroke="#2b241c" stroke-width="1.1" fill="none" stroke-linecap="round"/></svg>`;
+  }
+  const SEATS = [[382,232],[418,232],[640,234],[676,234],[346,233],[712,236]];
+  function paintCamp(coming){
+    const today = fnToday();
+    const lit = !!(official && official.date === today);
+    $('camp').classList.toggle('lit', lit);       // the fire is banked low until session day
+    const names = lit ? coming.slice(0, SEATS.length) : [];
+    $('campSeats').innerHTML = names.map((n, i) => {
+      const c = characters[n] || {};
+      return seated(c.charName || n, ROBE_BY_CLASS[c.className] || '#6f6a5e', SEATS[i][0], SEATS[i][1]);
+    }).join('');
+    let cap;
+    if (lit) cap = `<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-hearth"/></svg> <strong>Session tonight</strong> <span class="sub">— ${coming.length ? coming.length + ' round the fire' : 'the fire’s lit'}</span>`;
+    else if (official && official.date > today) cap = `The camp is quiet <span class="sub">— next session ${esc(pretty(official.date))}</span>`;
+    else cap = `The camp is quiet <span class="sub">— no session set yet</span>`;
+    $('campCap').innerHTML = cap;
+  }
   function paint(){
     // ---- next session ----
     if (official && official.date){
-      const slots = (official.slots || []).map(Number).sort((a,b)=>a-b);
+      const slots = (official.slots || []).map(Number).filter(n => SLOTS[n]).sort((a,b)=>a-b);
       const span = slots.length ? `${SLOTS[slots[0]].split('–')[0]} – ${SLOTS[slots[slots.length-1]].split('–')[1]}` : '';
       const day = polls[official.date] || {};
+      // only the confirmed slots count, and a "yes" in any of them beats a "no"
       const yes = new Set(), no = new Set();
-      Object.values(day.slots || {}).forEach(sm =>
-        Object.entries(sm).forEach(([n,v]) => { if(n==='reasons')return; v==='yes'?yes.add(n):no.add(n); }));
+      Object.entries(day.slots || {}).filter(([sid]) => !slots.length || slots.includes(Number(sid))).forEach(([, sm]) =>
+        Object.entries(sm || {}).forEach(([n,v]) => { if(n==='reasons')return; if (v==='yes') yes.add(n); else if (v==='no') no.add(n); }));
+      yes.forEach(n => no.delete(n));
       const silent = ROSTER.filter(n => !yes.has(n) && !no.has(n));
+      // a confirmed date that's gone by is the last session, not the next one
+      const past = official.date < fnToday();
+      $('beaconLab').textContent = past ? 'Last session' : 'Next session';
       $('beacon').innerHTML = `
         <div class="when">${esc(pretty(official.date))}</div>
-        <div class="hours">${esc(span)} · ${esc(countdown(official.date))}</div>
-        <div class="roll">
+        <div class="hours">${past ? 'played ' + esc(ago2(official.date)) + ' · the next one isn’t set yet' : esc(span) + ' · ' + esc(countdown(official.date))}</div>
+        <div class="roll"${past ? ' hidden' : ''}>
           ${[...yes].map(n=>`<span class="chip in">${esc(n)}</span>`).join('')}
           ${[...no].map(n=>`<span class="chip out">${esc(n)}</span>`).join('')}
           ${silent.map(n=>`<span class="chip quiet">${esc(n)} — silent</span>`).join('')}
         </div>`;
+      paintCamp(past ? [] : [...yes]);
+      if (past) $('beacon').insertAdjacentHTML('beforeend', '<div class="none" style="margin-top:12px"><a href="index.html" style="color:inherit">Mark your free hours on the Session Log →</a></div>');
     } else {
+      $('beaconLab').textContent = 'Next session';
       $('beacon').innerHTML = '<div class="none">Nothing confirmed yet — head to the Session Log</div>';
+      paintCamp([]);
     }
-    $('remind').style.display = official?.date ? 'flex' : 'none';
-    if (localStorage.getItem('fn-nudge') === 'yes') $('nudge').textContent = '🔔 Reminders on';
+    $('remind').style.display = official?.date && official.date >= fnToday() ? 'flex' : 'none';
+    if (localStorage.getItem('fn-nudge') === 'yes') $('nudge').innerHTML = '<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-bell"/></svg> Reminders on';
     checkNudge();
 
     // ---- where the party stands ----
@@ -851,7 +1276,7 @@
     // ---- lately in the codex ----
     const recent = Object.entries(codex).map(([id,e])=>({id,...e}))
       .filter(e => canRead(e))
-      .sort((a,b)=>(b.at||'').localeCompare(a.at||'')).slice(0,6);
+      .sort((a,b)=>cmp(b.at, a.at)).slice(0,6);
     $('lately').innerHTML = recent.length ? recent.map(e =>
       `<div class="line" data-n="${esc(e.nation||'none')}"><span class="dot"></span>
         <span class="nm">${esc(e.name)}</span>
@@ -867,20 +1292,53 @@
       + (open.length>6 ? `<div class="empty">and ${open.length-6} more</div>` : '')
       : '<div class="empty">No one has declared anything.</div>';
 
+    // ---- on the board: what's in hand, and how many rumours wait ----
+    const seenQ = Object.values(quests).filter(q => dmEyes || !q.secret);
+    const inHand = seenQ.filter(q => q.state === 'active');
+    const rumours = seenQ.filter(q => q.state === 'rumour').length;
+    const stepsLine = q => { const sp = Array.isArray(q.steps) ? q.steps.filter(x => x && x.t) : [];
+      const ticks = q.ticks && typeof q.ticks === 'object' ? q.ticks : {};
+      const done = sp.filter(x => Object.hasOwn(ticks, x.t) ? !!ticks[x.t] : !!x.done).length;
+      return sp.length ? `${done}/${sp.length} steps` : ''; };
+    const openVotes = Object.values(partyVotes || {}).filter(v => v && v.open !== false && typeof v.q === 'string' && v.q);
+    $('onboard').innerHTML = (inHand.length ? inHand.slice(0, 5).map(q =>
+      `<div class="line"><span class="dot" style="--hue:var(--fire)"></span>
+        <span class="nm">${esc(q.title || 'Untitled')}</span>
+        <span class="of">${stepsLine(q) ? esc(stepsLine(q)) : (q.deadline && q.deadline.length <= 18) ? `<svg class="fi" aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px"><use href="fn-icons.svg#fi-downtime"/></svg> ${esc(q.deadline)}` : esc(q.giver || '')}</span></div>`).join('')
+      + (inHand.length > 5 ? `<div class="empty">and ${inHand.length - 5} more</div>` : '')
+      : '<div class="empty">Nothing in hand right now.</div>')
+      + (rumours ? `<div class="sub" style="margin-top:10px">${rumours} ${rumours === 1 ? 'rumour' : 'rumours'} not yet chased</div>` : '')
+      + (openVotes.length ? `<div class="sub" style="margin-top:8px"><a href="quests.html#votes" style="color:inherit">${openVotes.length === 1 ? '1 question' : openVotes.length + ' questions'} put to the party — have your say</a></div>` : '');
+
+    // ---- the party, as their characters ----
+    // who came: a "yes" in any of a played session's confirmed slots
+    const played = Object.values(history).filter(h => h.date && h.date < fnToday() && Array.isArray(h.slots) && h.slots.length);
+    const cameTo = n => played.filter(h => h.slots.some(sid => ((polls[h.date] || {}).slots || {})[sid]?.[n] === 'yes')).length;
+    $('partyList').innerHTML = ROSTER.length ? ROSTER.map(n => {
+      const c = characters[n] || {};
+      const what = [c.className, c.level ? 'Lv ' + c.level : ''].filter(Boolean).join(' · ');
+      const came = played.length ? cameTo(n) : null;
+      return `<div class="line"><span class="dot" style="--hue:var(--scroll-dim)"></span>
+        <span class="nm">${esc(c.charName || n)}</span>
+        <span class="of">${esc(what || n)}${came !== null ? ` <span class="came" title="Sessions they were marked free for">· ${came}/${played.length}</span>` : ''}</span></div>`;
+    }).join('') : '<div class="empty">No party listed in config.js yet.</div>';
+
     // ---- sessions played ----
-    const today = new Date().toISOString().slice(0,10);
+    const today = fnToday();
     const past = Object.values(history).filter(h => h.date < today)
-      .sort((a,b)=>b.date.localeCompare(a.date));
+      .sort((a,b)=>cmp(b.date, a.date));
     $('played').innerHTML = past.length
       ? `<div class="big">${past.length}</div><div class="sub">sessions behind you</div>` +
         past.slice(0,3).map(h => `<div class="line"><span class="dot" style="--hue:var(--scroll-dim)"></span>
           <span class="nm">${esc(pretty(h.date))}</span></div>`).join('')
       : '<div class="empty">No sessions logged yet.</div>';
 
+    // counted the way this reader sees things, so totals don't hint at hidden ones
     $('tallies').innerHTML = [
-      ['Codex', Object.keys(codex).length], ['Atlas pins', Object.keys(atlas).length],
+      ['Codex', Object.values(codex).filter(e => canRead(e)).length],
+      ['Atlas pins', Object.values(atlas).filter(p => dmEyes || !p.secret).length],
       ['Sessions', Object.keys(history).length], ['Downtime', Object.keys(downtime).length],
-      ['Quests', Object.keys(quests).length],
+      ['Quests', Object.values(quests).filter(q => dmEyes || !q.secret).length],
     ].map(([k,v]) => `${k} <b>${v}</b>`).join(' &nbsp;·&nbsp; ');
 
     paintRot();
@@ -937,7 +1395,7 @@
         body:[a.detail, a.outcome, a.by, dmEyes ? a.dmNote : ''].filter(Boolean).join(' ') });
     });
     Object.values(history).forEach(h => {
-      const notes = Object.entries(h.notes || {}).filter(([who]) => dmEyes || who === me);
+      const notes = Object.entries(notesFor(h, NOTES)).filter(([who]) => dmEyes || who === me);
       out.push({ grp:'Session notes', nm:pretty(h.date), of:notes.map(([w])=>w).join(', '),
         hue:'var(--neutral)', href:'index.html',
         body:[h.date, notes.map(([,t])=>t).join(' ')].filter(Boolean).join(' ') });
@@ -1007,7 +1465,7 @@
       if (sc > 20) fuzzyOnly = false;
       rows.push({ ...c, sc });
     });
-    rows.sort((a,b) => b.sc - a.sc || a.nm.localeCompare(b.nm));
+    rows.sort((a,b) => b.sc - a.sc || cmp(a.nm, b.nm));
     return { rows, fuzzyOnly: fuzzyOnly && rows.length > 0 };
   }
 
@@ -1088,7 +1546,7 @@
     // names written in brackets that were never written up
     const unwritten = new Set();
     const byName = new Set();
-    Object.values(codex).forEach(e => { byName.add(e.name.toLowerCase());
+    Object.values(codex).forEach(e => { byName.add(String(e.name||'').toLowerCase());
       (e.aliases||[]).forEach(a => byName.add(a.trim().toLowerCase())); });
     Object.values(codex).forEach(e => {
       [...String(e.detail||'').matchAll(/\[\[([^\]]{1,70})\]\]/g)].forEach(m => {
@@ -1116,9 +1574,9 @@
       href:'quests.html', cta:'Open the board' });
 
     // sessions nobody wrote anything about
-    const today = new Date().toISOString().slice(0,10);
+    const today = fnToday();
     const blank = Object.values(history).filter(h => h.date < today &&
-      !Object.values(h.notes||{}).some(t => t && t.trim()));
+      !Object.entries(notesFor(h, NOTES)).some(([who, t]) => (dmEyes || who === me) && t && t.trim()));
     if (blank.length) issues.push({ n:blank.length, t:'played sessions with no notes',
       d:'Nobody wrote anything down afterwards.', href:'index.html', cta:'Open the quest log' });
 
@@ -1138,12 +1596,24 @@
   // =====================================================================
   const say = (m, cls) => { $('say').textContent = m; $('say').className = 'say ' + (cls || ''); };
 
+  // Straight from the server, never a stale local copy. Collections this
+  // reader isn't allowed to see (the DM's, someone else's private) are left
+  // out and listed, rather than failing the whole backup.
   async function readAll(){
-    const out = {};
+    const out = {}; readAll.skipped = [];
     for (const name of VAULT){
-      const snap = await getDocs(collection(db, name));
+      const r = await readRaw(name);
+      if (!r.ok){ readAll.skipped.push(name); continue; }
       out[name] = {};
-      snap.forEach(d => { out[name][d.id] = d.data(); });
+      r.docs.forEach(d => { out[name][d.id] = d.data(); });
+    }
+    return out;
+  }
+  // The readable copy wants each record whole, the way the pages see it.
+  async function readMerged(){
+    const out = await readAll();
+    for (const name of ['codex','atlas','quests','downtime','clocks']){
+      try { const s = await fetchColl(name, { quiet: true }); out[name] = {}; s.forEach(d => { out[name][d.id] = d.data(); }); } catch (e){}
     }
     return out;
   }
@@ -1156,7 +1626,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
-  const stamp = () => new Date().toISOString().slice(0,10);
+  const stamp = () => fnToday();
 
   // =====================================================================
   // Reminders. A calendar file is the reliable one — your phone handles it
@@ -1210,6 +1680,7 @@
     if (ok !== 'granted') return rsay('Permission declined — the calendar file still works.', 'bad');
     localStorage.setItem('fn-nudge','yes');
     rsay('On — you\'ll be reminded while this page is open', 'good');
+    $('nudge').innerHTML = '<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-bell"/></svg> Reminders on';
     checkNudge();
   });
 
@@ -1229,8 +1700,10 @@
   }
   setInterval(checkNudge, 30 * 60 * 1000);
 
-  $('dlJson').addEventListener('click', async () => {
-    if (!db) return say('Firebase isn\'t configured.', 'bad');
+  $('dlJson').addEventListener('click', () => { takeBackup(); });
+  // resolves true only once a checked backup file has been handed to the browser
+  async function takeBackup(){
+    if (!db){ say('Firebase isn\'t configured.', 'bad'); return false; }
     say('Gathering…');
     try {
       const data = await readAll();
@@ -1242,32 +1715,33 @@
         exported: new Date().toISOString(),
         collections: data,
         // a manifest, so a backup can be checked without opening every record
-        manifest: { collections: VAULT, counts: counts, records: n },
+        manifest: { collections: Object.keys(data), counts: counts, records: n, skipped: readAll.skipped || [] },
       }, null, 2);
 
       // read it back before claiming it saved
       const check = JSON.parse(body);
       const back = Object.values(check.collections).reduce((s,c) => s + Object.keys(c).length, 0);
-      if (back !== n) return say('The backup didn\'t round-trip — nothing saved.', 'bad');
+      if (back !== n){ say('The backup didn\'t round-trip — nothing saved.', 'bad'); return false; }
 
       download(body, `four-nations-backup-${stamp()}.json`, 'application/json');
 
-      const empty = VAULT.filter(c => !counts[c]);
+      const got = Object.keys(data), empty = got.filter(c => !counts[c]), skipped = readAll.skipped || [];
       $('backupReport').innerHTML =
-        `<strong>Backed up ${n} records across ${VAULT.length} collections.</strong><br>` +
-        VAULT.map(c => `${esc(c)} <b>${counts[c] || 0}</b>`).join(' · ') +
-        (empty.length
-          ? `<br><span style="opacity:.75">Empty — fine if you haven't used them yet: ${esc(empty.join(', '))}</span>`
-          : '');
+        `<strong>Backed up ${n} records across ${got.length} collections.</strong><br>` +
+        got.filter(c => counts[c]).map(c => `${esc(c)} <b>${counts[c]}</b>`).join(' · ') +
+        (empty.length ? `<br><span style="opacity:.75">Empty — fine if you haven't used them yet: ${esc(empty.join(', '))}</span>` : '') +
+        (skipped.length ? `<br><span style="opacity:.75">Not included — only the DM's devices can read these: ${esc(skipped.join(', '))}</span>` : '');
+      setDoc(doc(db,'meta','lastBackup'), { at: new Date().toISOString(), by: me || 'someone' }, { merge: true }).catch(() => {});
       $('backupReport').classList.add('show');
       say(`Saved · ${n} records`, 'good');
-    } catch (err){ console.error(err); say('Couldn\'t read the data — see console.', 'bad'); }
-  });
+      return true;
+    } catch (err){ console.error(err); say('Couldn\'t read the data — see console.', 'bad'); return false; }
+  }
 
   $('dlMd').addEventListener('click', async () => {
     if (!db) return say('Firebase isn\'t configured.', 'bad');
     say('Writing it out…');
-    try { download(await toMarkdown(await readAll()), `four-nations-${stamp()}.md`, 'text/markdown');
+    try { download(await toMarkdown(await readMerged()), `four-nations-${stamp()}.md`, 'text/markdown');
           say('Saved', 'good'); }
     catch (err){ console.error(err); say('Couldn\'t build the document — see console.', 'bad'); }
   });
@@ -1280,18 +1754,25 @@
     const off = d.meta?.official;
     if (off?.date) L.push(`**Next session:** ${pretty(off.date)}`, ``);
 
-    const hist = Object.values(d.history || {}).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+    const hist = Object.values(d.history || {}).sort((a,b)=>cmp(a.date, b.date));
     if (hist.length){
       L.push(`## Sessions`, ``);
       hist.forEach((h,i) => {
         L.push(`### ${i+1}. ${pretty(h.date)}`);
         if (h.setBy) L.push(`Confirmed by ${h.setBy}.`);
-        Object.entries(h.notes || {}).forEach(([who,t]) => { if (t?.trim()) L.push(``, `**${who}:** ${t.trim()}`); });
+        if (h.recap?.text) L.push(``, `> *Previously:* ${h.recap.text.trim().replace(/\n+/g, ' ')}`);
+        // each person's notes: the DM's export has everyone's, a player's only their own
+        const notes = { ...(h.notes || {}) };
+        for (const [k, docs] of Object.entries(d)){
+          const m = k.match(/^players\/([^/]+)\/notes$/);
+          if (m && docs && docs[h.date]?.text) notes[m[1]] = docs[h.date].text;
+        }
+        Object.entries(notes).forEach(([who,t]) => { if (t?.trim() && (dmEyes || who === me)) L.push(``, `**${who}:** ${t.trim()}`); });
         L.push(``);
       });
     }
 
-    const entries = Object.values(d.codex || {}).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+    const entries = Object.values(d.codex || {}).sort((a,b)=>cmp(a.name, b.name));
     if (entries.length){
       L.push(`## The Codex`, ``);
       for (const kind of ['person','place','faction','relic','creature','lore']){
@@ -1328,7 +1809,7 @@
       L.push(``);
     }
 
-    const dt = Object.values(d.downtime || {}).sort((a,b)=>(a.period||'').localeCompare(b.period||''));
+    const dt = Object.values(d.downtime || {}).sort((a,b)=>cmp(a.period, b.period));
     if (dt.length){
       L.push(`## Downtime`, ``);
       dt.forEach(a => {
@@ -1384,10 +1865,10 @@
     const openDt = Object.values(downtime).filter(a => a.status !== 'resolved');
     const recent = Object.entries(codex).map(([id,e]) => ({id,...e}))
       .filter(e => canRead(e))
-      .sort((a,b) => (b.at||'').localeCompare(a.at||'')).slice(0, 12);
+      .sort((a,b) => cmp(b.at, a.at)).slice(0, 12);
     const lastPlayed = Object.values(history)
-      .filter(h => h.date < new Date().toISOString().slice(0,10))
-      .sort((a,b) => b.date.localeCompare(a.date))[0];
+      .filter(h => h.date < fnToday())
+      .sort((a,b) => cmp(b.date, a.date))[0];
     const hereId = route.here || route.stops[route.stops.length-1];
     const here = hereId && atlas[hereId];
 
@@ -1428,7 +1909,7 @@
   ${here ? `<p><strong>${esc(here.label || codex[here.entry]?.name || 'Somewhere')}</strong>
       ${here.note ? '<span class="sm"> — ' + esc(here.note) + '</span>' : ''}</p>` : '<p class="none">No position marked.</p>'}
   ${lastPlayed ? `<p class="sm">Last played ${esc(pretty(lastPlayed.date))}.</p>` +
-      Object.entries(lastPlayed.notes || {}).filter(([,t]) => t?.trim())
+      Object.entries(notesFor(lastPlayed, NOTES)).filter(([w,t]) => t?.trim() && (dmEyes || w === me))
         .map(([w,t]) => `<div class="box"><strong>${esc(w)}</strong><br>${esc(t.trim())}</div>`).join('')
     : ''}
 
@@ -1472,7 +1953,7 @@
     for (const name of VAULT){
       const cell = $('rc-' + name);
       let readOk = false, writeOk = false;
-      try { await getDocs(collection(db, name)); readOk = true; } catch(e){}
+      try { await getDocsFresh(collection(db, name)); readOk = true; } catch(e){}
       if (readOk){
         const probe = doc(db, name, '__rulecheck');
         try {
@@ -1535,6 +2016,11 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
           if (done % 25 === 0) say(`Restoring… ${done}/${n}`);
         }
       }
+      // an older backup carries secrets in the old, mixed-in shape: put them back where only the DM can read them
+      if (vaultOn() && SEC.dm){
+        say(`Restored ${done} records — tidying the DM’s secrets away…`);
+        await migrateToVault(t => say('Tidying… ' + t));
+      }
       say(`Restored ${done} records`, 'good');
     } catch (err){ console.error(err); say('Couldn\'t read that file — see console.', 'bad'); }
   });
@@ -1577,209 +2063,7 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
     preview = on;
     if (on) sessionStorage.setItem('fn-preview','yes');
     else sessionStorage.removeItem('fn-preview');
-  
-  // =====================================================================
-  // The DM's desk, available on every page. It pulls what it needs when
-  // opened rather than holding listeners, so carrying it around costs
-  // nothing until you actually use it.
-  // =====================================================================
-  const DESK = { codex:{}, atlas:{}, quests:{}, downtime:{}, prep:{},
-                 official:null, lastReveal:null, loaded:false };
-
-  async function deskFetch(){
-    const [c,a,q,d,p,meta] = await Promise.all([
-      getDocs(collection(db,'codex')),  getDocs(collection(db,'atlas')),
-      getDocs(collection(db,'quests')), getDocs(collection(db,'downtime')),
-      getDocs(collection(db,'prep')),   getDocs(collection(db,'meta')),
-    ]);
-    const grab = (snap, into) => { const o={}; snap.forEach(x => o[x.id]=x.data()); DESK[into]=o; };
-    grab(c,'codex'); grab(a,'atlas'); grab(q,'quests'); grab(d,'downtime'); grab(p,'prep');
-    meta.forEach(x => {
-      if (x.id === 'official')   DESK.official   = x.data();
-      if (x.id === 'lastReveal') DESK.lastReveal = x.data();
-    });
-    DESK.loaded = true;
-  }
-
-  const prepKey = () => DESK.official?.date || 'open';
-
-  function deskQueue(){
-    const out = [];
-    Object.entries(DESK.codex).forEach(([id,e]) => {
-      if (e.secret) out.push({ t:'Entry', h:'#4a90b8', label:e.name,
-        patch:{secret:false}, back:{secret:true}, coll:'codex', id });
-      const marks = String(e.detail||'').match(/\|\|[^|]{1,600}\|\|/g) || [];
-      const shown = new Set(e.shown || []);
-      marks.forEach((raw,n) => {
-        if (shown.has(n)) return;
-        const body = raw.replace(/\|/g,'');
-        out.push({ t:'Passage', h:'#7fd4c1',
-          label:`${e.name} — “${body.slice(0,36)}${body.length>36?'…':''}”`,
-          patch:{ shown:[...shown, n].sort((x,y)=>x-y) }, back:{ shown:[...shown] },
-          coll:'codex', id });
-      });
-    });
-    Object.entries(DESK.atlas).forEach(([id,p]) => {
-      if (p.secret) out.push({ t:'Pin', h:'#5f8f42', label:p.label || 'a place',
-        patch:{secret:false}, back:{secret:true}, coll:'atlas', id });
-    });
-    Object.entries(DESK.quests).forEach(([id,x]) => {
-      if (x.secret) out.push({ t:'Quest', h:'#e0a340', label:x.title,
-        patch:{secret:false}, back:{secret:true}, coll:'quests', id });
-    });
-    return out;
-  }
-
-  function deskDraw(){
-    const q = deskQueue();
-    const flags = Object.entries(DESK.codex).filter(([,e]) => e.flagged).map(([,e]) => e.name)
-      .concat(Object.entries(DESK.quests).filter(([,x]) => x.flagged).map(([,x]) => x.title));
-    const lr = DESK.lastReveal;
-
-    $('deskpanel').innerHTML = `
-      <h2>✦ The DM's desk <button id="deskX" aria-label="Close">×</button></h2>
-
-      <div class="dsec">
-        <h3>Jot it down</h3>
-        <p class="hint2">Goes straight onto your prep for the next session. Enter to save.</p>
-        <input type="text" id="deskJot" maxlength="240" placeholder="Kuzon flinched when the scroll came up…">
-        <div class="rowd"><button class="go3" id="deskJotGo">Add</button>
-          <span class="note2" id="deskJotSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Prep <span class="note2">${DESK.official?.date ? esc(prettyish(DESK.official.date)) : 'no session set'}</span></h3>
-        <textarea id="deskPrep" maxlength="4000">${esc(DESK.prep[prepKey()]?.notes || '')}</textarea>
-        <div class="rowd"><button class="go3" id="deskPrepGo">Save</button>
-          <span class="note2" id="deskPrepSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Waiting to be revealed <span class="note2">${q.length || ''}</span></h3>
-        ${q.length ? q.map((r,i) => `<div class="qline">
-            <span class="tag2" style="--h5:${r.h}">${esc(r.t)}</span>
-            <span class="txt2">${esc(r.label)}</span>
-            <button class="rev" data-r="${i}">Reveal</button>
-          </div>`).join('')
-          : '<p class="note2" style="color:#86d16e">Nothing hidden — they know what you know.</p>'}
-        <div class="undo ${lr?.label ? 'show' : ''}" id="deskUndo">
-          Last revealed: <strong>${esc(lr?.label || '')}</strong>
-          <br><button id="deskUndoGo">Put it back</button>
-        </div>
-      </div>
-
-      <div class="dsec">
-        <h3>Flagged for next time <span class="note2">${flags.length || ''}</span></h3>
-        ${flags.length
-          ? '<p class="note2">' + flags.map(esc).join(' · ') + '</p>'
-          : '<p class="hint2">Nothing flagged. Use ⚑ on an entry or quest to bring it here.</p>'}
-      </div>
-
-      <div class="dsec">
-        <h3>A word to the party</h3>
-        <input type="text" id="deskNotice" maxlength="220" value="${esc(notice?.text || '')}"
-               placeholder="Session moved to 8pm.">
-        <div class="rowd"><button class="go3" id="deskNoticeGo">Post</button>
-          <button class="lite" id="deskNoticeOff">Take down</button>
-          <span class="note2" id="deskNoticeSaid"></span></div>
-      </div>`;
-
-    const P = $('deskpanel');
-    P.querySelector('#deskX').addEventListener('click', deskShut);
-
-    const jot = async () => {
-      const box = P.querySelector('#deskJot'); const line = box.value.trim();
-      if (!line || !db) return;
-      const key = prepKey();
-      const was = DESK.prep[key]?.notes || '';
-      const stamp = new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
-      const next = (was ? was.replace(/\s*$/,'') + '\n' : '') + `• ${line}  (${stamp})`;
-      await setDoc(doc(db,'prep',key), { notes:next, by: (typeof me!=='undefined' && me) || 'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes:next };
-      box.value = '';
-      P.querySelector('#deskPrep').value = next;
-      P.querySelector('#deskJotSaid').textContent = 'Added to prep';
-      setTimeout(()=>{ const el=P.querySelector('#deskJotSaid'); if(el) el.textContent=''; }, 1800);
-    };
-    P.querySelector('#deskJotGo').addEventListener('click', jot);
-    P.querySelector('#deskJot').addEventListener('keydown', e => { if (e.key==='Enter') jot(); });
-
-    P.querySelector('#deskPrepGo').addEventListener('click', async () => {
-      if (!db) return;
-      const key = prepKey(), notes = P.querySelector('#deskPrep').value;
-      await setDoc(doc(db,'prep',key), { notes, by:(typeof me!=='undefined' && me)||'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes };
-      P.querySelector('#deskPrepSaid').textContent = 'Saved';
-    });
-
-    P.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => {
-      const r = q[Number(b.dataset.r)];
-      b.disabled = true; b.textContent = '…';
-      try {
-        await setDoc(doc(db, r.coll, r.id), r.patch, { merge:true });
-        // remember enough to put it back, wherever the DM happens to be
-        await setDoc(doc(db,'meta','lastReveal'),
-          { coll:r.coll, id:r.id, back:r.back, label:r.label, at:new Date().toISOString() });
-        // a pin that made its own entry takes the entry with it
-        const pin = r.coll === 'atlas' ? DESK.atlas[r.id] : null;
-        if (pin?.entry && DESK.codex[pin.entry]?.fromPin === r.id)
-          await setDoc(doc(db,'codex',pin.entry), { secret:false }, { merge:true });
-        await deskFetch(); deskDraw();
-        paint();
-      } catch(e){ console.error(e); b.disabled=false; b.textContent='Reveal'; }
-    }));
-
-    P.querySelector('#deskUndoGo')?.addEventListener('click', async () => {
-      if (!db || !DESK.lastReveal) return;
-      const { coll, id, back } = DESK.lastReveal;
-      await setDoc(doc(db, coll, id), back, { merge:true });
-      await setDoc(doc(db,'meta','lastReveal'), { label:'', at:new Date().toISOString() });
-      await deskFetch(); deskDraw();
-      paint();
-    });
-
-    P.querySelector('#deskNoticeGo').addEventListener('click', async () => {
-      if (!db) return;
-      const text = P.querySelector('#deskNotice').value.trim();
-      await setDoc(doc(db,'meta','notice'),
-        { text, by:(typeof me!=='undefined' && me)||'the DM', at:new Date().toISOString() });
-      P.querySelector('#deskNoticeSaid').textContent = text ? 'Posted' : 'Cleared';
-    });
-    P.querySelector('#deskNoticeOff').addEventListener('click', async () => {
-      if (!db) return;
-      await setDoc(doc(db,'meta','notice'), { text:'', at:new Date().toISOString() });
-      P.querySelector('#deskNotice').value = '';
-      P.querySelector('#deskNoticeSaid').textContent = 'Taken down';
-    });
-  }
-
-  const prettyish = d => { const [y,m,dd]=String(d).split('-').map(Number);
-    return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); };
-
-  async function deskOpen(){
-    if (!db) return;
-    $('deskover').classList.add('open');
-    $('deskpanel').innerHTML = '<h2>✦ The DM\'s desk</h2><p class="note2">Fetching…</p>';
-    try { await deskFetch(); deskDraw(); }
-    catch(e){ console.error(e); $('deskpanel').innerHTML =
-      '<h2>✦ The DM\'s desk</h2><p class="note2">Couldn\'t reach the ledger — see the console.</p>'; }
-  }
-  function deskShut(){ $('deskover').classList.remove('open'); }
-
-  $('deskBtn').addEventListener('click', deskOpen);
-  $('deskover').addEventListener('click', e => { if (e.target.id === 'deskover') deskShut(); });
-  document.addEventListener('keydown', e => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-    if (e.key === 'Escape') deskShut();
-    if (!typing && (e.key === 'd' || e.key === 'D') && dmReal && !preview){
-      e.preventDefault();
-      $('deskover').classList.contains('open') ? deskShut() : deskOpen();
-    }
-  });
-
-  paintGate();
+    paintGate();
     paint();
   }
   $('pvOff').addEventListener('click', () => setPreview(false));
@@ -1814,6 +2098,7 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
     localStorage.setItem('session-log-is-dm','true');
     sessionStorage.setItem('codex-dm-open','yes');   // older pages read these
     paintGate(); lockShut();
+    { const o = fnOfferDM($('who')); if (o && !me){ me = o.value; $('who').value = me; } }   // write as the DM straight away
     paint();
   }
   function dmRevoke(){
@@ -1836,9 +2121,8 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
         <input id="lq" maxlength="120" value="What was our first campaign called?"></div>
       <div class="fld"><label for="la">Its answer</label><input id="la" maxlength="120" autocomplete="off"></div>
       <div class="row3"><button class="go" id="lgo">Set password</button><span class="say2" id="lw"></span></div>
-      <div class="warn2"><strong>What this does and doesn't do.</strong> It stops someone casually
-        switching to the DM view. It does not encrypt your notes — anyone comfortable with browser
-        dev tools could still read them. Good for keeping surprises; not for anything that matters.</div>`,
+      <div class="warn2"><strong>A curtain, not a vault.</strong> It keeps the DM view to you and
+        your surprises off the table. Anything truly private is still best kept somewhere else.</div>`,
     c => {
       c.querySelector('#lgo').addEventListener('click', async () => {
         const w = c.querySelector('#lw'); w.classList.remove('bad');
@@ -1917,10 +2201,17 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
   $('dmgate').addEventListener('click', () => {
     if (dmEyes) return dmRevoke();
     if (!db) return alert('Not connected to Firebase yet.');
+    // locked campaign: Firebase itself checks the DM key
+    if (SEC.mode === 'locked') return SEC.dm ? dmGrant() : askDMKey(lockCard, lockBad);
     dmAuth?.hash ? lockUnlock() : lockSetup();
   });
   $('lockveil').addEventListener('click', e => { if (e.target.id === 'lockveil') lockShut(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') lockShut(); });
+  // The DM's desk lives in fn-core.js: the same on every page, and it
+  // knows where the DM's secrets are kept.
+  const desk = mountDesk({ $, isOn: () => dmReal && !preview, notice: () => notice,
+    me: () => (typeof me !== 'undefined' && me) || (typeof myName !== 'undefined' && myName) || '' });
+
   paintGate();
 
   // =====================================================================
@@ -1948,26 +2239,26 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
     const q = [];
     Object.entries(codex).forEach(([id,e]) => {
       if (e.secret) q.push({ k:'Entry', hue:'var(--water)', what:e.name,
-        act:() => setDoc(doc(db,'codex',id), { secret:false }, { merge:true }) });
+        act:() => vaultPatch('codex', id, { secret:false }) });
       const total = (String(e.detail||'').match(/\|\|[^|]{1,600}\|\|/g) || []).length;
       const shown = new Set(e.shown || []);
       for (let n = 0; n < total; n++) if (!shown.has(n)){
         const body = String(e.detail).match(/\|\|([^|]{1,600})\|\|/g)[n].replace(/\|/g,'');
         q.push({ k:'Passage', hue:'var(--spirit)', what:`${e.name} — “${body.slice(0,44)}${body.length>44?'…':''}”`,
-          act:() => setDoc(doc(db,'codex',id), { shown:[...shown, n].sort((a,b)=>a-b) }, { merge:true }) });
+          act:() => vaultPatch('codex', id, { shown:[...shown, n].sort((a,b)=>a-b) }) });
       }
     });
     Object.entries(atlas).forEach(([id,p]) => {
       if (p.secret) q.push({ k:'Pin', hue:'var(--earth)', what:p.label || 'a place',
         act: async () => {
-          await setDoc(doc(db,'atlas',id), { secret:false }, { merge:true });
+          await vaultPatch('atlas', id, { secret:false });
           if (p.entry && codex[p.entry]?.fromPin === id)
-            await setDoc(doc(db,'codex',p.entry), { secret:false }, { merge:true });
+            await vaultPatch('codex', p.entry, { secret:false });
         } });
     });
     Object.entries(quests).forEach(([id,x]) => {
       if (x.secret) q.push({ k:'Quest', hue:'var(--air)', what:x.title,
-        act:() => setDoc(doc(db,'quests',id), { secret:false }, { merge:true }) });
+        act:() => vaultPatch('quests', id, { secret:false }) });
     });
     Object.entries(downtime).forEach(([id,a]) => {
       if (a.whisper && !a.whisperShared)
@@ -1993,7 +2284,7 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
     // ---- who's who ----
     const people = Object.entries(codex).map(([id,e]) => ({id,...e}))
       .filter(e => e.kind === 'person')
-      .sort((a,b) => a.name.localeCompare(b.name));
+      .sort((a,b) => cmp(a.name, b.name));
     $('npcCount').textContent = people.length ? `· ${people.length}` : '';
     $('npcs').innerHTML = people.length
       ? people.map(e => `<a class="npc" data-n="${esc(e.nation||'none')}"
@@ -2035,22 +2326,318 @@ ${VAULT.map(c => '    match /' + c + '/{id}' + ' '.repeat(Math.max(1, 14 - c.len
   if (db){
     const watch = (path, fn) => onSnapshot(path, fn, e => {
       console.error(e); $('pulse').textContent = 'Connection error'; });
+    // the DM-split collections arrive merged: the DM sees their side too
+    const watchV = (name, fn) => watchColl(name, fn, e => {
+      console.error(e); $('pulse').textContent = 'Connection error'; });
     onSnapshot(doc(db, 'meta', 'dmAuth'), snap => { dmAuth = snap.exists() ? snap.data() : null; });
     onSnapshot(doc(db, 'meta', 'notice'), snap => {
       notice = snap.exists() ? snap.data() : null; paintNotice();
     }, err => console.error(err));
     watch(doc(db,'meta','official'),    s => { official = s.exists()? s.data():null; paint(); });
     watch(doc(db,'meta','atlasRoute'),  s => { const d=s.exists()?s.data():{}; route={stops:d.stops||[],here:d.here||null}; paint(); });
-    watch(collection(db,'codex'),    s => { codex={};    s.forEach(d=>codex[d.id]=d.data());    paint(); });
-    watch(collection(db,'atlas'),    s => { atlas={};    s.forEach(d=>atlas[d.id]=d.data());    paint(); });
+    watchV('codex',    s => { codex={};    s.forEach(d=>codex[d.id]=d.data());    paint(); });
+    watchV('atlas',    s => { atlas={};    s.forEach(d=>atlas[d.id]=d.data());    paint(); });
     watch(collection(db,'history'),  s => { history={};  s.forEach(d=>history[d.id]=d.data());  paint(); });
-    watch(collection(db,'downtime'), s => { downtime={}; s.forEach(d=>downtime[d.id]=d.data()); paint(); });
+    watchNotes(n => { NOTES = n; paint(); });
+    watchQuiet(doc(db, 'meta', 'partyVotes'), s => { partyVotes = s && s.exists() ? ((s.data() || {}).list || {}) : {}; paint(); });
+    watchV('downtime', s => { downtime={}; s.forEach(d=>downtime[d.id]=d.data()); paint(); });
     watch(collection(db,'polls'),    s => { polls={};    s.forEach(d=>polls[d.id]=d.data());    paint(); });
-    watch(collection(db,'quests'),   s => { quests={};   s.forEach(d=>quests[d.id]=d.data());   paint(); });
-    watch(collection(db,'prep'),     s => { prep={};     s.forEach(d=>prep[d.id]=d.data());     paint(); });
+    watchV('quests',   s => { quests={};   s.forEach(d=>quests[d.id]=d.data());   paint(); });
+    watch(collection(db,'characters'), s => { characters={}; s.forEach(d=>characters[d.id]=d.data()); paint(); });
+    // session prep is the DM's alone: under the locked rules only the DM may read it
+    if (SEC.mode !== 'locked' || SEC.dm)
+      watch(collection(db,'prep'),   s => { prep={};     s.forEach(d=>prep[d.id]=d.data());     paint(); });
   } else { $('pulse').textContent = 'Not connected'; }
 
   paint();
+
+
+  // =====================================================================
+  // Since you were last here · Previously on · clocks · the purse · security
+  // =====================================================================
+  // feed links only ever lead to one of our own pages
+  const safeLink = l => /^(index|dashboard|codex|map|quests|downtime)\.html(#[\w%.~-]*)?$/.test(String(l || '')) ? String(l) : '';
+  const ICON = { entry:'fi-codex', quest:'fi-board', vote:'fi-vote', downtime:'fi-downtime', reveal:'fi-eye', session:'fi-log',
+                 notice:'fi-ask', recap:'fi-feed', clock:'fi-clock', pin:'fi-atlas', purse:'fi-purse' };
+  const ago = t => {
+    const m = Math.round((Date.now() - new Date(t)) / 60000);
+    if (!isFinite(m)) return '';
+    if (m < 2) return 'just now'; if (m < 60) return m + ' min ago';
+    const h = Math.round(m / 60); if (h < 24) return h + 'h ago';
+    const d = Math.round(h / 24); if (d === 1) return 'yesterday'; if (d < 7) return d + ' days ago';
+    return new Date(t).toLocaleDateString(undefined, { day:'numeric', month:'short' });
+  };
+  // what counts as "new" is fixed for this visit; the next visit starts from now
+  const seenBefore = localStorage.getItem('fn-feed-seen') || '';
+  setTimeout(() => { try { localStorage.setItem('fn-feed-seen', new Date().toISOString()); } catch(e){} }, 4000);
+  let feedItems = [], feedAll = false;
+  function paintFeed(){
+    const list = feedAll ? feedItems : feedItems.slice(0, 8);
+    $('feed').innerHTML = list.length ? list.map(x => `<li class="${seenBefore && x.at > seenBefore ? 'new' : ''}">
+        <span class="ic"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#${Object.hasOwn(ICON, x.kind) ? ICON[x.kind] : 'fi-feed'}"/></svg></span>
+        <span class="tx">${safeLink(x.link) ? `<a href="${esc(safeLink(x.link))}">${esc(x.text)}</a>` : esc(x.text)}
+          <span class="wh">${esc(ago(x.at))}${x.by ? ' · ' + esc(x.by) : ''}</span></span></li>`).join('')
+      : '<li><span class="tx fn-hint">Nothing yet. New entries, quests, reveals and sessions will show up here.</span></li>';
+    $('feedMore').hidden = feedAll || feedItems.length <= 8;
+  }
+  $('feedMore').addEventListener('click', () => { feedAll = true; paintFeed(); });
+
+  // ---- "Previously, on…": the latest session with a recap
+  let recapFor = null;
+  // a first visit on this device gets a short welcome
+  (() => {
+    let seen = ''; try { seen = localStorage.getItem('fn-welcomed') || ''; } catch (e){}
+    if (seen) return;
+    const who = (typeof SEC !== 'undefined' && SEC.name && SEC.name !== DM_NAME) ? SEC.name : (localStorage.getItem('session-log-name') || '');
+    if (who) $('welcomeHi').textContent = `Welcome to the Four Nations, ${who}`;
+    $('welcome').hidden = false;
+    $('welcomeOk').addEventListener('click', () => { $('welcome').hidden = true; try { localStorage.setItem('fn-welcomed', new Date().toISOString()); } catch (e){} });
+  })();
+
+  function paintRecap(hist){
+    const days = Object.entries(hist || {}).filter(([d]) => d <= fnToday()).sort((x, y) => cmp(y[0], x[0]));
+    const withRecap = days.find(([, h]) => h && h.recap && h.recap.text);
+    recapFor = days.length ? days[0][0] : null;
+    const card = $('recapCard');
+    $('recapEdit').hidden = !(dmEyes && recapFor);
+    if (!withRecap && !(dmEyes && recapFor)){ card.hidden = true; return; }
+    card.hidden = false;
+    // every recap in order: the campaign so far, read in one go
+    const told = Object.entries(hist || {}).filter(([d, h]) => d <= fnToday() && h && h.recap && h.recap.text).sort((x, y) => cmp(x[0], y[0]));
+    $('storyBox').hidden = told.length < 2;
+    $('storySum').textContent = `The story so far · ${told.length} sessions`;
+    $('storyList').innerHTML = told.map(([d, h]) => `<li><div class="sd">${esc(pretty(d))}</div><div class="st">${esc(h.recap.text)}</div></li>`).join('');
+    if (withRecap){
+      const [d, h] = withRecap;
+      $('recapText').textContent = h.recap.text;
+      $('recapBy').textContent = `— ${h.recap.by || 'the DM'}, after the session of ${pretty(d)}`;
+    } else {
+      $('recapText').textContent = '';
+      $('recapBy').textContent = `No recap yet for ${pretty(recapFor)}. Write one and it opens the Hearth for everyone.`;
+    }
+  }
+  $('recapEdit').addEventListener('click', () => {
+    $('recapForm').hidden = false; $('recapEdit').hidden = true;
+    $('recapIn').value = (history[recapFor] && history[recapFor].recap && history[recapFor].recap.text) || '';
+    $('recapIn').focus();
+  });
+  $('recapCancel').addEventListener('click', () => { $('recapForm').hidden = true; $('recapEdit').hidden = !dmEyes; });
+  $('recapSave').addEventListener('click', async () => {
+    const text = $('recapIn').value.trim(); if (!text || !recapFor) return;
+    $('recapSay').textContent = 'Saving…';
+    try {
+      await setDoc(doc(db, 'history', recapFor), { recap: { text, by: me || 'the DM', at: new Date().toISOString() } }, { merge: true });
+      feedAdd('recap', `Previously, on Four Nations: the recap for ${pretty(recapFor)} is up`, 'dashboard.html');
+      $('recapForm').hidden = true; $('recapSay').textContent = '';
+    } catch (e){ $('recapSay').textContent = 'Didn’t save.'; }
+  });
+
+  // ---- clocks
+  let clocks = {};
+  function paintClocks(){
+    const list = Object.entries(clocks).filter(([, c]) => dmEyes || !c.secret).sort((x, y) => cmp(y[1].at, x[1].at));
+    $('clockCard').hidden = !list.length;
+    $('clockList').innerHTML = list.map(([id, c]) => {
+      const n = Math.max(2, Math.min(12, c.size || 6)), f = Math.min(n, c.filled || 0);
+      return `<div class="clock ${c.secret ? 'hid' : ''} ${f >= n ? 'full' : ''}">${c.secret ? '<span class="dmo">DM only</span>' : ''}
+        ${clockSVG(n, f, CLOCK_HUE[c.nation] || CLOCK_HUE.none)}
+        <div class="nm">${esc(c.name || 'A clock')}</div><div class="ct">${f} of ${n}</div></div>`;
+    }).join('');
+  }
+
+  // ---- the party's purse: coins add up with increment(), so two people at once can't clobber each other
+  let purse = {};
+  let splitFor = null;   // the purse total the split line was worked out for
+  function paintPurse(){
+    const c = purse.coins || {};
+    const totalNow = (Number(c.gold) || 0) * 100 + (Number(c.silver) || 0) * 10 + (Number(c.copper) || 0);
+    if (splitFor !== null && splitFor !== totalNow){ $('splitSay').textContent = ''; splitFor = null; }
+    const coin = (k, col, label) => `<span class="coin"><i style="background:${col}"></i>${Number(c[k] || 0).toLocaleString()} <small>${label}</small></span>`;
+    $('coins').innerHTML = coin('gold', '#e7bd6a', 'gold') + coin('silver', '#c9cdd6', 'silver') + coin('copper', '#c27a46', 'copper')
+      + (ROSTER.length > 1 && totalNow > 0 ? `<button class="lnk split" id="splitGo">Split it ${ROSTER.length} ways</button>` : '');
+    $('splitGo')?.addEventListener('click', () => {
+      // ten copper to the silver, ten silver to the gold; whatever won't divide stays in the purse
+      const total = Math.max(0, (Number(c.gold) || 0) * 100 + (Number(c.silver) || 0) * 10 + (Number(c.copper) || 0));
+      const each = Math.floor(total / ROSTER.length), left = total - each * ROSTER.length;
+      const fmt = cp => [[Math.floor(cp / 100), 'gold'], [Math.floor(cp % 100 / 10), 'silver'], [cp % 10, 'copper']].filter(([v]) => v).map(([v, k]) => `${v} ${k}`).join(', ') || 'nothing';
+      splitFor = total;
+      $('splitSay').textContent = `Each of the ${ROSTER.length} takes ${fmt(each)}${left ? `, with ${fmt(left)} left in the purse` : ''}. (Ten copper to a silver, ten silver to a gold.)`;
+    });
+    const items = Object.entries(purse).filter(([k]) => k.startsWith('item_')).sort((x, y) => cmp(x[1].name, y[1].name));
+    $('items').innerHTML = items.length ? items.map(([k, it]) => `<li><span>${esc(it.name)}</span>
+        <span class="who3">${it.who ? 'carried by ' + esc(it.who) : 'in the pack'}</span>
+        <button data-drop="${esc(k)}" title="Remove" aria-label="Remove ${esc(it.name)}">×</button></li>`).join('')
+      : '<li><span class="fn-hint" style="margin:0">Nothing written down yet.</span></li>';
+    $('items').querySelectorAll('[data-drop]').forEach(btn => btn.addEventListener('click', async () => {
+      const it = purse[btn.dataset.drop]; if (!confirm(`Take “${it.name}” off the list?`)) return;
+      await deleteDoc(doc(db, 'purse', btn.dataset.drop));
+      feedAdd('purse', `${me || 'Someone'} took “${it.name}” off the party's list`, 'dashboard.html#purseCard');
+    }));
+    const log = ((purse.coins && purse.coins.log) || []).map(l => typeof l === 'string' ? l : l.t).filter(Boolean);
+    $('purseLog').innerHTML = log.slice(-6).reverse().map(l => `<div>${esc(l)}</div>`).join('');
+  }
+  $('itemWho').innerHTML = '<option value="">in the pack</option>' + ROSTER.map(n => `<option>${esc(n)}</option>`).join('');
+  async function coins(sign){
+    const amt = Math.floor(Number($('coinAmt').value)), kind = $('coinKind').value, why = $('coinWhy').value.trim();
+    if (!(amt > 0) || !db) return;
+    const line = `${me || 'Someone'} ${sign > 0 ? 'added' : 'spent'} ${amt} ${kind}${why ? ' — ' + why : ''}`;
+    // the coins add up and the line joins the log without reading either first, so two people at once lose nothing
+    const entry = { t: `${new Date().toLocaleDateString(undefined, { day:'numeric', month:'short' })}: ${line}`, k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+    await setDoc(doc(db, 'purse', 'coins'), { [kind]: increment(sign * amt), log: arrayUnion(entry) }, { merge: true });
+    const all = ((purse.coins || {}).log) || [];   // keep the newest thirty lines
+    if (all.length > 30) setDoc(doc(db, 'purse', 'coins'), { log: arrayRemove(...all.slice(0, all.length - 30)) }, { merge: true }).catch(e => console.error(e));
+    feedAdd('purse', line, 'dashboard.html#purseCard');
+    $('coinAmt').value = ''; $('coinWhy').value = '';
+  }
+  $('coinIn').addEventListener('click', () => coins(1));
+  $('coinOut').addEventListener('click', () => coins(-1));
+  $('itemAdd').addEventListener('click', async () => {
+    const name = $('itemName').value.trim(); if (!name || !db) return;
+    const id = 'item_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    await setDoc(doc(db, 'purse', id), { name, who: $('itemWho').value, by: me || '', at: new Date().toISOString() });
+    feedAdd('purse', `${me || 'Someone'} added “${name}” to what the party carries`, 'dashboard.html#purseCard');
+    $('itemName').value = '';
+  });
+
+  // ---- backups: when was the last one?
+  let lastBackup = null;
+  function paintBackupAge(){
+    let el = $('lastBack');
+    if (!el){ el = document.createElement('div'); el.id = 'lastBack'; el.className = 'fn-hint'; el.style.marginTop = '10px'; $('backupReport').insertAdjacentElement('afterend', el); }
+    if (!lastBackup || !lastBackup.at){ el.innerHTML = 'No backup taken from the Hearth yet. <strong>Worth doing now.</strong>'; return; }
+    const days = Math.floor((Date.now() - new Date(lastBackup.at)) / 86400000);
+    el.innerHTML = `Last backup: ${days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'}${lastBackup.by ? ' (' + esc(lastBackup.by) + ')' : ''}` +
+      (days >= 14 ? ' · <strong style="color:#f0c674">time for another</strong>' : '');
+  }
+
+  // ---- security
+  const yes = t => `<span class="fn-badge ok">${t}</span>`, no = t => `<span class="fn-badge bad">${t}</span>`, mid = t => `<span class="fn-badge mid">${t}</span>`;
+  async function paintSecurity(){
+    const B = $('secBody');
+    const locked = SEC.mode === 'locked';
+    const status = locked ? yes('Locked') : SEC.mode === 'open' ? no('Open') : mid('Not connected');
+    const vault = !locked ? mid('n/a') : SEC.vault ? yes('Kept apart') : no('Not moved yet');
+    B.innerHTML = `
+      <div class="sec-grid">
+        <div class="sec-item"><b>The campaign</b>${status} ${locked ? 'Only the party can read or change anything.' : SEC.mode === 'open' ? 'Anyone with the link can read and change everything.' : ''}</div>
+        <div class="sec-item"><b>This device</b>${locked ? (SEC.dm ? 'Signed in, holds the DM key' : 'Signed in as ' + esc(SEC.name || '—')) : 'No sign-in needed while open'}</div>
+        <div class="sec-item"><b>The DM's secrets</b>${vault} ${locked ? (SEC.vault ? 'Players’ browsers never receive them.' : 'Still mixed in with shared records until the DM moves them.') : ''}</div>
+      </div>
+      ${!locked ? `<p>To lock it, whoever runs the Firebase project does this once:</p>
+      <ol class="sec-steps">
+        <li>Firebase console → <strong>Authentication</strong> → Get started → Sign-in method → <strong>Anonymous</strong> → Enable.</li>
+        <li>Pick a <strong>party key</strong> (everyone gets it). The DM picks a <strong>DM key</strong> and sends you its code from the box below, so you never learn it.</li>
+        <li>Make the rules below, then Firebase → <strong>Firestore Database → Rules</strong> → replace everything → <strong>Publish</strong>.</li>
+        <li>Reload. Each person enters the party key once per device; the DM also enters the DM key.</li>
+        <li>The DM comes back here and moves the secrets into the vault.</li>
+      </ol>` : ''}
+      ${locked && SEC.dm && !SEC.vault ? `<div class="fn-row"><button class="fn-btn gold" id="secMove">Move the DM's secrets into the vault</button><span class="fn-say" id="secMoveSay"></span></div>
+        <p class="fn-hint" style="margin-top:8px">One time. It takes a backup first, then moves hidden entries, pins, quests, notes, whispers, private entries and everyone’s session notes to places only their owners can read.</p>` : ''}
+      ${locked && SEC.dm && SEC.vault ? `<details class="fn-more"><summary>Sweep again</summary>
+        <p class="fn-hint">Only needed if the campaign was opened up again for a while (open rules) after the first move: anything hidden that was written then is still mixed in. Takes a backup first, as before.</p>
+        <div class="fn-row"><button class="fn-btn" id="secMove">Sweep for anything left out</button><span class="fn-say" id="secMoveSay"></span></div></details>` : ''}
+      <div class="fn-row"><button class="fn-btn" id="secTest">Test the lock</button>${locked ? '<button class="fn-btn" id="secLeave">Sign this device out</button>' : ''}</div>
+      <ul class="sec-test" id="secTestOut"></ul>
+      ${locked && SEC.dm ? `<details class="fn-more" id="secMembersBox"><summary>Who's signed in</summary><div id="secMembers"><p class="fn-hint">Loading…</p></div></details>` : ''}
+      <details class="fn-more"><summary>Make the rules</summary>
+        <p class="fn-hint">Keys never leave this page: only a scrambled code goes into the rules.</p>
+        <label class="fn-hint" style="display:block;font-style:normal">Party key <input class="fn-in" id="rkParty" type="password" autocomplete="off" placeholder="at least 6 characters"></label>
+        <label class="fn-hint" style="display:block;font-style:normal;margin-top:8px">DM key code (64 letters and numbers, from the DM) <input class="fn-in" id="rkDmCode" autocomplete="off" spellcheck="false" placeholder="paste the code, or type the DM key below"></label>
+        <label class="fn-hint" style="display:block;font-style:normal;margin-top:8px">…or the DM key itself, if you are the DM <input class="fn-in" id="rkDm" type="password" autocomplete="off" placeholder="at least 10 characters"></label>
+        <div class="fn-row"><button class="fn-btn gold" id="rkMake">Make the locked rules</button><button class="fn-btn" id="rkOpen">Show the open rules instead</button><span class="fn-say" id="rkSay"></span></div>
+        <textarea class="sec-rules" id="rkOut" readonly hidden></textarea>
+        <div class="fn-row" id="rkCopyRow" hidden><button class="fn-btn" id="rkCopy">Copy the rules</button><span class="fn-say" id="rkCopySay"></span></div>
+      </details>
+      <details class="fn-more"><summary>For the DM: make your key code</summary>
+        <p class="fn-hint">Type the DM key you want. Send the code it gives to whoever runs Firebase: it opens the DM's door without telling them the key.</p>
+        <input class="fn-in" id="dmMine" type="password" autocomplete="off" placeholder="your DM key (at least 10 characters)">
+        <div class="fn-row"><button class="fn-btn" id="dmMineGo">Make my code</button><span class="fn-say" id="dmMineSay"></span></div>
+        <textarea class="sec-rules" id="dmMineOut" readonly hidden style="min-height:60px"></textarea>
+      </details>
+      <p class="fn-hint" style="margin-top:12px">Version ${esc(BUILD)}</p>`;
+    const W = id => B.querySelector('#' + id);
+    W('secTest').addEventListener('click', async () => {
+      W('secTestOut').innerHTML = '<li>Testing…</li>';
+      const res = await selfTest();
+      W('secTestOut').innerHTML = res.map(r => `<li class="${r.ok ? 'ok' : 'bad'}">${esc(r.text)}</li>`).join('');
+    });
+    W('secLeave')?.addEventListener('click', () => { if (confirm('Sign this device out? It will ask for the party key next time.')) leaveHere(); });
+    W('secMove')?.addEventListener('click', async () => {
+      if (!confirm('Move the DM’s secrets into the vault now? A backup downloads first.')) return;
+      const say = W('secMoveSay'); W('secMove').disabled = true;
+      try {
+        say.textContent = 'Backing up…';
+        if (!await takeBackup()){ say.className = 'fn-say bad'; say.textContent = 'The backup didn’t work, so nothing was moved.'; W('secMove').disabled = false; return; }
+        const counts = await migrateToVault(t => { say.textContent = t; });
+        say.className = 'fn-say good'; say.textContent = 'Done: ' + Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(' · ') + '. Reloading…';
+        setTimeout(() => location.reload(), 1600);
+      } catch (e){ console.error(e); say.className = 'fn-say bad'; say.textContent = 'Stopped: ' + (e.message || e); W('secMove').disabled = false; }
+    });
+    W('secMembersBox')?.addEventListener('toggle', async ev => {
+      if (!ev.target.open) return;
+      const box = W('secMembers');
+      const list = (await listMembers().catch(() => [])).sort((x, y) => cmp(x.name, y.name));
+      box.innerHTML = list.length ? `<table class="sec-members">${list.map(m => `<tr><td>${esc(m.name)}</td>
+          <td class="d">${esc(m.device || '')} · since ${esc(new Date(m.at || 0).toLocaleDateString())}${m.uid === SEC.uid ? ' · this device' : ''}</td>
+          <td>${m.uid === SEC.uid ? '' : `<button class="fn-btn warn" data-rm="${esc(m.uid)}" data-nm="${esc(m.name)}">Remove</button>`}</td></tr>`).join('')}</table>
+          <p class="fn-hint" style="margin-top:8px">Removing a device signs it out. If someone lost their device, remove it, then <button class="lnk fn-btn" id="secFree" style="padding:3px 8px">free a name</button> so they can claim it again.</p>`
+        : '<p class="fn-hint">No one yet.</p>';
+      box.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', async () => {
+        if (!confirm(`Sign out ${b.dataset.nm}'s ${b.closest('tr').querySelector('.d').textContent.split(' · ')[0]}?`)) return;
+        await removeMember(b.dataset.rm, b.dataset.nm); b.closest('tr').remove();
+      }));
+      box.querySelector('#secFree')?.addEventListener('click', async () => {
+        const n = prompt('Free which name? (exactly as on the roster)'); if (!n) return;
+        await freeName(n.trim()).then(() => alert(n + ' is free to claim again.'), () => alert('Couldn’t free that name.'));
+      });
+    });
+    const showRules = text => { W('rkOut').hidden = false; W('rkOut').value = text; W('rkCopyRow').hidden = false; };
+    W('rkMake').addEventListener('click', async () => {
+      const say = W('rkSay'); say.className = 'fn-say bad';
+      const party = W('rkParty').value.trim(), dmKey = W('rkDm').value.trim(), dmCodeIn = W('rkDmCode').value.trim().toUpperCase();
+      if (party.length < 6) return say.textContent = 'The party key needs at least 6 characters.';
+      if (!firebaseConfig.projectId || String(firebaseConfig.projectId).includes('PASTE_ME')) return say.textContent = 'Fill in config.js first: the rules are tied to your project.';
+      let dmCode = '';
+      if (dmKey){ if (dmKey.length < 10) return say.textContent = 'The DM key needs at least 10 characters.'; dmCode = await keyCode(dmKey); }
+      else if (/^[0-9A-F]{64}$/.test(dmCodeIn)) dmCode = dmCodeIn;
+      else return say.textContent = 'Paste the DM’s 64-character code, or type the DM key.';
+      if (dmKey && dmKey === party) return say.textContent = 'The DM key must differ from the party key.';
+      showRules(rulesText({ partyCode: await keyCode(party), dmCode }));
+      say.className = 'fn-say good'; say.textContent = 'Made. Copy it into Firebase → Firestore → Rules, then Publish.';
+    });
+    W('rkOpen').addEventListener('click', () => { showRules(rulesText({ open: true })); W('rkSay').className = 'fn-say'; W('rkSay').textContent = 'Open: no sign-in, no lock. Not recommended.'; });
+    W('rkCopy').addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(W('rkOut').value); W('rkCopySay').textContent = 'Copied'; }
+      catch (e){ W('rkOut').select(); W('rkCopySay').textContent = 'Selected: press Ctrl/Cmd+C'; }
+    });
+    W('dmMineGo').addEventListener('click', async () => {
+      const k = W('dmMine').value.trim();
+      if (k.length < 10) return W('dmMineSay').textContent = 'Use at least 10 characters (a few words is best).';
+      if (!firebaseConfig.projectId || String(firebaseConfig.projectId).includes('PASTE_ME')) return W('dmMineSay').textContent = 'config.js isn’t filled in yet.';
+      W('dmMineOut').hidden = false; W('dmMineOut').value = await keyCode(k);
+      W('dmMineSay').textContent = 'Send this code (not your key) to whoever runs Firebase.';
+    });
+    // the old open-rules check only makes sense while the campaign is open
+    const rg = $('ruleGo'); if (rg && locked) rg.closest('div').style.display = 'none';
+    // restoring overwrites everything: in a locked campaign, that's the DM's call
+    const rs = $('restore'); if (rs && locked && !SEC.dm){ rs.disabled = true; rs.title = 'Only the DM can restore a backup.'; }
+  }
+
+  if (db){
+    watchQuiet(fsQuery(collection(db, 'feed'), fsOrderBy('at', 'desc'), fsLimit(60)), s => {
+      feedItems = s ? s.docs.map(d => d.data()) : []; paintFeed();
+    });
+    watchQuiet(collection(db, 'history'), s => { if (s){ const h = {}; s.forEach(d => h[d.id] = d.data()); paintRecap(h); } });
+    if (SEC.mode === 'locked') watchColl('clocks', s => { clocks = {}; s.forEach(d => clocks[d.id] = d.data()); paintClocks(); }, () => {});
+    else watchQuiet(collection(db, 'clocks'), s => { clocks = {}; if (s) s.forEach(d => clocks[d.id] = d.data()); paintClocks(); });
+    watchQuiet(collection(db, 'purse'), s => { purse = {}; if (s) s.forEach(d => purse[d.id] = d.data()); paintPurse(); });
+    watchQuiet(doc(db, 'meta', 'lastBackup'), s => { lastBackup = s && s.exists() ? s.data() : null; paintBackupAge(); });
+    paintSecurity();
+    paintPurse();
+  } else { $('secBody').innerHTML = '<p class="fn-hint">Not connected to Firebase yet.</p>'; $('purseCard').hidden = true; }
+
+  // signed in to a locked campaign: you are who you signed in as
+  pinIdentity(document.getElementById('nameSelect'), document.getElementById('who'));
 </script>
 </body>
 </html>

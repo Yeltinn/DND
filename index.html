@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Your group's settings (Firebase, roster, calendar) live in config.js, shared by every page. -->
+<script src="config.js" onerror="window.FN_CONFIG_MISSING=true"></script>
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <title>The Session Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Spectral:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Spectral+SC:wght@600&display=swap" rel="stylesheet">
@@ -93,16 +97,19 @@
 
   .day{
     position:relative; min-height:78px; border:1px solid var(--line);
-    border-radius:3px; background:rgba(236,224,196,.035); padding:6px 6px 14px;
+    border-radius:3px; background:rgba(15,19,30,.84); padding:6px 6px 14px;
     cursor:pointer; transition:background .16s, border-color .16s, transform .16s;
     display:flex; flex-direction:column; gap:4px; overflow:hidden;
   }
-  .day:hover{ background:rgba(236,224,196,.09); border-color:var(--gold); }
+  .day:hover{ background:rgba(38,40,48,.92); border-color:var(--gold); }
   .day.empty{ border:none; background:none; cursor:default; min-height:0; }
   .day.empty:hover{ background:none; }
-  .day.past{ opacity:.42; cursor:default; }
-  .day.past:hover{ background:rgba(236,224,196,.035); border-color:var(--line); }
-  .day.today{ background:rgba(201,162,39,.16); border-color:var(--gold-bright); }
+  /* past days fade their contents, not the whole cell, so the street behind
+     never shows through over the numbers */
+  .day.past{ cursor:default; background:rgba(13,16,24,.7); border-color:rgba(255,255,255,.05); }
+  .day.past > *{ opacity:.42; }
+  .day.past:hover{ background:rgba(13,16,24,.7); border-color:rgba(255,255,255,.05); }
+  .day.today{ background:rgba(52,42,18,.92); border-color:var(--gold-bright); }
   .day.official{ border-color:var(--gold-bright); box-shadow:inset 0 0 0 1px var(--gold-bright); }
   .day.usual-night::before{
     content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--gold);
@@ -138,6 +145,20 @@
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
   }
 
+  /* the best times coming up: the next three weeks, ranked by who's free */
+  .besttimes{ margin:14px 0 6px; padding:12px 14px 14px; border:1px solid var(--line); border-radius:8px; background:rgba(14,12,18,.6); }
+  .besttimes .bt-head{ display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin:0 0 10px; }
+  .besttimes .bt-head b{ font-weight:400; font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:var(--gold-bright); }
+  .besttimes .bt-head span{ font-size:12px; color:var(--text-muted); font-style:italic; }
+  .bt-list{ display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; }
+  .bt-row{ text-align:left; display:flex; flex-direction:column; gap:3px; padding:10px 12px; border-radius:6px; cursor:pointer;
+    background:rgba(201,162,39,.07); border:1px solid var(--line); color:var(--parchment-dim); font:inherit; }
+  .bt-row:hover{ border-color:var(--gold-bright); background:rgba(201,162,39,.13); }
+  .bt-row .bt-when{ font-size:16px; color:#f3e9d4; }
+  .bt-row .bt-hours{ font-size:13px; }
+  .bt-row .bt-who{ font-size:13px; color:#a7d494; }
+  .bt-row .bt-who.some{ color:#e6c65c; }
+  .bt-row .bt-miss{ font-size:12px; color:var(--text-muted); }
   .legend{
     display:flex; justify-content:center; gap:16px; flex-wrap:wrap;
     margin:16px 0 4px; font-size:11px; color:var(--text-muted);
@@ -325,18 +346,20 @@
   }
   @keyframes figure-in{ from{ opacity:0; transform:translateY(6px) scale(.7);} to{ opacity:1; transform:none;} }
 
-  /* Momo, perched on the sign */
-  .tavern .momo{
+  /* the teahouse cat, perched on the sign */
+  .tavern .teacat{
     position:absolute; width:52px; left:6%; bottom:150px; z-index:7;
-    animation:momo-perch 5s ease-in-out infinite;
+    animation:cat-perch 5s ease-in-out infinite;
     transition:left 1.2s ease, bottom 1.2s ease;
   }
-  .tavern.open .momo{ left:8%; bottom:112px; animation:momo-hop 3.4s ease-in-out infinite; }
-  .tavern .momo svg{ display:block; width:100%; height:auto; }
-  @keyframes momo-perch{ 0%,100%{ transform:translateY(0) rotate(0);} 50%{ transform:translateY(-3px) rotate(2deg);} }
-  @keyframes momo-hop{ 0%,100%{ transform:translateY(0) rotate(-2deg);} 45%{ transform:translateY(-9px) rotate(3deg);} }
-  .momo .wing{ transform-origin:center; transform-box:fill-box; animation:flap 1.9s ease-in-out infinite alternate; }
-  .tavern.open .momo .wing{ animation-duration:.5s; }
+  .tavern.open .teacat{ left:8%; bottom:112px; }
+  .teacat .tail{ transform-box:fill-box; transform-origin:0% 100%; animation:cat-tail 3.2s ease-in-out infinite alternate; }
+  .teacat .eyes{ transform-box:fill-box; transform-origin:center; animation:cat-blink 5s infinite; }
+  @keyframes cat-tail{ from{ transform:rotate(-6deg) } to{ transform:rotate(8deg) } }
+  @keyframes cat-blink{ 0%,94%,100%{ transform:scaleY(1) } 96%{ transform:scaleY(.1) } }
+  .tavern .teacat svg{ display:block; width:100%; height:auto; }
+  @keyframes cat-perch{ 0%,100%{ transform:translateY(0) rotate(0);} 50%{ transform:translateY(-3px) rotate(2deg);} }
+  @keyframes cat-hop{ 0%,100%{ transform:translateY(0) rotate(-2deg);} 45%{ transform:translateY(-9px) rotate(3deg);} }
   @keyframes flap{ from{ transform:rotate(-10deg) scaleY(.92);} to{ transform:rotate(9deg) scaleY(1.04);} }
 
   .tavern-caption{
@@ -344,16 +367,19 @@
     color:#f4f8fb; text-shadow:0 1px 5px rgba(0,0,0,.98);
   }
   .tavern.open .tavern-caption{ color:#fff2dd; }
+  .tavern-caption .tavern-sub{ opacity:.86; }
 
   @media (prefers-reduced-motion:reduce){ .tavern *{ animation:none !important; } }
 
   @media (max-width:640px){
     .tavern{ height:224px; }
-    .party{ bottom:36px; left:22%; right:22%; gap:6px; }
-    .party .figure .who{ width:29px; height:34px; }
-    .party .figure .tag{ font-size:8px; max-width:54px; }
-    .tavern .momo{ width:38px; left:3%; bottom:116px; }
-    .tavern.open .momo{ left:4%; bottom:86px; }
+    /* one row along the counter, never stacked up onto the roof */
+    .party{ bottom:34px; left:8%; right:8%; gap:3px; flex-wrap:nowrap; }
+    .party .figure{ min-width:0; flex:0 1 auto; }
+    .party .figure .who{ width:26px; height:31px; }
+    .party .figure .tag{ font-size:7.5px; max-width:46px; }
+    .tavern .teacat{ width:38px; left:3%; bottom:116px; }
+    .tavern.open .teacat{ left:4%; bottom:86px; }
     .tavern-caption{ font-size:11px; bottom:8px; }
   }
 
@@ -380,7 +406,8 @@
     text-align:center; padding: 14px; background: rgba(242,237,224,0.04);
     border: 1px solid var(--line); border-radius: 6px;
   }
-  .char-preview .glyph{ font-size: 34px; line-height:1; }
+  .char-preview .glyph{ font-size: 34px; line-height:1; color: var(--gold-bright, #e7bd6a); }
+  .char-preview .glyph .fi{ width:1em; height:1em; vertical-align:0; }
   .char-preview .line{ font-size: 12.5px; color: var(--text-muted); margin-top: 6px; }
 
   /* recurring availability grid */
@@ -603,23 +630,6 @@
     .slot-btn{ width:34px; height:34px; font-size:15px; }
     .slot-row .btns{ gap:6px; }
     .bulk-btn{ padding:16px 0; }
-    /* Both scenes recalculated for a narrow screen. The rider band is derived
-       from where the saddle actually sits, not guessed, in each state. */
-    .tavern{ height:232px; }
-    .bison{ width:min(232px,72%); left:5%; bottom:44px; }
-    .party{ bottom:132px; left:20%; right:26%; gap:7px; }
-    .party .figure .glyph{ font-size:21px; }
-    .party .figure .tag{ font-size:8px; max-width:54px; }
-    .tavern .sun{ width:40px; height:40px; top:18px; right:22px; }
-    .tavern .ground{ height:42px; }
-    .tavern.landed .bison{ width:min(180px,52%); left:2%; bottom:26px; }
-    .tavern.landed .party{ bottom:45px; left:42%; right:20%; }
-    .fire{ right:8%; bottom:38px; transform-origin:bottom center; }
-    .tavern.landed .fire{ transform:scale(.82); }
-    .momo{ width:52px; right:9%; bottom:150px; }
-    .tavern.landed .momo{ right:26%; bottom:74px; }
-    .tavern .gliders{ top:3%; height:30%; }
-    .tavern-caption{ font-size:11px; bottom:8px; }
     /* usual-hours grid stays legible at 8 columns */
     .rec-grid{ grid-template-columns:28px repeat(8,1fr); gap:2px; }
     .rec-head{ font-size:7px; }
@@ -829,29 +839,64 @@
     text-transform:uppercase; padding:6px 11px; border-radius:2px;
   }
   @media (max-width:640px){ .deskbtn{ right:auto; left:50%; transform:translateX(-50%); top:52px; } }
+
+  /* ---------- shared: loading bar and database warnings ---------- */
+  html.fn-loading body::after{
+    content:''; position:fixed; z-index:9700; top:0; left:0; right:0; height:2px; pointer-events:none;
+    background:linear-gradient(90deg, transparent, rgba(240,198,118,.95), transparent) no-repeat;
+    background-size:38% 100%; animation:fn-load 1.15s ease-in-out infinite;
+  }
+  @keyframes fn-load{ from{ background-position:-45% 0; } to{ background-position:145% 0; } }
+  #fnShout{
+    position:fixed; z-index:9650; top:58px; left:50%; transform:translateX(-50%);
+    width:min(560px, calc(100vw - 24px)); box-sizing:border-box;
+    background:#1c1613; color:#f3e7d3; border:1px solid rgba(255,255,255,.14);
+    border-left:4px solid #d9534f; border-radius:6px; padding:12px 42px 12px 15px;
+    font:15px/1.45 'Spectral', Georgia, serif; box-shadow:0 14px 34px rgba(0,0,0,.6);
+    animation:fn-drop .25s ease both;
+  }
+  #fnShout.soft{ border-left-color:#e0a340; }
+  #fnShout button{ position:absolute; top:5px; right:8px; width:30px; height:30px; background:none;
+    border:0; color:inherit; font-size:21px; line-height:1; cursor:pointer; opacity:.7; }
+  #fnShout button:hover{ opacity:1; }
+  @keyframes fn-drop{ from{ opacity:0; transform:translate(-50%,-8px); } to{ opacity:1; transform:translate(-50%,0); } }
+  @media (prefers-reduced-motion:reduce){
+    html.fn-loading body::after{ animation:none; background-position:50% 0; }
+    *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important;
+      transition-duration:.01ms !important; scroll-behavior:auto !important; }
+  }
+  html.fn-loading .tavern-caption, html.fn-loading .official-banner .none{ visibility:hidden; }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b0e18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="fn-theme.css?v=202612114">
+<script>/* the scenes follow the clock: dawn, day, dusk or night (fn-core.js keeps it current) */(function(){try{var d=new Date(),q=(location.search.match(/[?&]tod=(dawn|day|dusk|night)/)||[])[1]||localStorage.getItem('fn-tod')||'';if(!/^(dawn|day|dusk|night)$/.test(q)){var tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||''),s=/^(Australia|Antarctica|Pacific\/(Auckland|Chatham|Fiji)|America\/(Argentina|Santiago|Sao_Paulo|Montevideo|Asuncion|La_Paz|Lima)|Africa\/(Johannesburg|Maputo|Harare|Windhoek))/.test(tz)?-1:1,y=d.getFullYear(),o=Math.max(new Date(y,0,1).getTimezoneOffset(),new Date(y,6,1).getTimezoneOffset()),n=(Date.UTC(y,d.getMonth(),d.getDate())-Date.UTC(y,0,0))/864e5,l=12+2.4*Math.cos(2*Math.PI*(n-172)/365)*s,m=12.1+(d.getTimezoneOffset()<o?1:0),u=m-l/2,w=m+l/2,h=d.getHours()+d.getMinutes()/60;q=h>=u-.6&&h<u+.9?'dawn':h>=u+.9&&h<w-.9?'day':h>=w-.9&&h<w+.7?'dusk':'night'}document.documentElement.setAttribute('data-tod',q)}catch(e){}})();</script>
+<link rel="modulepreload" href="fn-core.js?v=202612114">
 </head>
 <body>
 <button class="deskbtn" id="deskBtn" title="Open the DM's desk (press D)">✎ <span class="txt">Desk</span></button>
 <div class="deskover" id="deskover"><div class="deskpanel" id="deskpanel"></div></div>
 <div class="pvbar" id="pvbar">
-  <span>👁 Previewing as a player — hidden things are hidden</span>
+  <span><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> Previewing as a player — hidden things are hidden</span>
   <button id="pvOff">Back to DM view</button>
 </div>
-<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does">👁 <span class="txt">Preview</span></button>
+<button class="dmgate" id="pvPeek" style="display:none; right:auto; left:50%; transform:translateX(-50%)" title="See the page as a player does"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> <span class="txt">Preview</span></button>
 <button class="dmgate" id="dmgate" title="DM view"><span class="pip2"></span><span class="txt">✦ DM's eyes</span></button>
 <div class="lockveil" id="lockveil"><div class="lockcard" id="lockcard"></div></div>
 <nav class="pagenav" id="pagenav" aria-label="Pages">
   <button class="tab" id="pnTab" aria-haspopup="true" aria-expanded="false">
-    <span class="em">🗓</span><span class="nm">Session Log</span><span class="ar">▾</span>
+    <span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-log"/></svg></span><span class="nm">Session Log</span><span class="ar">▾</span>
   </button>
   <div class="menu" id="pnMenu" role="menu">
-    <a href="dashboard.html" class=""><span class="em">⌂</span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
-    <a href="index.html" class="here"><span class="em">🗓</span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
-    <a href="codex.html" class=""><span class="em">📖</span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
-    <a href="map.html" class=""><span class="em">🗺</span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
-    <a href="quests.html" class=""><span class="em">📌</span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
-    <a href="downtime.html" class=""><span class="em">⏳</span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
+    <a href="dashboard.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-hearth"/></svg></span><span class="nm">The Hearth</span><span class="ds">the whole campaign</span></a>
+    <a href="index.html" class="here"><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-log"/></svg></span><span class="nm">Session Log</span><span class="ds">when we play</span></a>
+    <a href="codex.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg></span><span class="nm">The Codex</span><span class="ds">what we know</span></a>
+    <a href="map.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-atlas"/></svg></span><span class="nm">The Atlas</span><span class="ds">where it happened</span></a>
+    <a href="quests.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-board"/></svg></span><span class="nm">The Board</span><span class="ds">what we're chasing</span></a>
+    <a href="downtime.html" class=""><span class="em"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-downtime"/></svg></span><span class="nm">Downtime</span><span class="ds">between sessions</span></a>
   </div>
 </nav>
 <script>
@@ -2212,7 +2257,7 @@
 
   <div class="dm-tools" id="dmTools">
     <div class="dm-tools-row">
-      <button class="btn-gcal" id="connectGcalBtn">📅 Connect Google Calendar</button>
+      <button class="btn-gcal" id="connectGcalBtn"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-cal"/></svg> Connect Google Calendar</button>
       <span class="gcal-status" id="gcalStatus"></span>
     </div>
     <div class="dm-tools-row">
@@ -2222,8 +2267,8 @@
   </div>
 
   <div class="setup-warning" id="setupWarningFirebase">
-    <strong>Firebase isn't configured yet.</strong> Paste your <code>firebaseConfig</code> into the
-    script block near the top of this file, then reload.
+    <strong>Firebase isn't set up yet.</strong> Paste your project's settings into
+    <code>config.js</code>, the one settings file every page shares (README, Step 2).
   </div>
 
   <div class="setup-warning" id="setupWarningGoogle">
@@ -3102,89 +3147,47 @@
 
     </svg>
     <div class="spill"></div>
-    <div class="momo" aria-hidden="true">
+    <div class="teacat" aria-hidden="true">
       <svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
-        <g class="wing l">
-          <path d="M42 40 C22 20 6 22 2 38 C10 52 28 54 44 48 Z" fill="#c9c2ae" opacity=".92"/>
-          <path d="M42 40 C26 26 12 27 6 38" fill="none" stroke="#8d8570" stroke-width="1.6"/>
-        </g>
-        <g class="wing r">
-          <path d="M78 40 C98 20 114 22 118 38 C110 52 92 54 76 48 Z" fill="#c9c2ae" opacity=".92"/>
-          <path d="M78 40 C94 26 108 27 114 38" fill="none" stroke="#8d8570" stroke-width="1.6"/>
-        </g>
-        <!-- tail -->
-        <path d="M60 62 C58 74 62 82 70 86" fill="none" stroke="#d8d2c0" stroke-width="7" stroke-linecap="round"/>
-        <path d="M60 62 C58 74 62 82 70 86" fill="none" stroke="#8d8570" stroke-width="2.4"
-              stroke-linecap="round" stroke-dasharray="5 6"/>
-        <!-- body -->
-        <ellipse cx="60" cy="48" rx="17" ry="19" fill="#e6e0cd"/>
-        <ellipse cx="60" cy="52" rx="11" ry="12" fill="#f5f1e2"/>
-        <!-- ears -->
-        <ellipse cx="42" cy="24" rx="10" ry="14" fill="#e6e0cd" transform="rotate(-24 42 24)"/>
-        <ellipse cx="78" cy="24" rx="10" ry="14" fill="#e6e0cd" transform="rotate(24 78 24)"/>
-        <ellipse cx="43" cy="26" rx="5.5" ry="8.5" fill="#c7a9a0" transform="rotate(-24 43 26)"/>
-        <ellipse cx="77" cy="26" rx="5.5" ry="8.5" fill="#c7a9a0" transform="rotate(24 77 26)"/>
-        <!-- head -->
-        <ellipse cx="60" cy="32" rx="15" ry="13" fill="#f2eddc"/>
-        <ellipse cx="54" cy="31" rx="4.2" ry="4.8" fill="#3f6b4a"/>
-        <ellipse cx="66" cy="31" rx="4.2" ry="4.8" fill="#3f6b4a"/>
-        <circle cx="55.4" cy="29.4" r="1.5" fill="#fff"/>
-        <circle cx="67.4" cy="29.4" r="1.5" fill="#fff"/>
-        <ellipse cx="60" cy="38" rx="3" ry="2.2" fill="#b98d84"/>
+        <!-- the teahouse cat, keeping an eye on the street -->
+        <path class="tail" d="M74 78 C96 80 104 64 96 52 C92 46 86 48 88 54" fill="none" stroke="#d98a3a" stroke-width="7" stroke-linecap="round"/>
+        <ellipse cx="60" cy="64" rx="20" ry="18" fill="#e09a48"/>
+        <ellipse cx="60" cy="70" rx="11" ry="11" fill="#f6dcb4"/>
+        <path d="M46 78 h10 M64 78 h10" stroke="#c97a30" stroke-width="5" stroke-linecap="round"/>
+        <path d="M42 30 L46 12 L56 24 Z M78 30 L74 12 L64 24 Z" fill="#e09a48"/>
+        <path d="M45 26 L47 17 L52 23 Z M75 26 L73 17 L68 23 Z" fill="#f2b6a0"/>
+        <ellipse cx="60" cy="36" rx="19" ry="16" fill="#e8a552"/>
+        <path d="M48 28 q4 -3 6 2 M66 30 q2 -5 6 -2" stroke="#c97a30" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <g class="eyes"><ellipse cx="53" cy="37" rx="3" ry="3.6" fill="#2d3a2a"/><ellipse cx="67" cy="37" rx="3" ry="3.6" fill="#2d3a2a"/>
+          <circle cx="54" cy="35.8" r="1" fill="#fff"/><circle cx="68" cy="35.8" r="1" fill="#fff"/></g>
+        <path d="M58 42 h4 l-2 2.4 Z" fill="#c4615a"/>
+        <path d="M60 44.4 q-3 3 -6 1.4 M60 44.4 q3 3 6 1.4" stroke="#6a3a22" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+        <path d="M44 42 h-10 M44 45 l-9 3 M76 42 h10 M76 45 l9 3" stroke="#f6e6cc" stroke-width="1" opacity=".8"/>
       </svg>
     </div>
 
-
-
-
-
-    <div class="momo" aria-hidden="true">
-      <svg viewBox="0 0 120 90" xmlns="http://www.w3.org/2000/svg">
-        <g filter="url(#brush)" stroke-linecap="round">
-          <!-- wing membranes -->
-          <path d="M56 44 C34 22 16 26 8 42 C20 52 40 54 56 50 Z" fill="#cfd6df"/>
-          <path d="M64 44 C86 22 104 26 112 42 C100 52 80 54 64 50 Z" fill="#e3e8ee"/>
-          <path d="M56 44 C36 26 20 30 12 42" fill="none" stroke="#8f9aa8" stroke-width="2"/>
-          <path d="M64 44 C84 26 100 30 108 42" fill="none" stroke="#8f9aa8" stroke-width="2"/>
-          <!-- striped tail -->
-          <path d="M60 62 C58 76 66 84 80 84" fill="none" stroke="#e8edf2" stroke-width="7"/>
-          <path d="M62 70 h6 M68 78 h7" stroke="#8f9aa8" stroke-width="4"/>
-          <!-- body -->
-          <ellipse cx="60" cy="48" rx="15" ry="17" fill="#f2f5f8"/>
-          <!-- ears -->
-          <path d="M44 30 C34 12 40 4 52 10 C56 18 54 28 50 34 Z" fill="#f2f5f8" stroke="#a8b2be" stroke-width="1.6"/>
-          <path d="M76 30 C86 12 80 4 68 10 C64 18 66 28 70 34 Z" fill="#f2f5f8" stroke="#a8b2be" stroke-width="1.6"/>
-          <path d="M46 28 C40 16 44 10 51 14" fill="none" stroke="#c98a94" stroke-width="3"/>
-          <path d="M74 28 C80 16 76 10 69 14" fill="none" stroke="#c98a94" stroke-width="3"/>
-          <!-- face -->
-          <ellipse cx="60" cy="36" rx="13" ry="12" fill="#fbfdff"/>
-          <ellipse cx="54" cy="35" rx="4.6" ry="5.2" fill="#2f3a2a"/>
-          <ellipse cx="66" cy="35" rx="4.6" ry="5.2" fill="#2f3a2a"/>
-          <circle cx="55.5" cy="33" r="1.7" fill="#fff"/>
-          <circle cx="67.5" cy="33" r="1.7" fill="#fff"/>
-          <path d="M57 43 q3 3 6 0" fill="none" stroke="#8f9aa8" stroke-width="1.8"/>
-        </g>
-      </svg>
-    </div>
+    
 
     <div class="party" id="tavernFigures"></div>
     <div class="tavern-caption" id="tavernCaption"></div>
-    <button class="char-btn" id="charBtn">🎭 My Character</button>
+    <button class="char-btn" id="charBtn"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-mask"/></svg> My Character</button>
   </div>
+
+  <section class="besttimes" id="bestTimes" hidden aria-label="Best times coming up"></section>
 
   <div class="legend">
     <span><i style="background:var(--heat-strong-yes)"></i>Favourable winds</span>
     <span><i style="background:var(--heat-tied)"></i>The balance wavers</span>
     <span><i style="background:var(--heat-strong-no)"></i>The path is blocked</span>
-    <span><i style="background:var(--heat-none)"></i>The spirits are silent</span>
+    <span><i style="background:var(--heat-none); box-shadow:inset 0 0 0 1px rgba(236,224,196,.35)"></i>The spirits are silent</span>
     <span><i style="background:var(--gold); height:3px; width:14px; border-radius:0;"></i>Usual session night (Fri–Sun)</span>
-    <span>🎉 NSW/QLD public holiday</span>
+    <span><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-lantern"/></svg> NSW/QLD public holiday</span>
   </div>
 
   <div class="cal-nav">
     <button id="prevMonth">‹</button>
     <div class="month-label" id="monthLabel"></div>
-    <select id="yearSelect" class="year-select"></select>
+    <select id="yearSelect" class="year-select" aria-label="Year"></select>
     <button id="nextMonth">›</button>
   </div>
 
@@ -3192,12 +3195,12 @@
   <div class="grid" id="calGrid"></div>
 
   <footer>
-    <span class="build" title="Which version of this file you are running">build 2026-08-25 · calendar+dm-fix</span>
+    <span class="build" title="Which version of this file you are running">build 2026-12-11 · mended</span>
     <span class="pulse" id="pulseDot"></span> <span id="statusText">Live — syncing in real time</span>
     <span class="footer-sep">·</span>
-    <span class="quest-log-link" id="questLogLink">📜 Quest Log</span>
+    <span class="quest-log-link" id="questLogLink"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-scroll"/></svg> Quest Log</span>
     <span class="footer-sep">·</span>
-    <span class="quest-log-link" id="recurringLink">🔁 My Usual Hours</span>
+    <span class="quest-log-link" id="recurringLink"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-repeat"/></svg> My Usual Hours</span>
   </footer>
 </div>
 
@@ -3211,50 +3214,30 @@
 </div>
 
 <script type="module">
-  // ---------------------------------------------------------------------
-  // 1. PASTE YOUR FIREBASE CONFIG HERE — see README.md "Step 1"
-  // ---------------------------------------------------------------------
- const firebaseConfig = {
-  apiKey: "AIzaSyC2R8YNRj8uquc1tQrXAn61jS7RguuCs8I",
-  authDomain: "dungeons-and-dragons-calendar.firebaseapp.com",
-  projectId: "dungeons-and-dragons-calendar",
-  storageBucket: "dungeons-and-dragons-calendar.firebasestorage.app",
-  messagingSenderId: "40367480079",
-  appId: "1:40367480079:web:a24a908a439219ffa5727a",
-  };
-  
-  // ---------------------------------------------------------------------
-  // 2. PASTE YOUR GOOGLE OAUTH CLIENT ID HERE (optional) — see README.md
-  //    "Google Calendar Sync" section. Leave as "PASTE_ME" to skip this
-  //    feature entirely; everything else still works without it.
-  // ---------------------------------------------------------------------
-  const GOOGLE_CLIENT_ID = "96734225390-diksniiead0sajo2sa7rfshorbpgb9gp.apps.googleusercontent.com";
+  // Everything shared (settings, Firebase, signing in, the lock, the DM's
+  // desk) lives in fn-core.js, the same for every page.
+  const core = await import('./fn-core.js?v=202612114').catch(e => {
+    console.error('fn-core.js did not load:', e);
+    document.body.insertAdjacentHTML('afterbegin', '<div style="position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b0e18;color:#f3e9d4;font:17px Georgia,serif;padding:24px;text-align:center"><div><strong>fn-core.js is missing.</strong><br>Upload it next to the pages, with fn-theme.css and fn-icons.svg (README, Step 2).</div></div>');
+    throw e;
+  });
+  const { firebaseConfig, ROSTER, GOOGLE_CLIENT_ID, SHARED_CALENDAR_ID, FB, fnConfigured, openDb,
+          collection, doc, deleteField, query: fsQuery, where: fsWhere, orderBy: fsOrderBy, limit: fsLimit, arrayUnion, writeBatch,
+          onSnapshot, setDoc, deleteDoc, getDoc, getDocs, getDocsFresh,
+          fnSetupNotice, fnShout, dbTrouble, cmp, fnToday,
+          SEC, DM_NAME, askDMKey, pinIdentity, watchColl, fetchColl, vaultPut, vaultPatch, vaultDelete,
+          vaultOn, hasHiddenText, feedAdd, mountDesk, watchNotes, notesFor, saveNote } = core;
 
-  // ---------------------------------------------------------------------
-  // 3. (Optional) PASTE YOUR SHARED CALENDAR'S ID HERE. If you set this,
-  //    every DM automatically syncs to this exact calendar with no manual
-  //    entry — they just check "I'm the DM" and click Connect. Leave as
-  //    "PASTE_ME" to let each DM type in their own Calendar ID instead.
-  //    See README.md, "Pre-configuring a shared calendar".
-  // ---------------------------------------------------------------------
-  const SHARED_CALENDAR_ID = "459591e625e806366386649d9078bd558b8adb92765909bbbae64b8ba48ecc7b@group.calendar.google.com";
-  // ---------------------------------------------------------------------
-
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import {
-    getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, deleteField
-  , getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-  const isConfigured = firebaseConfig.apiKey !== "PASTE_ME";
-  document.getElementById('setupWarningFirebase').classList.toggle('show', !isConfigured);
+  const isConfigured = fnConfigured;
+  fnSetupNotice(document.getElementById('setupWarningFirebase'));
 
   const gcalConfigured = GOOGLE_CLIENT_ID !== "PASTE_ME";
-  document.getElementById('setupWarningGoogle').classList.toggle('show', !gcalConfigured);
+  // Only the DM can act on this, so only the DM is told.
+  document.getElementById('setupWarningGoogle').classList.toggle('show', !gcalConfigured && sessionStorage.getItem('fn-dm') === 'yes');
 
   let db = null;
   if (isConfigured) {
-    const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
+    db = openDb();
   }
 
   const $ = id => document.getElementById(id);
@@ -3279,41 +3262,38 @@
   // startHour/endHour are 24-hour numbers (endHour can be 24 = midnight)
   // so we have a single source of truth for both display labels and the
   // real timestamps sent to Google Calendar.
-  // The fixed party roster — edit this list if the lineup ever changes.
-  const ROSTER = ["Ren", "Altaan", "Juzou", "Yanchu", "Me Homaa"];
+  // The party roster comes from config.js (ROSTER), shared by every page.
 
-  // Class list for character sheets. The glyph is what appears in the
-  // tavern scene, so each one is visually distinct at small size.
-  // Disciplines for the four nations rather than the standard class list —
-  // the glyph is what sits at the tavern table, so each reads at small size.
-  // The standard classes, plus the disciplines of the four nations. The glyph
-  // is what rides in the saddle, so each one has to read at 25px.
+  // Class list for character sheets: the standard classes, plus the
+  // disciplines of the four nations. Each class's glyph names a drawn emblem
+  // in fn-icons.svg (benders by element, the rest by calling); the class also
+  // sets the robe colour of that player's figure in the scenes.
   const CLASSES = [
-    { name: "Barbarian",      glyph: "🪓" },
-    { name: "Bard",           glyph: "🎻" },
-    { name: "Cleric",         glyph: "✨" },
-    { name: "Druid",          glyph: "🌿" },
-    { name: "Fighter",        glyph: "⚔️" },
-    { name: "Monk",           glyph: "👊" },
-    { name: "Paladin",        glyph: "🛡️" },
-    { name: "Ranger",         glyph: "🏹" },
-    { name: "Rogue",          glyph: "🗡️" },
-    { name: "Sorcerer",       glyph: "🔮" },
-    { name: "Warlock",        glyph: "👁️" },
-    { name: "Wizard",         glyph: "🧙" },
-    { name: "Artificer",      glyph: "⚙️" },
-    { name: "Waterbender",    glyph: "🌊" },
-    { name: "Earthbender",    glyph: "🪨" },
-    { name: "Firebender",     glyph: "🔥" },
-    { name: "Airbender",      glyph: "🌀" },
-    { name: "Metalbender",    glyph: "⛓️" },
-    { name: "Lavabender",     glyph: "🌋" },
-    { name: "Lightningbender",glyph: "⚡" },
-    { name: "Bloodbender",    glyph: "🩸" },
-    { name: "Spiritbender",   glyph: "☯" },
-    { name: "Healer",         glyph: "💧" },
-    { name: "The Avatar",     glyph: "✦" },
-    { name: "Dungeon Master", glyph: "👑" },
+    { name: "Barbarian",      glyph: "blade" },
+    { name: "Bard",           glyph: "star" },
+    { name: "Cleric",         glyph: "spirit" },
+    { name: "Druid",          glyph: "earth" },
+    { name: "Fighter",        glyph: "blade" },
+    { name: "Monk",           glyph: "staff" },
+    { name: "Paladin",        glyph: "blade" },
+    { name: "Ranger",         glyph: "route" },
+    { name: "Rogue",          glyph: "blade" },
+    { name: "Sorcerer",       glyph: "star" },
+    { name: "Warlock",        glyph: "eye" },
+    { name: "Wizard",         glyph: "star" },
+    { name: "Artificer",      glyph: "hammer" },
+    { name: "Waterbender",    glyph: "water" },
+    { name: "Earthbender",    glyph: "earth" },
+    { name: "Firebender",     glyph: "fire" },
+    { name: "Airbender",      glyph: "air" },
+    { name: "Metalbender",    glyph: "earth" },
+    { name: "Lavabender",     glyph: "fire" },
+    { name: "Lightningbender", glyph: "fire" },
+    { name: "Bloodbender",    glyph: "water" },
+    { name: "Spiritbender",   glyph: "spirit" },
+    { name: "Healer",         glyph: "water" },
+    { name: "The Avatar",     glyph: "seal" },
+    { name: "Dungeon Master", glyph: "eye" },
   ];
   const CLASS_BY_NAME = Object.fromEntries(CLASSES.map(c => [c.name, c]));
 
@@ -3418,6 +3398,9 @@
   // whenever the DM toggle is checked.
   function computeMyName(){ return isDM ? (dmName || 'the DM') : rosterName; }
   let myName = computeMyName();
+  // Session notes are filed under a name. In a locked campaign the DM's own
+  // always go under the DM's fixed name, whatever they're calling themselves.
+  const noteKey = () => (isDM && vaultOn()) ? DM_NAME : myName;
 
   function applyIdentityVisibility(){
     $('nameSelect').style.display = isDM ? 'none' : '';
@@ -3438,6 +3421,7 @@
   let polls = {};      // { "2026-08-25": { slots: { "1": {"Alice":"yes"} } } }
   let official = null; // { date, slots: ["6","7"], setBy, googleEventId? }
   let history = {};    // { "2026-08-25": { date, slots, setBy, confirmedAt } } — permanent quest log
+  let NOTES = {};      // a locked campaign's session notes, by date then name (each person's own; the DM's view has all)
   let characters = {}; // { "Ren": { charName, className, level } } — character sheets
   let recurring = {};  // { "Ren": { slots: { "5": { "6":"yes" } } } } — standing weekday availability
   let activeKey = null;
@@ -3543,7 +3527,10 @@
   // Merges contiguous confirmed slots into readable ranges:
   // ["6","7","8"] -> "6 PM – 12 AM"
   function formatSlotRanges(slotIds){
-    const sorted = [...slotIds].map(Number).sort((a,b)=>a-b);
+    // only slots this page knows: a garbled record mustn't stop the page drawing
+    const known = new Set(TIME_SLOTS.map(s => Number(s.id)));
+    const sorted = (Array.isArray(slotIds) ? slotIds : []).map(Number).filter(n => known.has(n)).sort((a,b)=>a-b);
+    if (!sorted.length) return '';
     const ranges = [];
     let runStart = sorted[0], runEnd = sorted[0];
     for(let i=1; i<=sorted.length; i++){
@@ -3642,22 +3629,27 @@
     const isLit = !!(official && official.date === todayKey);
     $('tavern').classList.toggle('open', isLit);
 
-    const hour = now.getHours();
-    const currentSlot = TIME_SLOTS.find(s => hour >= s.startHour && hour < (s.endHour === 24 ? 24 : s.endHour));
-
-    let freeNames = [];
-    if(currentSlot){
-      freeNames = Object.entries(effectiveSlotVotes(todayKey, currentSlot.id))
-        .filter(([,info]) => info.vote === 'yes').map(([n]) => n);
+    // On a session day the counter fills with everyone coming (a "yes" in any
+    // of the confirmed slots). Any other day the shutters are down.
+    let guests = [], start = null, end = null;
+    if (isLit){
+      const ids = (official.slots || []).map(String);
+      const coming = new Set();
+      ids.forEach(id => Object.entries(effectiveSlotVotes(todayKey, id))
+        .forEach(([n, info]) => { if (info && info.vote === 'yes') coming.add(n); }));
+      guests = [...coming];
+      const hours = TIME_SLOTS.filter(t => ids.includes(String(t.id)));
+      if (hours.length){
+        start = Math.min(...hours.map(t => t.startHour));
+        end   = Math.max(...hours.map(t => t.endHour));
+      }
     }
 
     const maxShown = 6;
-    const figuresEl = $('tavernFigures');
-    figuresEl.innerHTML = freeNames.slice(0, maxShown)
+    $('tavernFigures').innerHTML = guests.slice(0, maxShown)
       .map(n => {
         const c = characters[n];
         const cls = c && c.className ? CLASS_BY_NAME[c.className] : null;
-        const glyph = cls ? cls.glyph : '🧝';
         const label = c && c.charName ? c.charName : n;
         const tip = c && c.charName
           ? `${c.charName} — Level ${c.level || '?'} ${c.className || 'Adventurer'} (${n})`
@@ -3667,16 +3659,26 @@
             <span class="tag">${escapeHtml(label)}</span>
           </span>`;
       }).join('') +
-      (freeNames.length > maxShown ? `<span class="figure-more">+${freeNames.length - maxShown}</span>` : '');
+      (guests.length > maxShown ? `<span class="figure-more">+${guests.length - maxShown}</span>` : '');
 
-    const captionEl = $('tavernCaption');
-    const headline = isLit
-      ? `🏮 <strong>The Jasmine Dragon is open</strong> — the tea's on, tonight's the session.`
-      : `The lanterns are dark — no session confirmed for today.`;
-    const sub = currentSlot
-      ? `${freeNames.length} ${freeNames.length === 1 ? 'guest' : 'guests'} at the counter right now (${currentSlot.label})`
-      : `The shutters are down. Come back in the morning.`;
-    captionEl.innerHTML = `${headline}<span class="tavern-sub">${sub}</span>`;
+    let headline, sub;
+    if (isLit){
+      const h = now.getHours() + now.getMinutes() / 60;
+      const n = guests.length;
+      headline = '<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-lantern"/></svg> <strong>The Jasmine Dragon is open</strong>';
+      if (start === null)   sub = 'tonight’s the session';
+      else if (h < start)   sub = `doors at ${fmtHour(start)}` + (n ? ` · ${n} coming` : '');
+      else if (h < end)     sub = 'the session’s on' + (n ? ` · ${n} at the counter` : '');
+      else                  sub = 'tonight’s session is done';
+    } else {
+      headline = 'The lanterns are dark';
+      if (official && official.date && official.date > todayKey){
+        const [y, m, d] = official.date.split('-').map(Number);
+        const day = new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday:'short', day:'numeric', month:'short' });
+        sub = `next session ${day}` + ((official.slots || []).length ? `, ${formatSlotRanges(official.slots)}` : '');
+      } else sub = 'no session confirmed yet';
+    }
+    $('tavernCaption').innerHTML = `${headline} <span class="tavern-sub">— ${sub}</span>`;
   }
 
   function renderOfficialBanner(){
@@ -3685,7 +3687,7 @@
       const [y,m,d] = official.date.split('-').map(Number);
       const dateStr = new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
       el.innerHTML = `${dateStr} <span class="slot">· ${formatSlotRanges(official.slots)}</span>` +
-        (official.googleEventId ? `<span class="gcal-tag">📅 Synced to Google Calendar</span>` : '');
+        (official.googleEventId ? `<span class="gcal-tag"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-cal"/></svg> Synced to Google Calendar</span>` : '');
       clearBtn.style.display = 'inline-block';
     } else {
       el.innerHTML = '<span class="none">Not yet confirmed</span>';
@@ -3693,7 +3695,63 @@
     }
   }
 
+  // ---- the best times coming up ----
+  // The next three weeks, each day's best run of two to four slots, ranked by
+  // how many people are free for all of it (standing hours count). Hidden once
+  // a session is confirmed; tapping one opens that day, where the DM confirms.
+  function renderBestTimes(){
+    const box = $('bestTimes'); if(!box) return;
+    const now = new Date();
+    const todayK = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+    if(official && official.date && official.date >= todayK){ box.hidden = true; return; }
+    const party = new Set(ROSTER), days = [];
+    for(let i = 0; i < 21; i++){
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const key = dateKey(d.getFullYear(), d.getMonth(), d.getDate());
+      const slots = TIME_SLOTS.filter(s => i > 0 || s.startHour > now.getHours());
+      const eff = Object.fromEntries(slots.map(s => [s.id, effectiveSlotVotes(key, s.id)]));
+      Object.values(eff).forEach(e => Object.keys(e).forEach(n => party.add(n)));   // the DM, if they've answered
+      days.push({ d, key, slots, eff });
+    }
+    const people = [...party];
+    const picks = [];
+    for(const day of days){
+      let top = null;
+      for(let a = 0; a < day.slots.length; a++){
+        for(let len = 2; len <= 4 && a + len <= day.slots.length; len++){
+          const win = day.slots.slice(a, a + len);
+          if(Number(win[len-1].id) - Number(win[0].id) !== len - 1) break;
+          const free = [], busy = [], quiet = [];
+          for(const n of people){
+            const vs = win.map(s => (day.eff[s.id][n] || {}).vote);
+            if(vs.every(v => v === 'yes')) free.push(n); else if(vs.some(v => v === 'no')) busy.push(n); else quiet.push(n);
+          }
+          const score = free.length * 10 - busy.length * 6 + len * .5 + ([5, 6, 0].includes(day.d.getDay()) ? 1 : 0);
+          if(free.length >= 2 && (!top || score > top.score)) top = { day, win, free, busy, quiet, score };
+        }
+      }
+      if(top) picks.push(top);
+    }
+    picks.sort((x, y) => y.score - x.score || x.day.key.localeCompare(y.day.key));
+    const best = picks.slice(0, 3);
+    if(!best.length){ box.hidden = true; return; }
+    const listNames = a => a.length > 2 ? a.slice(0, 2).join(', ') + ' +' + (a.length - 2) : a.join(' & ');
+    box.innerHTML = `<div class="bt-head"><b>Best times coming up</b><span>the next three weeks, by who's free for all of it</span></div>
+      <div class="bt-list">${best.map(b => {
+        const all = b.free.length === people.length;
+        const miss = [b.busy.length ? listNames(b.busy) + ' can’t' : '', b.quiet.length ? listNames(b.quiet) + ' ' + (b.quiet.length === 1 ? 'hasn’t' : 'haven’t') + ' said' : ''].filter(Boolean).join(' · ');
+        return `<button class="bt-row" data-k="${b.day.key}">
+          <span class="bt-when">${b.day.d.toLocaleDateString(undefined, { weekday:'short', day:'numeric', month:'short' })}</span>
+          <span class="bt-hours">${fmtHour(b.win[0].startHour)} – ${fmtHour(b.win[b.win.length-1].endHour)}</span>
+          <span class="bt-who${all ? '' : ' some'}">${all ? 'Everyone’s free' : `${b.free.length} of ${people.length} free`}</span>
+          ${miss ? `<span class="bt-miss">${escapeHtml(miss)}</span>` : ''}</button>`;
+      }).join('')}</div>`;
+    box.hidden = false;
+    box.querySelectorAll('.bt-row').forEach(el => el.addEventListener('click', () => openPanel(el.dataset.k)));
+  }
+
   function renderCalendar(){
+    renderBestTimes();
     $('monthLabel').textContent = MONTHS[viewMonth];
     if($('yearSelect').value !== String(viewYear)) $('yearSelect').value = viewYear;
     const grid = $('calGrid'); grid.innerHTML = '';
@@ -3753,7 +3811,7 @@
             ${iVoted ? '<span class="mine" title="You have marked this day"></span>' : ''}
           </span>
         </div>
-        ${holiday ? `<div class="holiday-mark" title="${escapeHtml(holiday.name)} (${holiday.states.join('/')})">🎉</div>` : ''}
+        ${holiday ? `<div class="holiday-mark" title="${escapeHtml(holiday.name)} (${holiday.states.join('/')})"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-lantern"/></svg></div>` : ''}
         <div class="heat-strip">${strip}</div>
         <div class="names">${freeNames.length ? escapeHtml(freeNames.join(', ')) : ''}</div>
       `;
@@ -3871,9 +3929,9 @@
     activeKey = null;
     const todayKeyNow = () => { const n = new Date(); return dateKey(n.getFullYear(), n.getMonth(), n.getDate()); };
     const today = todayKeyNow();
-    const entries = Object.values(history).sort((a, b) => b.date.localeCompare(a.date));
+    const entries = Object.values(history).sort((a, b) => cmp(b.date, a.date));
 
-    $('panelDate').textContent = '📜 Quest Log';
+    $('panelDate').innerHTML = '<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-scroll"/></svg> Quest Log';
     $('panelSub').textContent = entries.length
       ? `${entries.length} session${entries.length === 1 ? '' : 's'} recorded — tap one to read or add notes`
       : 'No sessions confirmed yet.';
@@ -3883,7 +3941,7 @@
       const dateStr = new Date(y, m-1, d).toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric', year:'numeric' });
       const range = formatSlotRanges(e.slots);
       const isPast = e.date < today;
-      const notesMap = e.notes && typeof e.notes === 'object' ? e.notes : {};
+      const notesMap = notesFor(e, NOTES);
       const authorCount = Object.values(notesMap).filter(t => t && t.trim()).length;
 
       // Players only ever see a preview of their OWN note; the DM sees a
@@ -3891,16 +3949,16 @@
       let notesPreview;
       if(isDM){
         notesPreview = authorCount
-          ? `📖 ${authorCount} ${authorCount === 1 ? 'person has' : 'people have'} written notes — tap to read`
+          ? `<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-codex"/></svg> ${authorCount} ${authorCount === 1 ? 'person has' : 'people have'} written notes — tap to read`
           : 'No notes yet from anyone.';
       } else {
-        const mine = myName ? (notesMap[myName] || '') : '';
+        const mine = myName ? (notesMap[noteKey()] || '') : '';
         notesPreview = mine.trim()
           ? escapeHtml(mine.trim().slice(0, 90)) + (mine.trim().length > 90 ? '…' : '')
           : 'No notes yet — tap to add yours.';
       }
       return `
-        <div class="slot-row quest-entry" data-date="${e.date}">
+        <div class="slot-row quest-entry" data-date="${escapeHtml(e.date)}">
           <div class="slot-top">
             <div class="info">
               <div class="time">${dateStr}</div>
@@ -3930,15 +3988,15 @@
     const [y, m, d] = dateStr.split('-').map(Number);
     const dateLong = new Date(y, m-1, d).toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric', year:'numeric' });
     const range = formatSlotRanges(entry.slots);
-    const notesMap = entry.notes && typeof entry.notes === 'object' ? entry.notes : {};
+    const notesMap = notesFor(entry, NOTES);
 
     $('panelDate').textContent = dateLong;
     $('panelSub').textContent = `${range} · confirmed by ${escapeHtml(entry.setBy || 'the DM')}`;
 
-    const mine = myName ? (notesMap[myName] || '') : '';
+    const mine = myName ? (notesMap[noteKey()] || '') : '';
     const othersHtml = isDM
       ? Object.entries(notesMap)
-          .filter(([author, text]) => author !== myName && text && text.trim())
+          .filter(([author, text]) => author !== noteKey() && text && text.trim())
           .map(([author, text]) => `
             <div class="note-entry">
               <div class="note-author">${escapeHtml(author)}</div>
@@ -3947,18 +4005,22 @@
           `).join('')
       : '';
 
+    const recap = entry.recap && entry.recap.text ? entry.recap : null;
     $('slotList').innerHTML = `
       <div class="notes-back" id="notesBack">← Back to Quest Log</div>
+      ${recap ? `<div class="notes-label">Previously, on Four Nations…</div>
+        <div class="note-entry" style="margin-bottom:16px"><div class="note-body" style="font-style:italic">${escapeHtml(recap.text)}</div>
+        <div class="note-author" style="margin-top:6px">— ${escapeHtml(recap.by || 'the DM')}</div></div>` : ''}
       ${myName ? `
         <div class="notes-label">Your notes${isDM ? ' (private to you)' : ' — only you and the DM can see these'}</div>
         <textarea class="notes-area" id="notesArea" maxlength="4000" placeholder="Recap, cliffhangers, loot, who died — anything worth remembering...">${escapeHtml(mine)}</textarea>
         <div class="notes-actions">
-          <button class="btn-gcal" id="saveNotesBtn">💾 Save Notes</button>
+          <button class="btn-gcal" id="saveNotesBtn">Save notes</button>
           <span class="gcal-status" id="notesStatus"></span>
         </div>
       ` : `<div class="chip-empty">Choose your name at the top of the page to write notes.</div>`}
       ${isDM ? `
-        <div class="notes-label" style="margin-top:20px;">👑 Party notes (DM view)</div>
+        <div class="notes-label" style="margin-top:20px;"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-eye"/></svg> Party notes (DM view)</div>
         ${othersHtml || '<div class="chip-empty">No one else has written notes for this session yet.</div>'}
       ` : ''}
     `;
@@ -3970,7 +4032,7 @@
         const text = $('notesArea').value;
         $('notesStatus').textContent = 'Saving…';
         try{
-          await setDoc(doc(db, 'history', dateStr), { notes: { [myName]: text } }, { merge: true });
+          await saveNote(noteKey(), dateStr, text);
           $('notesStatus').textContent = 'Saved ✓';
         } catch(e){
           console.error(e);
@@ -3995,7 +4057,7 @@
     const c = characters[myName] || {};
     const defaultClass = isDM ? 'Dungeon Master' : (c.className || 'Fighter');
 
-    $('panelDate').textContent = '🎭 Character Sheet';
+    $('panelDate').innerHTML = '<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-mask"/></svg> My Character';
     $('panelSub').textContent = `Playing as ${myName}`;
     $('slotList').innerHTML = `
       <div class="char-preview" id="charPreview"></div>
@@ -4007,15 +4069,15 @@
         <div class="char-field">
           <label for="charClassSelect">Class</label>
           <select id="charClassSelect">
-            ${CLASSES.map(cl => `<option value="${cl.name}" ${cl.name === defaultClass ? 'selected' : ''}>${cl.glyph} ${cl.name}</option>`).join('')}
+            ${CLASSES.map(cl => `<option value="${cl.name}" ${cl.name === defaultClass ? 'selected' : ''}>${cl.name}</option>`).join('')}
           </select>
         </div>
         <div class="char-field">
           <label for="charLevelInput">Level</label>
-          <input id="charLevelInput" type="number" min="1" max="20" value="${c.level || 1}">
+          <input id="charLevelInput" type="number" min="1" max="20" value="${Math.min(20, Math.max(1, parseInt(c.level, 10) || 1))}">
         </div>
         <div class="notes-actions">
-          <button class="btn-gcal" id="saveCharBtn">💾 Save Character</button>
+          <button class="btn-gcal" id="saveCharBtn">Save character</button>
           <span class="gcal-status" id="charStatus"></span>
         </div>
       </div>
@@ -4026,7 +4088,7 @@
       const nm = $('charNameInput').value.trim() || myName;
       const lvl = $('charLevelInput').value || 1;
       $('charPreview').innerHTML = `
-        <div class="glyph">${cls ? cls.glyph : '🧝'}</div>
+        <div class="glyph"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-${cls ? cls.glyph : 'mask'}"/></svg></div>
         <div class="line"><strong>${escapeHtml(nm)}</strong> — Level ${escapeHtml(String(lvl))} ${escapeHtml(cls ? cls.name : '')}</div>
       `;
     }
@@ -4070,7 +4132,7 @@
     }
     const mine = (recurring[myName] && recurring[myName].slots) || {};
 
-    $('panelDate').textContent = '🔁 My Usual Hours';
+    $('panelDate').innerHTML = '<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-repeat"/></svg> My Usual Hours';
     $('panelSub').innerHTML = `Standing availability for ${escapeHtml(myName)}.<span class="waiting-on" style="color:var(--text-muted)">Marking a specific day always overrides these.</span>`;
 
     $('slotList').innerHTML = `
@@ -4080,14 +4142,14 @@
         ${[5,6,0,1,2,3,4].map(dow => `
           <div class="rec-dow">${DOW_NAMES[dow].slice(0,3)}</div>
           ${TIME_SLOTS.map(s => {
-            const v = (mine[String(dow)] || {})[s.id] || '';
+            const v0 = (mine[String(dow)] || {})[s.id], v = v0 === 'yes' || v0 === 'no' ? v0 : '';
             return `<button class="rec-cell ${v}" data-dow="${dow}" data-slot="${s.id}" title="${DOW_NAMES[dow]} ${s.label}">${v === 'yes' ? '✓' : v === 'no' ? '✕' : ''}</button>`;
           }).join('')}
         `).join('')}
       </div>
       <div class="bulk-note" style="margin-top:12px;">Tap a cell to cycle: blank → ✓ free → ✕ busy → blank.</div>
       <div class="notes-actions" style="margin-top:14px;">
-        <button class="btn-gcal" id="saveRecBtn">💾 Save Usual Hours</button>
+        <button class="btn-gcal" id="saveRecBtn">Save usual hours</button>
         <span class="gcal-status" id="recStatus"></span>
       </div>
     `;
@@ -4147,7 +4209,7 @@
     if(activeKey === todayKey || activeKey === tomorrowKey){
       const missing = missingRosterNames(activeKey);
       if(missing.length){
-        $('panelSub').innerHTML += `<span class="waiting-on">⏳ Still waiting on: ${escapeHtml(missing.join(', '))}</span>`;
+        $('panelSub').innerHTML += `<span class="waiting-on"><svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-downtime"/></svg> Still waiting on: ${escapeHtml(missing.join(', '))}</span>`;
       }
     }
 
@@ -4164,8 +4226,8 @@
       const mineIsDefault = myName && eff[myName] ? eff[myName].isDefault : false;
       const isOfficial = officialSlots.includes(slot.id);
       const chips = [
-        ...yes.map(([n,i]) => `<span class="chip yes${i.isDefault?' standing':''}" title="${i.isDefault?'Standing weekday availability':'Marked for this day'}">${escapeHtml(n)}${i.isDefault?' 🔁':''}</span>`),
-        ...no.map(([n,i]) => `<span class="chip no reason-toggle${i.isDefault?' standing':''}" data-slot="${slot.id}" data-name="${escapeHtml(n)}" title="${i.isDefault?'Standing weekday availability':'Marked for this day'}">${escapeHtml(n)}${i.isDefault?' 🔁':''}${reasons[n] ? ' 💬' : ''}</span>`),
+        ...yes.map(([n,i]) => `<span class="chip yes${i.isDefault?' standing':''}" title="${i.isDefault?'Standing weekday availability':'Marked for this day'}">${escapeHtml(n)}${i.isDefault?' <svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-repeat"/></svg>':''}</span>`),
+        ...no.map(([n,i]) => `<span class="chip no reason-toggle${i.isDefault?' standing':''}" data-slot="${slot.id}" data-name="${escapeHtml(n)}" title="${i.isDefault?'Standing weekday availability':'Marked for this day'}">${escapeHtml(n)}${i.isDefault?' <svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-repeat"/></svg>':''}${reasons[n] ? ' <svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-ask"/></svg>' : ''}</span>`),
       ].join('');
       return `
         <div class="slot-row ${isOfficial?'confirmed':''}" data-slot="${slot.id}">
@@ -4333,6 +4395,8 @@
     setTimeout(() => { field.style.borderColor = ''; }, 900);
   }
 
+  const esc = s => escapeHtml(String(s ?? ''));
+
   function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
   let dmAuth = null;
@@ -4392,6 +4456,7 @@
       date: activeKey, slots, setBy: myName || 'the DM',
       ...(googleEventId ? { googleEventId } : {})
     });
+    if (!sameDate) feedAdd('session', `Session confirmed: ${new Date(activeKey + 'T12:00').toLocaleDateString(undefined, { weekday:'long', day:'numeric', month:'long' })}`, 'index.html');
 
     // Quest log entry — this persists even if the session is later moved
     // or cleared, so it stays a permanent record of what was confirmed.
@@ -4441,7 +4506,7 @@
     el.classList.remove('ok','err');
     if(state) el.classList.add(state);
     $('connectGcalBtn').classList.toggle('connected', state === 'ok');
-    $('connectGcalBtn').textContent = state === 'ok' ? '📅 Connected' : '📅 Connect Google Calendar';
+    $('connectGcalBtn').innerHTML = '<svg class="fi" aria-hidden="true"><use href="fn-icons.svg#fi-cal"/></svg> ' + (state === 'ok' ? 'Connected' : 'Connect Google Calendar');
   }
 
   function waitForGis(retries = 50){
@@ -4582,209 +4647,7 @@
     preview = on;
     if (on) sessionStorage.setItem('fn-preview','yes');
     else sessionStorage.removeItem('fn-preview');
-  
-  // =====================================================================
-  // The DM's desk, available on every page. It pulls what it needs when
-  // opened rather than holding listeners, so carrying it around costs
-  // nothing until you actually use it.
-  // =====================================================================
-  const DESK = { codex:{}, atlas:{}, quests:{}, downtime:{}, prep:{},
-                 official:null, lastReveal:null, loaded:false };
-
-  async function deskFetch(){
-    const [c,a,q,d,p,meta] = await Promise.all([
-      getDocs(collection(db,'codex')),  getDocs(collection(db,'atlas')),
-      getDocs(collection(db,'quests')), getDocs(collection(db,'downtime')),
-      getDocs(collection(db,'prep')),   getDocs(collection(db,'meta')),
-    ]);
-    const grab = (snap, into) => { const o={}; snap.forEach(x => o[x.id]=x.data()); DESK[into]=o; };
-    grab(c,'codex'); grab(a,'atlas'); grab(q,'quests'); grab(d,'downtime'); grab(p,'prep');
-    meta.forEach(x => {
-      if (x.id === 'official')   DESK.official   = x.data();
-      if (x.id === 'lastReveal') DESK.lastReveal = x.data();
-    });
-    DESK.loaded = true;
-  }
-
-  const prepKey = () => DESK.official?.date || 'open';
-
-  function deskQueue(){
-    const out = [];
-    Object.entries(DESK.codex).forEach(([id,e]) => {
-      if (e.secret) out.push({ t:'Entry', h:'#4a90b8', label:e.name,
-        patch:{secret:false}, back:{secret:true}, coll:'codex', id });
-      const marks = String(e.detail||'').match(/\|\|[^|]{1,600}\|\|/g) || [];
-      const shown = new Set(e.shown || []);
-      marks.forEach((raw,n) => {
-        if (shown.has(n)) return;
-        const body = raw.replace(/\|/g,'');
-        out.push({ t:'Passage', h:'#7fd4c1',
-          label:`${e.name} — “${body.slice(0,36)}${body.length>36?'…':''}”`,
-          patch:{ shown:[...shown, n].sort((x,y)=>x-y) }, back:{ shown:[...shown] },
-          coll:'codex', id });
-      });
-    });
-    Object.entries(DESK.atlas).forEach(([id,p]) => {
-      if (p.secret) out.push({ t:'Pin', h:'#5f8f42', label:p.label || 'a place',
-        patch:{secret:false}, back:{secret:true}, coll:'atlas', id });
-    });
-    Object.entries(DESK.quests).forEach(([id,x]) => {
-      if (x.secret) out.push({ t:'Quest', h:'#e0a340', label:x.title,
-        patch:{secret:false}, back:{secret:true}, coll:'quests', id });
-    });
-    return out;
-  }
-
-  function deskDraw(){
-    const q = deskQueue();
-    const flags = Object.entries(DESK.codex).filter(([,e]) => e.flagged).map(([,e]) => e.name)
-      .concat(Object.entries(DESK.quests).filter(([,x]) => x.flagged).map(([,x]) => x.title));
-    const lr = DESK.lastReveal;
-
-    $('deskpanel').innerHTML = `
-      <h2>✦ The DM's desk <button id="deskX" aria-label="Close">×</button></h2>
-
-      <div class="dsec">
-        <h3>Jot it down</h3>
-        <p class="hint2">Goes straight onto your prep for the next session. Enter to save.</p>
-        <input type="text" id="deskJot" maxlength="240" placeholder="Kuzon flinched when the scroll came up…">
-        <div class="rowd"><button class="go3" id="deskJotGo">Add</button>
-          <span class="note2" id="deskJotSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Prep <span class="note2">${DESK.official?.date ? esc(prettyish(DESK.official.date)) : 'no session set'}</span></h3>
-        <textarea id="deskPrep" maxlength="4000">${esc(DESK.prep[prepKey()]?.notes || '')}</textarea>
-        <div class="rowd"><button class="go3" id="deskPrepGo">Save</button>
-          <span class="note2" id="deskPrepSaid"></span></div>
-      </div>
-
-      <div class="dsec">
-        <h3>Waiting to be revealed <span class="note2">${q.length || ''}</span></h3>
-        ${q.length ? q.map((r,i) => `<div class="qline">
-            <span class="tag2" style="--h5:${r.h}">${esc(r.t)}</span>
-            <span class="txt2">${esc(r.label)}</span>
-            <button class="rev" data-r="${i}">Reveal</button>
-          </div>`).join('')
-          : '<p class="note2" style="color:#86d16e">Nothing hidden — they know what you know.</p>'}
-        <div class="undo ${lr?.label ? 'show' : ''}" id="deskUndo">
-          Last revealed: <strong>${esc(lr?.label || '')}</strong>
-          <br><button id="deskUndoGo">Put it back</button>
-        </div>
-      </div>
-
-      <div class="dsec">
-        <h3>Flagged for next time <span class="note2">${flags.length || ''}</span></h3>
-        ${flags.length
-          ? '<p class="note2">' + flags.map(esc).join(' · ') + '</p>'
-          : '<p class="hint2">Nothing flagged. Use ⚑ on an entry or quest to bring it here.</p>'}
-      </div>
-
-      <div class="dsec">
-        <h3>A word to the party</h3>
-        <input type="text" id="deskNotice" maxlength="220" value="${esc(notice?.text || '')}"
-               placeholder="Session moved to 8pm.">
-        <div class="rowd"><button class="go3" id="deskNoticeGo">Post</button>
-          <button class="lite" id="deskNoticeOff">Take down</button>
-          <span class="note2" id="deskNoticeSaid"></span></div>
-      </div>`;
-
-    const P = $('deskpanel');
-    P.querySelector('#deskX').addEventListener('click', deskShut);
-
-    const jot = async () => {
-      const box = P.querySelector('#deskJot'); const line = box.value.trim();
-      if (!line || !db) return;
-      const key = prepKey();
-      const was = DESK.prep[key]?.notes || '';
-      const stamp = new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
-      const next = (was ? was.replace(/\s*$/,'') + '\n' : '') + `• ${line}  (${stamp})`;
-      await setDoc(doc(db,'prep',key), { notes:next, by: (typeof me!=='undefined' && me) || 'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes:next };
-      box.value = '';
-      P.querySelector('#deskPrep').value = next;
-      P.querySelector('#deskJotSaid').textContent = 'Added to prep';
-      setTimeout(()=>{ const el=P.querySelector('#deskJotSaid'); if(el) el.textContent=''; }, 1800);
-    };
-    P.querySelector('#deskJotGo').addEventListener('click', jot);
-    P.querySelector('#deskJot').addEventListener('keydown', e => { if (e.key==='Enter') jot(); });
-
-    P.querySelector('#deskPrepGo').addEventListener('click', async () => {
-      if (!db) return;
-      const key = prepKey(), notes = P.querySelector('#deskPrep').value;
-      await setDoc(doc(db,'prep',key), { notes, by:(typeof me!=='undefined' && me)||'the DM',
-        at:new Date().toISOString() }, { merge:true });
-      DESK.prep[key] = { ...(DESK.prep[key]||{}), notes };
-      P.querySelector('#deskPrepSaid').textContent = 'Saved';
-    });
-
-    P.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => {
-      const r = q[Number(b.dataset.r)];
-      b.disabled = true; b.textContent = '…';
-      try {
-        await setDoc(doc(db, r.coll, r.id), r.patch, { merge:true });
-        // remember enough to put it back, wherever the DM happens to be
-        await setDoc(doc(db,'meta','lastReveal'),
-          { coll:r.coll, id:r.id, back:r.back, label:r.label, at:new Date().toISOString() });
-        // a pin that made its own entry takes the entry with it
-        const pin = r.coll === 'atlas' ? DESK.atlas[r.id] : null;
-        if (pin?.entry && DESK.codex[pin.entry]?.fromPin === r.id)
-          await setDoc(doc(db,'codex',pin.entry), { secret:false }, { merge:true });
-        await deskFetch(); deskDraw();
-        renderCalendar(); renderTavern();
-      } catch(e){ console.error(e); b.disabled=false; b.textContent='Reveal'; }
-    }));
-
-    P.querySelector('#deskUndoGo')?.addEventListener('click', async () => {
-      if (!db || !DESK.lastReveal) return;
-      const { coll, id, back } = DESK.lastReveal;
-      await setDoc(doc(db, coll, id), back, { merge:true });
-      await setDoc(doc(db,'meta','lastReveal'), { label:'', at:new Date().toISOString() });
-      await deskFetch(); deskDraw();
-      renderCalendar(); renderTavern();
-    });
-
-    P.querySelector('#deskNoticeGo').addEventListener('click', async () => {
-      if (!db) return;
-      const text = P.querySelector('#deskNotice').value.trim();
-      await setDoc(doc(db,'meta','notice'),
-        { text, by:(typeof me!=='undefined' && me)||'the DM', at:new Date().toISOString() });
-      P.querySelector('#deskNoticeSaid').textContent = text ? 'Posted' : 'Cleared';
-    });
-    P.querySelector('#deskNoticeOff').addEventListener('click', async () => {
-      if (!db) return;
-      await setDoc(doc(db,'meta','notice'), { text:'', at:new Date().toISOString() });
-      P.querySelector('#deskNotice').value = '';
-      P.querySelector('#deskNoticeSaid').textContent = 'Taken down';
-    });
-  }
-
-  const prettyish = d => { const [y,m,dd]=String(d).split('-').map(Number);
-    return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}); };
-
-  async function deskOpen(){
-    if (!db) return;
-    $('deskover').classList.add('open');
-    $('deskpanel').innerHTML = '<h2>✦ The DM\'s desk</h2><p class="note2">Fetching…</p>';
-    try { await deskFetch(); deskDraw(); }
-    catch(e){ console.error(e); $('deskpanel').innerHTML =
-      '<h2>✦ The DM\'s desk</h2><p class="note2">Couldn\'t reach the ledger — see the console.</p>'; }
-  }
-  function deskShut(){ $('deskover').classList.remove('open'); }
-
-  $('deskBtn').addEventListener('click', deskOpen);
-  $('deskover').addEventListener('click', e => { if (e.target.id === 'deskover') deskShut(); });
-  document.addEventListener('keydown', e => {
-    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-    if (e.key === 'Escape') deskShut();
-    if (!typing && (e.key === 'd' || e.key === 'D') && dmReal && !preview){
-      e.preventDefault();
-      $('deskover').classList.contains('open') ? deskShut() : deskOpen();
-    }
-  });
-
-  paintGate();
+    paintGate();
     isDM = dmEyes; $('dmTools').classList.toggle('show', isDM); renderCalendar(); renderTavern(); if (activeKey) renderSlotList();
   }
   $('pvOff').addEventListener('click', () => setPreview(false));
@@ -4841,9 +4704,8 @@
         <input id="lq" maxlength="120" value="What was our first campaign called?"></div>
       <div class="fld"><label for="la">Its answer</label><input id="la" maxlength="120" autocomplete="off"></div>
       <div class="row3"><button class="go" id="lgo">Set password</button><span class="say2" id="lw"></span></div>
-      <div class="warn2"><strong>What this does and doesn't do.</strong> It stops someone casually
-        switching to the DM view. It does not encrypt your notes — anyone comfortable with browser
-        dev tools could still read them. Good for keeping surprises; not for anything that matters.</div>`,
+      <div class="warn2"><strong>A curtain, not a vault.</strong> It keeps the DM view to you and
+        your surprises off the table. Anything truly private is still best kept somewhere else.</div>`,
     c => {
       c.querySelector('#lgo').addEventListener('click', async () => {
         const w = c.querySelector('#lw'); w.classList.remove('bad');
@@ -4922,10 +4784,17 @@
   $('dmgate').addEventListener('click', () => {
     if (dmEyes) return dmRevoke();
     if (!db) return alert('Not connected to Firebase yet.');
+    // locked campaign: Firebase itself checks the DM key
+    if (SEC.mode === 'locked') return SEC.dm ? dmGrant() : askDMKey(lockCard, lockBad);
     dmAuth?.hash ? lockUnlock() : lockSetup();
   });
   $('lockveil').addEventListener('click', e => { if (e.target.id === 'lockveil') lockShut(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') lockShut(); });
+  // The DM's desk lives in fn-core.js: the same on every page, and it
+  // knows where the DM's secrets are kept.
+  const desk = mountDesk({ $, isOn: () => dmReal && !preview, notice: () => notice,
+    me: () => (typeof me !== 'undefined' && me) || (typeof myName !== 'undefined' && myName) || '' });
+
   paintGate();
 
   // ---------------------------------------------------------------------
@@ -4963,6 +4832,13 @@
       history = {};
       snapshot.forEach(docSnap => { history[docSnap.id] = docSnap.data(); });
     });
+    // a locked campaign keeps session notes under each person's name
+    watchNotes(n => {
+      NOTES = n;
+      // refresh the quest log if it's showing (never while someone is typing a note)
+      if (!$('overlay').classList.contains('open') || activeKey) return;
+      if ($('panelDate').textContent.trim() === 'Quest Log') openQuestLog();
+    });
 
     onSnapshot(collection(db, 'characters'), (snapshot) => {
       characters = {};
@@ -4999,10 +4875,15 @@
     const key = dateKey(fri.getFullYear(), fri.getMonth(), fri.getDate());
     const cell = $('calGrid').querySelector(`[data-key="${key}"]`);
     if(cell){
-      cell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      // only scroll if that Friday is out of sight: the teahouse and the notice stay in view when it isn't
+      const r = cell.getBoundingClientRect();
+      if (r.bottom > innerHeight || r.top < 0) cell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       cell.classList.add('jump-target');
     }
   })();
+
+  // signed in to a locked campaign: you are who you signed in as
+  pinIdentity(document.getElementById('nameSelect'), document.getElementById('who'));
 </script>
 </body>
 </html>

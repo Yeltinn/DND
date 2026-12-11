@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1600 1000" width="1600" height="1000" xmlns="http://www.w3.org/2000/svg" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+  <linearGradient id="vellum" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#efe3c4"/><stop offset="48%" stop-color="#e6d8b6"/>
+    <stop offset="100%" stop-color="#d8c69f"/>
+  </linearGradient>
+  <linearGradient id="ekLand" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#c9d3a4"/><stop offset="55%" stop-color="#bcc894"/>
+    <stop offset="100%" stop-color="#a9b881"/>
+  </linearGradient>
+  <linearGradient id="fnLand" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#d3a893"/><stop offset="100%" stop-color="#b98470"/>
+  </linearGradient>
+  <linearGradient id="iceLand" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" stop-color="#e3edf2"/><stop offset="100%" stop-color="#c2d5e0"/>
+  </linearGradient>
+  <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+    <stop offset="60%" stop-color="#000" stop-opacity="0"/>
+    <stop offset="100%" stop-color="#5a4426" stop-opacity=".34"/>
+  </radialGradient>
+
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="4"/>
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".055"/></feComponentTransfer></filter>
+  <filter id="ragged"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="4" seed="7"/>
+    <feDisplacementMap in="SourceGraphic" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="raggedSoft"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="3" seed="3"/>
+    <feDisplacementMap in="SourceGraphic" scale="4" xChannelSelector="R" yChannelSelector="G"/></filter>
+
+  <pattern id="dunes" width="26" height="16" patternUnits="userSpaceOnUse">
+    <path d="M2 12 q6 -6 12 0" fill="none" stroke="#b09256" stroke-width="1.1" opacity=".55"/>
+    <circle cx="20" cy="6" r=".9" fill="#b09256" opacity=".5"/>
+  </pattern>
+  <pattern id="canopy" width="20" height="18" patternUnits="userSpaceOnUse">
+    <circle cx="6" cy="7" r="3.1" fill="none" stroke="#6f8a51" stroke-width="1" opacity=".6"/>
+    <circle cx="15" cy="13" r="2.6" fill="none" stroke="#6f8a51" stroke-width="1" opacity=".55"/>
+  </pattern>
+  <pattern id="marsh" width="18" height="14" patternUnits="userSpaceOnUse">
+    <path d="M2 11 h6 M11 7 h5" stroke="#5f7a58" stroke-width="1.1" opacity=".6"/>
+  </pattern>
+  <pattern id="floes" width="22" height="22" patternUnits="userSpaceOnUse">
+    <path d="M3 6 l7 4 -4 7" fill="none" stroke="#8fadc0" stroke-width=".9" opacity=".5"/>
+  </pattern>
+
+  <g id="peak"><path d="M0 0 l-11 17 h22 z" fill="#8d9c72" stroke="#5f6f48" stroke-width="1.3"/>
+    <path d="M0 0 l-4.5 7 h9 z" fill="#e8eede" opacity=".85"/></g>
+  <g id="volcano"><path d="M0 0 l-15 20 h30 z" fill="#9a6552" stroke="#5e372c" stroke-width="1.4"/>
+    <path d="M-5 0 h10 l-2 -5 h-6 z" fill="#c9502f"/></g>
+  <g id="temple"><path d="M0 -13 l9 13 h-18 z" fill="#e0a340" stroke="#8a6220" stroke-width="1.2"/>
+    <rect x="-6" y="0" width="12" height="7" fill="#e0a340" stroke="#8a6220" stroke-width="1.2"/></g>
+  <g id="town"><circle r="5" fill="#f2ead2" stroke="#4a4433" stroke-width="1.8"/>
+    <circle r="1.8" fill="#4a4433"/></g>
+  <g id="capital"><circle r="12" fill="none" stroke="#4a4433" stroke-width="2"/>
+    <circle r="7.5" fill="#f2ead2" stroke="#4a4433" stroke-width="1.8"/>
+    <circle r="2.6" fill="#4a4433"/></g>
+</defs>
+
+<style>
+  .lbl{ font-family:'Spectral SC',Georgia,serif; fill:#4a4433; }
+  .nation{ font-family:'ZCOOL XiaoWei',Georgia,serif; fill:#4a4433; opacity:.42; letter-spacing:14px; }
+  .sea{ font-family:'Spectral SC',Georgia,serif; fill:#7b8f9c; font-style:italic; letter-spacing:5px; }
+  .coast{ stroke:#5c5a3f; stroke-width:2.4; stroke-linejoin:round; }
+</style>
+
+<!-- parchment -->
+<rect width="1600" height="1000" fill="url(#vellum)"/>
+<g opacity=".5">
+  <ellipse cx="250" cy="180" rx="190" ry="130" fill="#c9b489" opacity=".22"/>
+  <ellipse cx="1380" cy="860" rx="230" ry="150" fill="#c9b489" opacity=".2"/>
+  <ellipse cx="1180" cy="120" rx="150" ry="90"  fill="#bda87c" opacity=".16"/>
+</g>
+
+<!-- ocean depth contours -->
+<g fill="none" stroke="#a8bcc4" stroke-width="1.3" opacity=".5">
+  <path d="M596 292 C616 214 700 166 812 152 C930 138 1014 158 1096 154 C1180 150 1250 132 1330 154 C1414 176 1482 224 1522 296"/>
+  <path d="M566 300 C588 196 690 140 812 124 C942 108 1022 132 1100 126 C1186 120 1258 102 1346 128 C1440 156 1512 212 1554 300"/>
+  <path d="M1544 500 C1552 604 1500 696 1400 752 C1300 808 1180 812 1060 822"/>
+  <path d="M700 812 C812 852 950 852 1058 842"/>
+  <path d="M196 428 C150 470 142 552 186 610"/>
+  <path d="M164 412 C104 466 96 566 152 634"/>
+</g>
+
+<!-- ================= EARTH KINGDOM ================= -->
+<g filter="url(#ragged)">
+  <path class="coast" fill="url(#ekLand)" d="
+    M642 302
+    C660 240 730 204 812 193
+    C898 182 978 199 1056 197
+    C1084 236 1112 282 1152 256
+    C1198 226 1240 188 1302 196
+    C1374 212 1438 252 1474 312
+    C1508 368 1520 438 1514 500
+    C1508 562 1524 616 1492 668
+    C1454 728 1374 762 1292 782
+    C1202 804 1110 792 1022 800
+    C938 808 864 800 798 776
+    C732 752 688 712 666 660
+    C644 606 662 556 648 502
+    C634 448 628 372 642 302 Z"/>
+</g>
+
+<!-- terrain -->
+<g filter="url(#raggedSoft)" opacity=".85">
+  <path fill="url(#dunes)" d="M1020 372 C1110 344 1230 352 1298 396 C1350 430 1340 496 1272 520
+    C1190 548 1076 540 1016 496 C972 464 976 400 1020 372 Z"/>
+  <path fill="url(#canopy)" d="M690 330 C760 300 852 306 900 348 C942 384 928 442 870 458
+    C806 476 726 462 694 420 C670 390 668 352 690 330 Z"/>
+  <path fill="url(#canopy)" d="M1330 470 C1400 452 1462 480 1470 528 C1478 578 1424 612 1364 604
+    C1308 596 1284 546 1300 508 C1308 488 1316 474 1330 470 Z"/>
+  <path fill="url(#marsh)" d="M812 690 C880 664 966 674 1000 714 C1030 750 992 796 926 800
+    C858 804 800 780 788 742 C782 720 794 698 812 690 Z"/>
+</g>
+
+<!-- rivers -->
+<g fill="none" stroke="#7fa2b4" stroke-width="3" opacity=".72" stroke-linecap="round">
+  <path d="M1152 258 C1140 320 1096 356 1042 388 C990 418 940 470 906 528"/>
+  <path d="M906 528 C876 578 880 640 852 690"/>
+  <path d="M700 470 C760 486 812 508 856 542"/>
+</g>
+
+<!-- mountain ranges -->
+<g>
+  <use href="#peak" x="742" y="268"/><use href="#peak" x="778" y="256"/><use href="#peak" x="816" y="266"/>
+  <use href="#peak" x="854" y="252"/><use href="#peak" x="892" y="264"/><use href="#peak" x="930" y="256"/>
+  <use href="#peak" x="700" y="392"/><use href="#peak" x="722" y="418"/><use href="#peak" x="748" y="404"/>
+  <use href="#peak" x="1372" y="330"/><use href="#peak" x="1408" y="346"/><use href="#peak" x="1440" y="330"/>
+  <use href="#peak" x="1404" y="378"/>
+  <use href="#peak" x="860" y="612"/><use href="#peak" x="896" y="600"/><use href="#peak" x="932" y="616"/>
+  <use href="#peak" x="1188" y="666"/><use href="#peak" x="1224" y="654"/><use href="#peak" x="1258" y="670"/>
+</g>
+
+<!-- ================= FIRE NATION ================= -->
+<g filter="url(#ragged)">
+  <path class="coast" fill="url(#fnLand)" d="
+    M244 472 C266 432 322 420 366 444 C408 468 424 520 406 566
+    C388 612 330 634 284 618 C238 602 214 552 226 512 C232 492 236 482 244 472 Z"/>
+  <ellipse class="coast" fill="url(#fnLand)" cx="172" cy="410" rx="34" ry="26"/>
+  <ellipse class="coast" fill="url(#fnLand)" cx="418" cy="632" rx="28" ry="21"/>
+  <ellipse class="coast" fill="url(#fnLand)" cx="252" cy="672" rx="24" ry="18"/>
+  <ellipse class="coast" fill="url(#fnLand)" cx="140" cy="556" rx="26" ry="20"/>
+  <ellipse class="coast" fill="url(#fnLand)" cx="432" cy="448" rx="20" ry="16"/>
+  <ellipse class="coast" fill="url(#fnLand)" cx="330" cy="700" rx="17" ry="13"/>
+</g>
+<use href="#volcano" x="316" y="500"/>
+<use href="#volcano" x="172" y="398"/>
+
+<!-- Yokoya (the island of later ages) + Whale Tail -->
+<g filter="url(#ragged)">
+  <ellipse class="coast" fill="url(#ekLand)" cx="576" cy="700" rx="40" ry="26"/>
+  <path class="coast" fill="url(#ekLand)" d="M1310 830 C1350 818 1392 838 1396 872
+    C1400 906 1362 926 1330 912 C1300 900 1290 856 1310 830 Z"/>
+</g>
+
+<!-- ================= WATER TRIBES ================= -->
+<g filter="url(#raggedSoft)">
+  <path class="coast" fill="url(#iceLand)" d="M0 0 H1600 V78
+    C1470 116 1330 92 1200 108 C1070 124 960 104 840 116
+    C720 128 600 104 470 116 C340 128 160 106 0 128 Z"/>
+  <path class="coast" fill="url(#iceLand)" d="M0 1000 H1600 V928
+    C1450 890 1320 916 1190 900 C1060 884 950 906 830 894
+    C710 882 590 906 460 894 C330 882 150 902 0 878 Z"/>
+</g>
+<g fill="url(#floes)" opacity=".9">
+  <rect x="0" y="0" width="1600" height="118"/><rect x="0" y="886" width="1600" height="114"/>
+</g>
+<g fill="#f4f9fc" stroke="#9bb6c6" stroke-width="1.2" opacity=".9">
+  <path d="M690 150 l16 -9 16 9 -8 15 h-16 z"/><path d="M760 162 l12 -7 12 7 -6 11 h-12 z"/>
+  <path d="M1120 146 l14 -8 14 8 -7 13 h-14 z"/>
+  <path d="M598 872 l14 8 -7 13 h-14 l-7 -13 z"/><path d="M980 880 l12 7 -6 11 h-12 l-6 -11 z"/>
+</g>
+<use href="#capital" x="812" y="70"/>
+<use href="#capital" x="700" y="944"/>
+
+<!-- ================= AIR TEMPLES ================= -->
+<use href="#temple" x="878" y="252"/>
+<use href="#temple" x="1432" y="486"/>
+<use href="#temple" x="470" y="396"/>
+<use href="#temple" x="452" y="768"/>
+
+<!-- ================= CITIES ================= -->
+<use href="#capital" x="1286" y="322"/>
+<use href="#town" x="792" y="596"/>
+<use href="#town" x="986" y="652"/>
+<use href="#town" x="1108" y="238"/>
+<use href="#town" x="1210" y="560"/>
+<use href="#town" x="724" y="512"/>
+<use href="#town" x="316" y="536"/>
+
+<!-- ================= LABELS ================= -->
+<g class="nation" text-anchor="middle">
+  <text x="1046" y="700" font-size="46">EARTH KINGDOM</text>
+  <text x="292"  y="392" font-size="24" fill="#7a3f2c">FIRE NATION</text>
+</g>
+<g class="lbl" text-anchor="middle" font-size="16" letter-spacing="2">
+  <text x="1286" y="304">BA SING SE</text>
+  <text x="792"  y="580">OMASHU</text>
+  <text x="986"  y="636">GAOLING</text>
+  <text x="1108" y="222">FULL MOON BAY</text>
+  <text x="1210" y="544">SI WONG</text>
+  <text x="724"  y="496">TAKU</text>
+  <text x="576"  y="742" font-size="14">YOKOYA</text>
+  <text x="1348" y="950" font-size="14">WHALE TAIL ISLE</text>
+  <text x="316"  y="520" font-size="14" fill="#7a3f2c">CAPITAL</text>
+  <text x="812"  y="46"  font-size="15">NORTHERN WATER TRIBE</text>
+  <text x="700"  y="978" font-size="15">SOUTHERN WATER TRIBE</text>
+</g>
+<g class="lbl" text-anchor="middle" font-size="12" letter-spacing="1.5" opacity=".9">
+  <text x="878"  y="238">N. AIR TEMPLE</text>
+  <text x="1432" y="522">E. AIR TEMPLE</text>
+  <text x="470"  y="382">W. AIR TEMPLE</text>
+  <text x="452"  y="804">S. AIR TEMPLE</text>
+</g>
+<g class="sea" text-anchor="middle" font-size="19" opacity=".72">
+  <text x="330" y="240" transform="rotate(-9 330 240)">THE WESTERN SEA</text>
+  <text x="520" y="560" transform="rotate(-84 520 560)">MO CE SEA</text>
+  <text x="1230" y="880" transform="rotate(6 1230 880)">THE EASTERN SEA</text>
+</g>
+
+<!-- ================= COMPASS & FRAME ================= -->
+<g transform="translate(160,806)" opacity=".8">
+  <circle r="56" fill="none" stroke="#4a4433" stroke-width="1.6"/>
+  <circle r="44" fill="none" stroke="#4a4433" stroke-width="1" opacity=".6"/>
+  <path d="M0 -46 L11 0 L0 46 L-11 0 Z" fill="#4a4433"/>
+  <path d="M-46 0 L0 -9 L46 0 L0 9 Z" fill="#4a4433" opacity=".45"/>
+  <circle r="5" fill="#efe3c4" stroke="#4a4433" stroke-width="1.6"/>
+  <text y="-64" class="lbl" font-size="16" text-anchor="middle">N</text>
+</g>
+<g fill="none" stroke="#6b5c3a" opacity=".55">
+  <rect x="14" y="14" width="1572" height="972" stroke-width="3"/>
+  <rect x="25" y="25" width="1550" height="950" stroke-width="1"/>
+</g>
+<rect width="1600" height="1000" fill="url(#vignette)"/>
+<rect width="1600" height="1000" filter="url(#grain)" opacity=".55"/>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkZGNlMDJlYS1mODljLTQ5OGQtODE4MC1kOTU5ZGQ1ZDA4ODQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKhzMGr50O8Rn2DUYtCDv4cAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyOGRlMmJmNC05MWZkLTRkNTctYTA4YS1hMGI3ZDExYmYyZDlscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNowRJYYHK6tA0Clr8x8T9yYwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggQQtPgAzfNJJPqOsl23XyFrlWmNTIKlfdGMMPpjRNhNSkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaF3UcmSlWofaY4hqCd0iV8oAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJf91F+gN8d++Q4ylTr6INoLv9RuXrbaohe7GTlZuBatZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GS8CZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmRkY2UwMmVhLWY4OWMtNDk4ZC04MTgwLWQ5NTlkZDVkMDg4NC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmI2MDAyYzNmLTExYTMtNGJmNS04NmJhLWVkMGY0ZjI1Mzc0NXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCBBC0+ADN80kk+o6yXbdfIWuVaY1MgqV90Yww+mNE2E1KJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFgg+Jfc/YiI+8y4BYZWVQLLpx3O4/E20vW0OCQ9fJxuDUWiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggxIyWLIrfuEwksSbcP3JLQ1NdfrALR4ahCEj+FBaqg+R0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQBK88/CW7IZePhZI+GqYestTMz9IWBDU6/vo0C5G5NngVMIJWZOGQT0nPsmpW0Z2ByE5JyjLjoTJogmLIZfErDA=</c2pa:manifest></metadata></svg>
